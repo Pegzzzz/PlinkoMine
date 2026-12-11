@@ -1,0 +1,648 @@
+"""Plinko Miner pixel art: 16x16 blocks, pickaxes, carts, icons.
+
+Everything is drawn on a tiny pixel grid and scaled up x8 with nearest
+neighbour, so it stays crisp in Roblox. All art is original and procedural.
+
+    python3 tools/make_pixel_art.py   -> writes PNGs into art/px/
+"""
+import os
+import random
+from PIL import Image
+
+OUT = os.path.join(os.path.dirname(__file__), "..", "art", "px")
+SCALE = 8
+os.makedirs(OUT, exist_ok=True)
+
+T = (0, 0, 0, 0)
+
+
+def rgba(c, a=255):
+    return (c[0], c[1], c[2], a)
+
+
+def clamp(v):
+    return max(0, min(255, int(v)))
+
+
+def shade(c, f):
+    return (clamp(c[0] * f), clamp(c[1] * f), clamp(c[2] * f))
+
+
+def mix(a, b, t):
+    return tuple(clamp(a[i] + (b[i] - a[i]) * t) for i in range(3))
+
+
+class Grid:
+    def __init__(self, w, h):
+        self.w, self.h = w, h
+        self.px = [[T for _ in range(w)] for _ in range(h)]
+
+    def set(self, x, y, c, a=255):
+        if 0 <= x < self.w and 0 <= y < self.h:
+            self.px[y][x] = rgba(c, a) if len(c) == 3 else c
+
+    def get(self, x, y):
+        if 0 <= x < self.w and 0 <= y < self.h:
+            return self.px[y][x]
+        return T
+
+    def save(self, name, scale=SCALE):
+        img = Image.new("RGBA", (self.w, self.h))
+        for y in range(self.h):
+            for x in range(self.w):
+                img.putpixel((x, y), self.px[y][x])
+        img = img.resize((self.w * scale, self.h * scale), Image.NEAREST)
+        img.save(os.path.join(OUT, name + ".png"))
+
+
+def outline(g, color=(16, 12, 18)):
+    """1px dark outline around every opaque pixel (8-neighbour)."""
+    add = []
+    for y in range(g.h):
+        for x in range(g.w):
+            if g.get(x, y)[3] == 0:
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    if g.get(x + dx, y + dy)[3] > 0 and g.get(x + dx, y + dy)[:3] != color:
+                        add.append((x, y))
+                        break
+    for x, y in add:
+        g.set(x, y, color)
+
+
+# ------------------------------------------------------------------ blocks
+def stone_base(g, rnd, base=(125, 125, 130), var=18, bevel=True):
+    for y in range(16):
+        for x in range(16):
+            n = rnd.randint(-var, var)
+            # soft blotches
+            if rnd.random() < 0.18:
+                n -= var
+            g.set(x, y, tuple(clamp(base[i] + n) for i in range(3)))
+    if bevel:
+        for i in range(16):
+            g.set(i, 0, shade(g.get(i, 0), 1.25))
+            g.set(0, i, shade(g.get(0, i), 1.18))
+            g.set(i, 15, shade(g.get(i, 15), 0.62))
+            g.set(15, i, shade(g.get(15, i), 0.7))
+
+
+def ore_clusters(g, rnd, col, hi, lo, n=5, sizes=(5, 6, 7), glow=False):
+    """Little irregular ore blobs, each with a highlight and a shadow pixel."""
+    taken = set()
+    tries = 0
+    placed = 0
+    while placed < n and tries < 200:
+        tries += 1
+        cx, cy = rnd.randint(2, 12), rnd.randint(2, 12)
+        if any(abs(cx - a) < 4 and abs(cy - b) < 4 for a, b in taken):
+            continue
+        taken.add((cx, cy))
+        placed += 1
+        size = rnd.choice(sizes)
+        cells = [(cx, cy)]
+        while len(cells) < size:
+            x, y = rnd.choice(cells)
+            dx, dy = rnd.choice(((1, 0), (-1, 0), (0, 1), (0, -1)))
+            if 1 <= x + dx <= 14 and 1 <= y + dy <= 14 and (x + dx, y + dy) not in cells:
+                cells.append((x + dx, y + dy))
+        for x, y in cells:
+            g.set(x, y, col)
+        tl = min(cells, key=lambda p: p[0] + p[1])
+        br = max(cells, key=lambda p: p[0] + p[1])
+        g.set(tl[0], tl[1], hi)
+        g.set(br[0], br[1], lo)
+        if glow:
+            for x, y in cells:
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    p = g.get(x + dx, y + dy)
+                    if (x + dx, y + dy) not in cells and p[3] > 0 and 1 <= x + dx <= 14 and 1 <= y + dy <= 14:
+                        g.set(x + dx, y + dy, mix(p[:3], col, 0.35))
+
+
+ORES = {
+    # id: (cluster, highlight, shadow, base stone, clusters, glow)
+    "coal": ((38, 38, 44), (78, 78, 86), (16, 16, 20), None, 6, False),
+    "copper": ((214, 116, 62), (246, 170, 110), (150, 70, 38), None, 5, False),
+    "iron": ((214, 172, 142), (240, 212, 192), (160, 120, 96), None, 5, False),
+    "gold": ((252, 208, 44), (255, 248, 160), (196, 140, 16), None, 5, False),
+    "sapphire": ((40, 96, 236), (130, 176, 255), (20, 50, 150), None, 5, False),
+    "ruby": ((226, 28, 64), (255, 122, 140), (140, 8, 32), None, 5, False),
+    "emerald": ((36, 206, 96), (150, 255, 180), (10, 120, 50), None, 5, False),
+    "diamond": ((80, 232, 232), (210, 255, 255), (30, 150, 160), None, 5, True),
+    "amethyst": ((164, 84, 236), (226, 170, 255), (100, 40, 160), None, 5, True),
+    "obsidian": ((110, 60, 190), (180, 130, 255), (60, 20, 110), (34, 22, 46), 4, True),
+    "mythril": ((196, 126, 255), (240, 210, 255), (120, 60, 190), (60, 52, 78), 5, True),
+    "starstone": ((255, 244, 170), (255, 255, 255), (220, 180, 80), (30, 34, 78), 6, True),
+    "voidcrystal": ((255, 50, 220), (255, 170, 245), (150, 0, 130), (14, 8, 22), 5, True),
+}
+
+
+def make_blocks():
+    rnd = random.Random(7)
+    g = Grid(16, 16)
+    stone_base(g, rnd)
+    g.save("ore_stone")
+    for oid, (col, hi, lo, base, n, glow) in ORES.items():
+        rnd = random.Random(hash(oid) & 0xFFFF)
+        g = Grid(16, 16)
+        if base:
+            stone_base(g, rnd, base=base, var=10)
+        else:
+            stone_base(g, rnd)
+        ore_clusters(g, rnd, col, hi, lo, n=n, glow=glow)
+        g.save("ore_" + oid)
+
+
+def make_chest():
+    g = Grid(16, 16)
+    wood, dark, light = (150, 96, 44), (92, 56, 24), (188, 128, 66)
+    for y in range(2, 15):
+        for x in range(1, 15):
+            c = wood
+            if y in (2, 7, 14) or x in (1, 14):
+                c = dark
+            elif (x + y * 3) % 7 == 0:
+                c = light
+            g.set(x, y, c)
+    for x in range(1, 15):
+        g.set(x, 3, light)
+    # gold latch
+    for y in range(6, 10):
+        for x in range(7, 9):
+            g.set(x, y, (255, 214, 60))
+    g.set(7, 9, (196, 140, 16))
+    g.set(8, 9, (196, 140, 16))
+    outline(g)
+    g.save("chest")
+
+
+def make_golem():
+    rnd = random.Random(99)
+    g = Grid(32, 32)
+    for y in range(2, 31):
+        for x in range(3, 29):
+            n = rnd.randint(-14, 14)
+            g.set(x, y, (clamp(96 + n), clamp(92 + n), clamp(104 + n)))
+    # cracks / moss
+    for _ in range(30):
+        x, y = rnd.randint(4, 27), rnd.randint(3, 29)
+        g.set(x, y, (60, 56, 66))
+    # glowing eyes
+    for ex in (9, 19):
+        for y in range(11, 15):
+            for x in range(ex, ex + 4):
+                g.set(x, y, (255, 70, 160))
+        g.set(ex, 11, (255, 200, 240))
+    # brow
+    for x in range(7, 25):
+        g.set(x, 9, (58, 54, 64))
+    # mouth
+    for x in range(11, 21):
+        g.set(x, 22, (30, 26, 34))
+        g.set(x, 23, (30, 26, 34))
+    for x in (12, 15, 18):
+        g.set(x, 22, (220, 220, 200))
+    # crystals on shoulders
+    for (cx, cy) in ((5, 4), (25, 5)):
+        for y in range(cy, cy + 4):
+            g.set(cx, y, (255, 70, 160))
+            g.set(cx + 1, y, (255, 150, 210))
+    outline(g)
+    g.save("golem")
+
+
+def make_nugget():
+    """White-grey nugget, tinted per ore in game (ImageColor3)."""
+    g = Grid(8, 8)
+    shape = [
+        "..xxxx..",
+        ".xHHxxx.",
+        "xHHxxxxs",
+        "xHxxxxxs",
+        "xxxxxxss",
+        "xxxxxsss",
+        ".xxssss.",
+        "..ssss..",
+    ]
+    for y, row in enumerate(shape):
+        for x, ch in enumerate(row):
+            if ch == "x":
+                g.set(x, y, (220, 220, 220))
+            elif ch == "H":
+                g.set(x, y, (255, 255, 255))
+            elif ch == "s":
+                g.set(x, y, (150, 150, 150))
+    g.save("nugget")
+
+
+# ------------------------------------------------------------------ pickaxes
+# Head pixels drawn for the top prong; the right prong is its mirror across
+# the handle (anti-diagonal), so the pick is symmetric like a real one.
+PICK_TOP = [
+    # (x, y, kind)  kind: H body, L light, D dark
+    *[(x, 2, "L") for x in range(4, 10)],
+    *[(x, 3, "H") for x in range(3, 11)],
+    *[(x, 4, "D") for x in range(4, 8)],
+    (2, 3, "D"), (3, 4, "D"),
+    (10, 2, "L"), (11, 3, "H"), (11, 4, "H"), (10, 4, "H"), (9, 4, "H"), (8, 4, "D"),
+]
+
+
+def make_pick(name, head, light, dark, stick=(136, 92, 46), sparkle=None):
+    g = Grid(16, 16)
+    pts = {}
+    for x, y, k in PICK_TOP:
+        pts[(x, y)] = k
+        # mirror across the handle line x + y = 15  ->  (15 - y, 15 - x)
+        pts[(15 - y, 15 - x)] = k
+    # centre joint
+    for (x, y) in ((11, 4), (10, 5), (11, 5), (12, 4)):
+        pts[(x, y)] = "H"
+    cols = {"H": head, "L": light, "D": dark}
+    # handle from bottom-left to the joint
+    for i in range(10):
+        x, y = 1 + i, 14 - i
+        if (x, y) not in pts:
+            g.set(x, y, stick)
+            g.set(x + 1, y, shade(stick, 0.7))
+    for (x, y), k in pts.items():
+        g.set(x, y, cols[k])
+    if sparkle:
+        for (x, y) in ((5, 2), (13, 9), (12, 4)):
+            g.set(x, y, sparkle)
+    outline(g)
+    g.save("pick_" + name)
+
+
+PICKS = [
+    ("wooden", (170, 124, 64), (206, 160, 96), (112, 76, 34), None),
+    ("stone", (136, 136, 142), (182, 182, 188), (88, 88, 94), None),
+    ("iron", (222, 222, 226), (255, 255, 255), (160, 160, 168), None),
+    ("golden", (252, 206, 44), (255, 246, 150), (190, 136, 14), None),
+    ("diamond", (80, 228, 228), (210, 255, 255), (28, 150, 160), None),
+    ("mythril", (186, 116, 255), (236, 200, 255), (112, 52, 180), None),
+    ("starforged", (255, 150, 40), (255, 232, 140), (196, 80, 10), (255, 255, 255)),
+    ("cosmic", (255, 70, 210), (140, 220, 255), (90, 40, 170), (255, 255, 255)),
+]
+
+
+# ------------------------------------------------------------------ carts
+CARTS = {
+    "wood": ((150, 98, 46), (192, 138, 74), (96, 60, 26)),
+    "stone": ((120, 120, 128), (166, 166, 172), (78, 78, 86)),
+    "iron": ((200, 204, 212), (240, 242, 248), (130, 134, 146)),
+    "gold": ((250, 200, 40), (255, 240, 140), (180, 128, 14)),
+    "diamond": ((70, 220, 224), (200, 255, 255), (24, 140, 150)),
+}
+
+
+def make_cart(name, body, light, dark):
+    g = Grid(24, 16)
+    for y in range(3, 12):
+        for x in range(1, 23):
+            c = body
+            if y == 3:
+                c = light
+            elif y == 11 or x in (1, 22):
+                c = dark
+            elif x in (8, 15):
+                c = dark
+            elif (x * 7 + y * 3) % 11 == 0:
+                c = shade(body, 0.9)
+            g.set(x, y, c)
+    # rim
+    for x in range(0, 24):
+        g.set(x, 2, dark)
+    # wheels
+    for wx in (5, 16):
+        for y in range(11, 15):
+            for x in range(wx, wx + 4):
+                g.set(x, y, (46, 42, 50))
+        g.set(wx + 1, 12, (120, 116, 126))
+        g.set(wx + 2, 13, (90, 86, 96))
+    outline(g)
+    g.save("cart_" + name)
+
+
+# ------------------------------------------------------------------ backdrop
+def make_backdrop():
+    """Grey cave wall tile; tinted per zone in game."""
+    rnd = random.Random(3)
+    g = Grid(32, 32)
+    for y in range(32):
+        for x in range(32):
+            n = rnd.randint(-10, 10)
+            v = 92 + n
+            g.set(x, y, (v, v, v))
+    # stone bricks pattern (rough)
+    for y in range(32):
+        for x in range(32):
+            row = y // 8
+            off = 8 if row % 2 else 0
+            if y % 8 == 0 or (x + off) % 16 == 0:
+                p = g.get(x, y)
+                g.set(x, y, shade(p[:3], 0.62))
+            elif y % 8 == 1 or (x + off) % 16 == 1:
+                p = g.get(x, y)
+                g.set(x, y, shade(p[:3], 1.15))
+    g.save("bg_wall")
+
+
+# ------------------------------------------------------------------ icons
+def icon_from(rows, palette, name):
+    g = Grid(16, 16)
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch in palette:
+                g.set(x, y, palette[ch])
+    outline(g)
+    g.save(name)
+
+
+def make_icons():
+    icon_from([
+        "................",
+        ".....yyyyyy.....",
+        "....yYYYYYYy....",
+        "...yYYyyyyYYy...",
+        "..yYYy....yYYo..",
+        "..yYy..YY..yYo..",
+        "..yYy.YyyY.yYo..",
+        "..yYy.YyyY.yYo..",
+        "..yYy.YyyY.yYo..",
+        "..yYy..YY..yYo..",
+        "..yYYy....yYYo..",
+        "...yYYyyyyYYo...",
+        "....oYYYYYYo....",
+        ".....oooooo.....",
+        "................",
+        "................",
+    ], {"y": (230, 170, 20), "Y": (255, 222, 70), "o": (170, 110, 10)}, "icon_coin")
+    icon_from([
+        "................",
+        "................",
+        "....wwwwwwww....",
+        "...wPPPPPPPPp...",
+        "..wPPwPPPPwPPp..",
+        ".wPPPPwPPwPPPPp.",
+        ".ppppppppppppppp",
+        "..pPPPPPPPPPPp..",
+        "...pPPPPPPPPp...",
+        "....pPPPPPPp....",
+        ".....pPPPPp.....",
+        "......pPPp......",
+        ".......pp.......",
+        "................",
+        "................",
+        "................",
+    ], {"w": (255, 200, 245), "P": (255, 80, 200), "p": (170, 20, 130)}, "icon_gem")
+    # menu icons
+    icon_from([
+        "................",
+        "..cccccccccccc..",
+        "..cHHHHHHHHHHc..",
+        "..cHccccccccHc..",
+        "..cHcGGGGGGcHc..",
+        "..cHcGGGGGGcHc..",
+        "..cHcGGGGGGcHc..",
+        "..cHccccccccHc..",
+        "..cHHHHHHHHHHc..",
+        "..cccccccccccc..",
+        ".....cc..cc.....",
+        "....kkkk.kkkk...",
+        "....kKkk.kKkk...",
+        "....kkkk.kkkk...",
+        "................",
+        "................",
+    ], {"c": (90, 60, 30), "H": (170, 120, 60), "G": (255, 210, 60), "k": (40, 40, 46), "K": (130, 130, 140)}, "icon_carts")
+    icon_from([
+        "................",
+        "...........ss...",
+        "..........sSs...",
+        ".........sSs....",
+        "........sSs.....",
+        ".......sSs......",
+        "......sSs.......",
+        ".....sSs........",
+        "...iiiii........",
+        "..iIIIIIi.......",
+        "..iIIIIIi.......",
+        "..iIIIIIi.......",
+        "...iIIIi........",
+        "....iIi.........",
+        ".....i..........",
+        "................",
+    ], {"s": (110, 72, 34), "S": (170, 120, 60), "i": (130, 130, 140), "I": (210, 210, 220)}, "icon_dig")
+    icon_from([
+        "................",
+        ".......pp.......",
+        "......pPPp......",
+        "......pPPp......",
+        ".ppppppPPpppppp.",
+        ".pPPPPPPPPPPPPp.",
+        "..pPPPPPPPPPPp..",
+        "...pPPPPPPPPp...",
+        "....pPPPPPPp....",
+        "....pPPPPPPp....",
+        "...pPPPppPPPp...",
+        "...pPPp..pPPp...",
+        "..pPp......pPp..",
+        "..pp........pp..",
+        "................",
+        "................",
+    ], {"p": (170, 20, 130), "P": (255, 90, 210)}, "icon_rebirth")
+    icon_from([
+        "................",
+        ".........yyyy...",
+        "........yYYy....",
+        ".......yYYy.....",
+        "......yYYy......",
+        ".....yYYYyyyy...",
+        "....yYYYYYYYy...",
+        "...yyyyyYYYy....",
+        "......yYYYy.....",
+        ".....yYYy.......",
+        "....yYYy........",
+        "...yYy..........",
+        "..yYy...........",
+        "..yy............",
+        "................",
+        "................",
+    ], {"y": (60, 150, 230), "Y": (140, 220, 255)}, "icon_skills")
+    icon_from([
+        "................",
+        "..........ff....",
+        ".........fFf....",
+        "........fFFf....",
+        ".......fFFf.....",
+        "......fFFFf.....",
+        ".....fFFFf......",
+        "....fFFFf.......",
+        "....fFFf........",
+        "...fFFf.........",
+        "...fFf..........",
+        "..ff............",
+        ".s..............",
+        "s...............",
+        "................",
+        "................",
+    ], {"f": (200, 80, 40), "F": (255, 170, 60), "s": (255, 230, 120)}, "icon_trails")
+    icon_from([
+        "................",
+        "..gggggggggggg..",
+        "..gYYYYYYYYYYg..",
+        "..gYYYYYYYYYYg..",
+        "...gYYYYYYYYg...",
+        "...gYYYYYYYYg...",
+        "....gYYYYYYg....",
+        ".....gYYYYg.....",
+        "......gYYg......",
+        ".......gg.......",
+        "......gYYg......",
+        ".....gYYYYg.....",
+        "....gggggggg....",
+        "....gYYYYYYg....",
+        "....gggggggg....",
+        "................",
+    ], {"g": (180, 120, 10), "Y": (255, 214, 60)}, "icon_goals")
+    icon_from([
+        "................",
+        "......r..r......",
+        ".....rRr.rRr....",
+        "......rRrRr.....",
+        "..ggggggggggggg.",
+        "..gGGGGGrGGGGGg.",
+        "..gggggggggggg..",
+        "...gGGGGrGGGGg..",
+        "...gGGGGrGGGGg..",
+        "...gGGGGrGGGGg..",
+        "...gGGGGrGGGGg..",
+        "...gggggggggggg.",
+        "................",
+        "................",
+        "................",
+        "................",
+    ], {"g": (30, 120, 50), "G": (70, 200, 90), "r": (180, 20, 40), "R": (240, 60, 70)}, "icon_store")
+    icon_from([
+        "................",
+        "...k........k...",
+        "..wwwwwwwwwwww..",
+        "..wRRRRRRRRRRw..",
+        "..wRRRRRRRRRRw..",
+        "..wWWWWWWWWWWw..",
+        "..wWkWWkWWkWWw..",
+        "..wWWWWWWWWWWw..",
+        "..wWkWWkWWkWWw..",
+        "..wWWWWWWWWWWw..",
+        "..wWkWWkWWgggw..",
+        "..wWWWWWWWgGgw..",
+        "..wwwwwwwwwwww..",
+        "................",
+        "................",
+        "................",
+    ], {"w": (90, 90, 100), "W": (235, 235, 240), "R": (220, 50, 60), "k": (60, 60, 70), "g": (200, 140, 10), "G": (255, 214, 60)}, "icon_daily")
+    icon_from([
+        "................",
+        "....tttttttt....",
+        "...tTTTTTTTTt...",
+        "...tTttttttTt...",
+        "...tTt....tTt...",
+        "...tTt....tTt...",
+        "....t.....tTt...",
+        ".........tTt....",
+        "........tTt.....",
+        ".......tTt......",
+        ".......tTt......",
+        "................",
+        ".......ttt......",
+        ".......tTt......",
+        ".......ttt......",
+        "................",
+    ], {"t": (60, 60, 70), "T": (230, 230, 240)}, "icon_help")
+    # skills
+    icon_from([
+        "................",
+        "...b.....b......",
+        "..bBb...bBb.....",
+        "...b.....b..b...",
+        "...s.....s.bBb..",
+        "...s.....s..b...",
+        "...s..b..s..s...",
+        "...s.bBb.s..s...",
+        "......b.....s...",
+        "......s.........",
+        "......s.........",
+        "......s.........",
+        "................",
+        ".gggggggggggggg.",
+        ".gGGGGGGGGGGGGg.",
+        "................",
+    ], {"b": (150, 150, 160), "B": (230, 230, 240), "s": (150, 100, 50), "g": (60, 120, 40), "G": (110, 190, 70)}, "skill_multiball")
+    icon_from([
+        "................",
+        ".........y......",
+        "........yY......",
+        ".......k........",
+        "......k.........",
+        "....rrrrrr......",
+        "....rRRRRr......",
+        "....rWWWWr......",
+        "....rRRRRr......",
+        "....rWWWWr......",
+        "....rRRRRr......",
+        "....rWWWWr......",
+        "....rRRRRr......",
+        "....rrrrrr......",
+        "................",
+        "................",
+    ], {"y": (255, 220, 60), "Y": (255, 120, 30), "k": (60, 60, 60), "r": (140, 20, 20), "R": (230, 50, 50), "W": (245, 235, 220)}, "skill_tnt")
+    icon_from([
+        "................",
+        "................",
+        "....yyyyyyyy....",
+        "...yYYYYYYYYo...",
+        "...oooooooooo...",
+        "....yyyyyyyy....",
+        "...yYYYYYYYYo...",
+        "...oooooooooo...",
+        "....yyyyyyyy....",
+        "...yYYYYYYYYo...",
+        "...oooooooooo...",
+        "....yyyyyyyy....",
+        "...yYYYYYYYYo...",
+        "...oooooooooo...",
+        "................",
+        "................",
+    ], {"y": (230, 170, 20), "Y": (255, 230, 90), "o": (160, 100, 10)}, "skill_goldrush")
+    icon_from([
+        "................",
+        ".....kkkkkk.....",
+        ".....kKKKKk.....",
+        ".....kkkkkk.....",
+        "......cCCc......",
+        "......cCCc......",
+        ".......cc.......",
+        "......dDDd......",
+        "......dDDd......",
+        ".......dd.......",
+        "......dDDd......",
+        ".......dd.......",
+        ".......dd.......",
+        "........d.......",
+        "................",
+        "................",
+    ], {"k": (60, 60, 70), "K": (140, 140, 150), "c": (40, 130, 200), "C": (100, 200, 255), "d": (40, 170, 190), "D": (160, 250, 255)}, "skill_drill")
+
+
+if __name__ == "__main__":
+    make_blocks()
+    make_chest()
+    make_golem()
+    make_nugget()
+    for p in PICKS:
+        make_pick(p[0], p[1], p[2], p[3], sparkle=p[4])
+    for name, cols in CARTS.items():
+        make_cart(name, *cols)
+    make_backdrop()
+    make_icons()
+    print("wrote", len(os.listdir(OUT)), "files to", os.path.abspath(OUT))

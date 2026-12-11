@@ -25,29 +25,36 @@ function DataService.default()
 	for _, p in Config.Perks do
 		perks[p.id] = 0
 	end
+	local carts = {}
+	for k = 1, Config.Board.Carts do
+		carts[k] = 0
+	end
 	return {
-		version = 1,
+		version = 2,
 		coins = 0,
 		gems = 0,
-		depth = 0,
-		bestDepth = 0,
+		zone = 1,
+		bestZone = 1,
+		digging = false, -- paid to dig deeper; golem is on the board
+		pick = 0,
+		carts = carts,
 		rebirths = 0,
 		seed = math.random(1, 2 ^ 31 - 1),
 		upgrades = upgrades,
 		perks = perks,
-		progress = 0,
-		bossDone = 0,
 		totalMined = 0,
+		runCoins = 0,
 		receipts = {},
 		level = 1,
 		xp = 0,
 		skins = { classic = true },
 		skin = "classic",
 		skillLevels = {},
-		stats = { chests = 0, bosses = 0, lucky = 0, skills = 0 },
+		stats = { chests = 0, golems = 0, hauls = 0, skills = 0 },
 		claimed = {},
 		lastOnline = 0,
 		cpm = 0,
+		daily = { lastDay = 0, streak = 0, claimed = 0 },
 	}
 end
 
@@ -55,7 +62,7 @@ local function reconcile(data, template)
 	for k, v in template do
 		if data[k] == nil then
 			data[k] = v
-		elseif type(v) == "table" and type(data[k]) == "table" and k ~= "broken" and k ~= "receipts" and k ~= "skins" and k ~= "claimed" then
+		elseif type(v) == "table" and type(data[k]) == "table" and k ~= "receipts" and k ~= "skins" and k ~= "claimed" then
 			reconcile(data[k], v)
 		end
 	end

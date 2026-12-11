@@ -1,5 +1,5 @@
--- Deterministic ore rolls: the same seed + peg + spawn number + depth always gives
--- the same ore, so the server and client agree without sending the board.
+-- Board layout and which ore sits on each block. Deterministic from the player's
+-- seed + upgrade levels, so the server and client agree without sending the board.
 local Config = require(script.Parent.Config)
 
 local Mine = {}
@@ -22,128 +22,125 @@ local function hash(seed, a, b)
 	return h
 end
 
+-- 0 <= result < 1
 function Mine.hash(seed, a, b)
 	return hash(seed, a, b) / TWO32
 end
 
-for _, ore in Config.Ores do
-	if ore.chest then
-		Mine.Chest = ore
-	end
+Mine.Ores = Config.Ores
+Mine.Stone = Config.Ores[1]
+Mine.oreIndex = {}
+for i, ore in Config.Ores do
+	Mine.oreIndex[ore.id] = i
 end
 
-Mine.Boss = {
-	id = "boss",
-	name = "BOSS GOLEM",
-	boss = true,
-	color = Config.Boss.color,
-	speck = Config.Boss.speck,
-	hp = 4 * Config.Boss.hpMult,
-	value = 2 * Config.Boss.valueMult,
-}
-
-local depthCache = {}
-local function weightsFor(d)
-	local cached = depthCache[d]
-	if cached then
-		return cached[1], cached[2]
-	end
-	local list, total = {}, 0
-	for _, ore in Config.Ores do
-		if d >= ore.from and not ore.chest then
-			local w = ore.weight * math.min(1, (d - ore.from + 1) / 6)
-			if ore.fade then
-				w *= 0.5 ^ ((d - ore.from) / ore.fade)
-			end
-			if w > 0.0001 then
-				total += w
-				table.insert(list, { ore = ore, cum = total })
-			end
-		end
-	end
-	if d < 5000 then
-		depthCache[d] = { list, total }
-	end
-	return list, total
-end
-
--- The ore growing on peg `i` for its `k`-th spawn at depth `d`.
-function Mine.pegOre(seed, i, k, d, chestMult)
-	local slot = k * 64 + i
-	if d >= 2 and Mine.hash(seed + 4242, slot, d) < 0.03 * (chestMult or 1) then
-		return Mine.Chest
-	end
-	local list, total = weightsFor(d)
-	local x = Mine.hash(seed, slot, d) * total
-	for _, e in list do
-		if x < e.cum then
-			return e.ore
-		end
-	end
-	return list[#list].ore
-end
-
-function Mine.hp(ore, d)
-	return math.max(1, math.floor(ore.hp * Config.HpGrowth ^ d + 0.5))
-end
-
-function Mine.value(ore, d)
-	return ore.value * Config.ValueGrowth ^ d
-end
-
-function Mine.layerAt(d)
-	local layer = Config.Layers[1]
-	for _, l in Config.Layers do
-		if d >= l.from then
-			layer = l
-		end
-	end
-	return layer
-end
-
--- A bright colour that represents the ore (for chunks, text and fallback drawing)
-function Mine.oreColor(ore, d)
-	if ore.speck and not ore.plain then
-		return ore.speck
-	end
-	if ore.color and not ore.useLayer then
-		return ore.color
-	end
-	return Mine.layerAt(d or 0).base
-end
-
-function Mine.bossActive(depth, bossDone)
-	return depth > 0 and depth % Config.Boss.every == 0 and bossDone ~= depth
-end
-
--- Board layout: peg positions (index -> x, y). Shared so server and client agree on ids.
+---------------------------------------------------------------- layout
 local B = Config.Board
+local LANE = B.W / B.Carts
+Mine.LANE = LANE
+
 Mine.pegs = {}
 do
-	local laneW = B.W / B.Carts
-	for row = 0, B.PegRows - 1 do
-		local y = B.PegTop + row * B.PegSpacingY
+	for row = 0, B.Rows - 1 do
+		local y = B.Top + row * B.RowGap
 		if row % 2 == 0 then
 			for k = 0, B.Carts - 1 do
-				table.insert(Mine.pegs, { x = laneW * (k + 0.5), y = y, row = row })
+				table.insert(Mine.pegs, { x = LANE * (k + 0.5), y = y, row = row })
 			end
 		else
 			for k = 1, B.Carts - 1 do
-				table.insert(Mine.pegs, { x = laneW * k, y = y, row = row })
+				table.insert(Mine.pegs, { x = LANE * k, y = y, row = row })
 			end
 		end
 	end
-	-- pegs hidden behind the boss while it is alive
-	local bx, by = B.W / 2, B.PegTop + B.BossRow * B.PegSpacingY + B.PegSpacingY / 2
-	Mine.bossPos = { x = bx, y = by }
-	for _, p in Mine.pegs do
-		local dx, dy = p.x - bx, p.y - by
-		p.underBoss = math.sqrt(dx * dx + dy * dy) < B.BossRadius + B.OreRadius + 14
+	local gx, gy = B.W / 2, B.Top + B.BossRow * B.RowGap + B.RowGap / 2
+	Mine.golemPos = { x = gx, y = gy }
+	local reach = B.BossSize / 2 + B.Block / 2 + 6
+	for i, p in Mine.pegs do
+		p.i = i
+		p.underGolem = math.abs(p.x - gx) < reach and math.abs(p.y - gy) < reach
+	end
+end
+Mine.pegCount = #Mine.pegs
+
+function Mine.cartAt(x)
+	return math.clamp(math.floor(x / LANE) + 1, 1, B.Carts)
+end
+
+-- distance of cart k from the centre cart: 0 (centre) .. 4 (edge)
+function Mine.cartEdge(k)
+	return math.abs(k - (B.Carts + 1) / 2)
+end
+
+---------------------------------------------------------------- veins
+-- Order in which stone blocks turn into ore as you buy veins.
+-- Upper rows first a little more often, so early veins get hit a lot.
+local orderCache = {}
+function Mine.veinOrder(seed)
+	local cached = orderCache[seed]
+	if cached then
+		return cached
+	end
+	local list = {}
+	for i, p in Mine.pegs do
+		local r = Mine.hash(seed, i, 11) + p.row * 0.04
+		table.insert(list, { i = i, r = r })
+	end
+	table.sort(list, function(a, b)
+		return a.r < b.r
+	end)
+	local rank = {}
+	for n, e in list do
+		rank[e.i] = n
+	end
+	orderCache[seed] = rank
+	return rank
+end
+
+function Mine.veinCount(veinsLevel, veinStartPerk)
+	return math.min(Mine.pegCount, 6 + 3 * (veinsLevel or 0) + 3 * (veinStartPerk or 0))
+end
+
+-- Ore index (into Config.Ores) for block i.
+-- veins = how many blocks are ore; prospect = richness level; zone = 1-based zone index.
+function Mine.oreFor(seed, i, veins, prospect, zone)
+	local rank = Mine.veinOrder(seed)[i]
+	if not rank or rank > veins then
+		return 1
+	end
+	local z = Config.Zones[zone] or Config.Zones[1]
+	local r = Mine.hash(seed, i, 23)
+	local g = 2 + math.floor((prospect or 0) / 3 + r * 3)
+	return math.clamp(g, 2, z.maxOre)
+end
+
+-- Can this pickaxe tier (0-based) mine this ore?
+function Mine.canMine(oreIdx, pickTier)
+	local ore = Config.Ores[oreIdx]
+	return ore ~= nil and ore.hard <= (pickTier or 0)
+end
+
+-- Base coin value of one nugget from block with this ore, before multipliers.
+function Mine.nuggetValue(oreIdx, pickTier, zone)
+	local idx = Mine.canMine(oreIdx, pickTier) and oreIdx or 1
+	local z = Config.Zones[zone] or Config.Zones[1]
+	return Config.Ores[idx].value * z.mult, idx
+end
+
+-- The block a chest pops up on (changes every chest)
+function Mine.chestPeg(seed, n)
+	local tries = 0
+	while true do
+		local i = 1 + math.floor(Mine.hash(seed + 777, n, tries) * Mine.pegCount)
+		if not Mine.pegs[i].underGolem or tries > 20 then
+			return i
+		end
+		tries += 1
 	end
 end
 
-function Mine.cartAt(x)
-	return math.clamp(math.floor(x / (B.W / B.Carts)) + 1, 1, B.Carts)
+function Mine.zone(zone)
+	return Config.Zones[zone] or Config.Zones[1]
 end
 
 return Mine

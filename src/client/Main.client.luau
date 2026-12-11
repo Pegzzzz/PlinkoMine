@@ -1,4 +1,4 @@
--- Plinko Mine client entry: wires UI, board and server together.
+-- Plinko Miner client entry: wires UI, board and server together.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -16,7 +16,8 @@ local UI = require(script.Parent.UI)
 local Board = require(script.Parent.Board)
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
-local player = Players.LocalPlayer
+local Colors = Style.Colors
+local C3 = Color3.fromRGB
 
 -- Hide the backpack and reset button; chat + player list stay on.
 task.spawn(function()
@@ -33,7 +34,7 @@ task.spawn(function()
 	end
 end)
 
--- Chat tags: [VIP] and rebirth count
+-- Chat tags: [VIP] [level] [R rebirths]
 TextChatService.OnIncomingMessage = function(message)
 	local props = Instance.new("TextChatMessageProperties")
 	local src = message.TextSource
@@ -42,15 +43,15 @@ TextChatService.OnIncomingMessage = function(message)
 		if p then
 			local prefix = ""
 			if p:GetAttribute("VIP") then
-				prefix ..= "<font color='#FFCE3C'>[VIP]</font> "
+				prefix ..= "<font color='#FFD63C'>[VIP]</font> "
 			end
 			local lvl = p:GetAttribute("Level") or 0
 			if lvl > 0 then
-				prefix ..= "<font color='#AA96FF'>[" .. lvl .. "]</font> "
+				prefix ..= "<font color='#78E63C'>[" .. lvl .. "]</font> "
 			end
 			local reb = p:GetAttribute("Rebirths") or 0
 			if reb > 0 then
-				prefix ..= "<font color='#FF5CBA'>[R" .. reb .. "]</font> "
+				prefix ..= "<font color='#FF5AD2'>[R" .. reb .. "]</font> "
 			end
 			props.PrefixText = prefix .. message.PrefixText
 		end
@@ -89,9 +90,11 @@ local App = {
 	expiry = {},
 	cooldownEnd = {},
 	skillTotal = {},
-	breakQueue = {},
+	hitQueue = {},
 	collectQueue = {},
 	landQueue = {},
+	golemHits = 0,
+	drillHits = 0,
 }
 
 function App:sound(name, pitchVar)
@@ -122,6 +125,7 @@ end
 
 function App:applyState(st)
 	local now = os.clock()
+	local old = self.state
 	self.state = st
 	self.stats = Stats.derive(st, st.passes)
 	for _, id in Config.PowerupOrder do
@@ -136,68 +140,69 @@ function App:applyState(st)
 	end
 	if not self.stats.autoDrop then
 		self.auto = false
+	elseif old and not Stats.derive(old, old.passes).autoDrop then
+		-- just unlocked: switch it on so the player notices
+		self.auto = true
+		self.ui:showBanner("AUTO DROP UNLOCKED!", Colors.xp)
 	end
 	if not self.stats.autoBuy then
 		self.autoBuy = false
 	end
-	if self.lastCoins and st.coins > self.lastCoins and self.ui then
+	if self.lastCoins and st.coins > self.lastCoins then
 		self.ui:pulseCoins()
 	end
 	self.lastCoins = st.coins
-	if self.board then
-		self.board.chestMult = self.stats.chestMult
-		local oldDepth = self.board.depth
-		if self.board:setDepthState(st.depth, st.bossDone) and st.depth > oldDepth then
-			self.board:flash()
-			self:onDepth(st.depth)
-		end
-		self.board:refreshCarts()
+	if old and st.pick > (old.pick or 0) then
+		self.ui:showBanner(Stats.pickaxe(st.pick).name .. " PICKAXE!", Colors.gold)
+		self.board:celebrate(Colors.gold)
 	end
-	if self.ui then
-		self.ui:refresh()
+	self.board:setZone(st.zone)
+	self.board:setGolem(st.digging, st.golemHp or 0, st.golemMax or 1)
+	self.board:refreshOres(old ~= nil)
+	self.board:refreshCarts()
+	self.ui:refresh()
+end
+
+function App:queueHit(i, id)
+	table.insert(self.hitQueue, { i, id })
+end
+
+function App:queueCollect(id, cart)
+	table.insert(self.collectQueue, { id, cart })
+end
+
+function App:queueLand(cart, ids)
+	table.insert(self.landQueue, { cart, table.clone(ids) })
+end
+
+function App:queueGolemHit(drill)
+	if drill then
+		self.drillHits += 1
+	else
+		self.golemHits += 1
 	end
 end
 
-function App:queueBreak(i, k)
-	table.insert(self.breakQueue, { i, k })
+function App:chestHit(n)
+	Remotes.ChestHit:FireServer(n)
 end
 
-function App:queueCollect(key, cart)
-	table.insert(self.collectQueue, { key, cart })
-end
-
-function App:queueLand(cart, keys)
-	table.insert(self.landQueue, { cart, table.clone(keys) })
-end
-
-function App:onDepth(depth)
-	self:sound("depth", 0)
-	if depth % 10 == 0 then
-		self.ui:showBanner("DEPTH " .. depth .. "!", Style.Colors.gold)
-	end
+function App:onGolemSmashed(zone, gems)
+	self:sound("zone", 0)
+	local z = Config.Zones[zone]
+	self.ui:showBanner("ENTERING " .. (z and z.name or ("ZONE " .. zone)) .. "!", z and z.amb or Colors.gold)
 	for _, s in Config.Skills do
-		if depth == s.unlock and self.state.bestDepth < s.unlock then
-			self.ui:showBanner("NEW SKILL: " .. s.name, s.color)
+		if s.unlock == zone and (self.state.bestZone or 1) < zone then
+			task.delay(2.4, function()
+				self.ui:showBanner("NEW SKILL: " .. s.name, s.color)
+			end)
 		end
 	end
-	if depth == Config.Rebirth.minDepth then
-		self.ui:showBanner("REBIRTH UNLOCKED!", Style.Colors.gem)
+	if zone == Config.Rebirth.minZone and (self.state.rebirths or 0) == 0 then
+		task.delay(4.8, function()
+			self.ui:showBanner("REBIRTH UNLOCKED!", Colors.gem)
+		end)
 	end
-end
-
-function App:onBossAhead(row)
-	self:sound("boss", 0)
-	self.ui:showBanner("BOSS AHEAD! DEPTH " .. row, Style.Colors.red)
-end
-
-function App:onBossDefeated()
-	self.board:celebrate(Style.Colors.red)
-	self.ui:showBanner("BOSS DEFEATED!", Style.Colors.gold)
-end
-
-function App:onZone(layer)
-	self.ui:showBanner("ENTERING " .. layer.name, layer.amb)
-	self.board:celebrate(layer.amb)
 end
 
 function App:onPowerup(id)
@@ -208,23 +213,57 @@ function App:onPowerup(id)
 	end
 end
 
+local function fail(res)
+	App.ui:toast(tostring(res or "CAN'T DO THAT"))
+	App.ui:pulseCoins()
+end
+
 function App:buyUpgrade(id)
 	local ok, res = Remotes.BuyUpgrade:InvokeServer(id, self.buyMode == "max" and "max" or "one")
 	if ok then
 		self:sound("buy", 0.05)
-		local u = Stats.upgradeById[id]
-		if id == "pickaxe" then
-			local lvl = self.state.upgrades.pickaxe or 0
-			for _, t in Config.PickaxeTiers do
-				if t.level > 0 and lvl >= t.level and lvl - res < t.level then
-					self.ui:showBanner(t.name .. " PICKAXE!", Style.Colors.gold)
-				end
-			end
-		elseif res and res > 1 then
-			self.ui:showBanner(u.name .. " +" .. res, Style.Colors.green)
+		if res and res > 1 then
+			self.ui:toast(Stats.upgradeById[id].name .. " +" .. res, C3(40, 90, 40))
 		end
 	else
-		self.ui:showBanner(tostring(res or "CAN'T BUY"), Style.Colors.red)
+		fail(res)
+	end
+end
+
+function App:buyPick()
+	local ok, res = Remotes.BuyPick:InvokeServer()
+	if ok then
+		self:sound("buy", 0)
+	else
+		fail(res)
+	end
+end
+
+function App:buyCart(k)
+	local ok, res = Remotes.BuyCart:InvokeServer(k, self.buyMode == "max" and "max" or "one")
+	if ok then
+		self:sound("buy", 0.05)
+	else
+		fail(res)
+	end
+end
+
+-- tapping a cart on the board upgrades it
+function App:onCartTap(k)
+	self:buyCart(k)
+	if self.ui.open ~= "carts" then
+		self.ui:show("carts")
+	end
+end
+
+function App:dig()
+	local ok, res = Remotes.Dig:InvokeServer()
+	if ok then
+		self:sound("golem", 0)
+		self.ui:showBanner("A GOLEM BLOCKS THE WAY!", Color3.fromRGB(255, 90, 160))
+		self.ui:close()
+	else
+		fail(res)
 	end
 end
 
@@ -232,9 +271,8 @@ function App:upgradeSkill(id)
 	local ok, res = Remotes.UpgradeSkill:InvokeServer(id)
 	if ok then
 		self:sound("buy", 0.05)
-		self.ui:showBanner(Stats.skillById[id].name .. " UPGRADED!", Stats.skillById[id].color)
 	else
-		self.ui:showBanner(tostring(res or "CAN'T BUY"), Style.Colors.red)
+		fail(res)
 	end
 end
 
@@ -243,7 +281,7 @@ function App:chooseSkin(id)
 	if ok then
 		self:sound("buy", 0.05)
 	else
-		self.ui:showBanner(tostring(res or "LOCKED"), Style.Colors.red)
+		fail(res)
 	end
 end
 
@@ -251,36 +289,66 @@ function App:claimGoal(key)
 	local ok, res = Remotes.ClaimGoal:InvokeServer(key)
 	if ok then
 		self:sound("buy", 0)
-		self.ui:showBanner("+" .. tostring(res) .. " GEMS!", Style.Colors.gem)
-		self.board:celebrate(Style.Colors.gem)
+		self.ui:showBanner("+" .. tostring(res) .. " GEMS!", Colors.gem)
+		self.board:celebrate(Colors.gem)
 	else
-		self.ui:showBanner(tostring(res or "NOT YET"), Style.Colors.red)
+		fail(res)
+	end
+end
+
+function App:claimDaily()
+	local ok, res = Remotes.ClaimDaily:InvokeServer()
+	if ok then
+		self:sound("levelup", 0)
+		self.board:celebrate(Colors.gem)
+		self.ui:showBanner("DAY " .. res.streak .. "! +" .. res.gems .. " GEMS", Colors.gem)
+	else
+		fail(res)
 	end
 end
 
 function App:toggleAutoBuy()
 	if not self.stats.autoBuy then
-		self.ui:showBanner("UNLOCK AUTO BUY WITH GEMS (REBIRTH TAB)", Style.Colors.red)
+		fail("UNLOCK AUTO BUY WITH GEMS (REBIRTH)")
 		return
 	end
 	self.autoBuy = not self.autoBuy
 	self.ui:refresh()
 end
 
--- buys the cheapest affordable upgrade; called on a timer when auto buy is on
+-- buys the cheapest affordable thing (upgrades, carts, pickaxe)
 function App:autoBuyStep()
-	local best, bestCost
+	local st = self.state
+	local best, bestCost, kind
 	for _, u in Config.Upgrades do
-		local lvl = self.state.upgrades[u.id] or 0
+		local lvl = st.upgrades[u.id] or 0
 		if lvl < u.max then
 			local cost = Stats.upgradeCost(u.id, lvl)
 			if not bestCost or cost < bestCost then
-				best, bestCost = u.id, cost
+				best, bestCost, kind = u.id, cost, "u"
 			end
 		end
 	end
-	if best and self.state.coins >= bestCost then
-		Remotes.BuyUpgrade:InvokeServer(best, "one")
+	for k = 1, Config.Board.Carts do
+		local lvl = st.carts[k] or 0
+		if lvl < Config.Carts.max then
+			local cost = Stats.cartCost(k, lvl)
+			if cost < bestCost then
+				best, bestCost, kind = k, cost, "c"
+			end
+		end
+	end
+	local pc = Stats.nextPickaxeCost(st.pick)
+	if pc and pc < bestCost * 3 and st.coins >= pc then
+		Remotes.BuyPick:InvokeServer()
+		return
+	end
+	if best and st.coins >= bestCost then
+		if kind == "u" then
+			Remotes.BuyUpgrade:InvokeServer(best, "one")
+		else
+			Remotes.BuyCart:InvokeServer(best, "one")
+		end
 	end
 end
 
@@ -289,17 +357,25 @@ function App:buyPerk(id)
 	if ok then
 		self:sound("buy", 0.05)
 	else
-		self.ui:showBanner(tostring(res or "CAN'T BUY"), Style.Colors.red)
+		fail(res)
 	end
 end
 
 function App:rebirth()
-	local ok, res = Remotes.Rebirth:InvokeServer()
-	if ok then
-		self.ui:showBanner("REBIRTH! +" .. tostring(res) .. " GEMS", Style.Colors.gem)
-	else
-		self.ui:showBanner(tostring(res or "NOT YET"), Style.Colors.red)
+	if self.state.zone < Config.Rebirth.minZone then
+		fail("REACH ZONE " .. Config.Rebirth.minZone)
+		return
 	end
+	local gems = Config.rebirthGems(self.state.zone, self.state.runCoins)
+	self.ui:showPopup("REBIRTH?", "YOU GET +" .. gems .. " GEMS AND A PERMANENT COIN BOOST.\nCOINS, UPGRADES, CARTS, PICKAXE AND ZONE RESET.", "REBIRTH!", function()
+		local ok, res = Remotes.Rebirth:InvokeServer()
+		if ok then
+			self.ui:showBanner("REBIRTH! +" .. tostring(res) .. " GEMS", Colors.gem)
+			self.board:celebrate(Colors.gem)
+		else
+			fail(res)
+		end
+	end)
 end
 
 function App:useSkill(id)
@@ -307,14 +383,13 @@ function App:useSkill(id)
 	if not def then
 		return
 	end
-	if self.state.bestDepth < def.unlock then
-		self.ui:showBanner("REACH DEPTH " .. def.unlock, Style.Colors.red)
+	if (self.state.bestZone or 1) < def.unlock then
+		fail("REACH ZONE " .. def.unlock)
 		return
 	end
 	if self:skillRemaining(id) > 0 then
 		return
 	end
-	-- optimistic: start cooldown now so double-clicks don't double-fire
 	self.cooldownEnd[id] = os.clock() + 999
 	local ok, res = Remotes.UseSkill:InvokeServer(id)
 	if ok then
@@ -328,20 +403,19 @@ function App:useSkill(id)
 		self.ui:showBanner(def.name .. "!", def.color)
 	else
 		self.cooldownEnd[id] = 0
-		self.ui:showBanner(tostring(res or "NOT READY"), Style.Colors.red)
+		fail(res)
 	end
 end
 
 function App:manualDrop()
 	if not self.board:tryDrop(self.board.aimX) then
-		-- nudge feedback when the board is full
 		self.board.shake = math.max(self.board.shake, 1)
 	end
 end
 
 function App:toggleAuto()
 	if not self.stats.autoDrop then
-		self.ui:showBanner("REBIRTH ONCE OR GET AUTO DROP PASS", Style.Colors.red)
+		fail("AUTO DROP UNLOCKS IN ZONE 2")
 		return
 	end
 	self.auto = not self.auto
@@ -351,8 +425,6 @@ end
 ---------------------------------------------------------------- build
 App.ui = UI.new(App)
 App.board = Board.new(App.ui.boardFrame, App)
-App.board.chestMult = App.stats.chestMult
-App.board:resetBoard(init.state.depth, init.state.seed)
 App:applyState(init.state)
 
 Remotes.State.OnClientEvent:Connect(function(st)
@@ -363,57 +435,66 @@ Remotes.Rewards.OnClientEvent:Connect(function(list)
 	App.board:showRewards(list)
 end)
 
-Remotes.Resync.OnClientEvent:Connect(function(depth, seed)
-	App.board.bossDone = 0
-	App.board:resetBoard(depth, seed)
+Remotes.Chest.OnClientEvent:Connect(function(n, peg, life)
+	App.board:showChest(n, peg, life)
 end)
 
 Remotes.Notify.OnClientEvent:Connect(function(text)
-	App.ui:showBanner(text, Style.Colors.gold)
+	App.ui:showBanner(text, Colors.gold)
 end)
 
 Remotes.LevelUp.OnClientEvent:Connect(function(level, gems)
 	App:sound("levelup", 0)
-	App.board:celebrate(Color3.fromRGB(170, 150, 255))
+	App.board:celebrate(Colors.xp)
 	local extra = (gems and gems > 0) and ("  +" .. gems .. " GEMS") or ""
-	App.ui:showBanner("LEVEL " .. level .. "!" .. extra, Color3.fromRGB(190, 170, 255))
+	App.ui:showBanner("LEVEL " .. level .. "!" .. extra, Colors.xp)
 end)
 
 Remotes.Welcome.OnClientEvent:Connect(function(coins, away, capped)
 	local hours = math.floor(away / 3600)
 	local mins = math.floor((away % 3600) / 60)
-	local awayText = hours > 0 and (hours .. "h " .. mins .. "m") or (mins .. "m")
-	App.ui:showPopup(
-		"WELCOME BACK!",
-		"Your miners kept digging for " .. awayText .. (capped and " (max reached)" or "") .. ".\n+" .. Format.num(coins) .. " COINS",
-		"COLLECT"
-	)
+	local awayText = hours > 0 and (hours .. "H " .. mins .. "M") or (mins .. "M")
+	App.ui:showPopup("WELCOME BACK!", "YOUR MINERS KEPT DIGGING FOR " .. awayText .. (capped and " (MAX)" or "") .. ".\n+" .. Format.num(coins) .. " COINS", "COLLECT", function()
+		if App.state.dailyReady then
+			App.ui:show("daily")
+		end
+	end)
+end)
+
+-- daily reward: open the panel once on join if it's ready (never auto-claim)
+task.delay(3, function()
+	if App.state.dailyReady and not App.ui.popup.Visible then
+		App.ui:show("daily")
+	end
 end)
 
 task.spawn(function()
 	while true do
-		task.wait(0.5)
+		task.wait(0.4)
 		if App.autoBuy then
 			pcall(App.autoBuyStep, App)
 		end
 	end
 end)
 
--- send broken blocks to the server in small batches
+-- send hits to the server in small batches (hits first, then catches, then hauls)
 task.spawn(function()
 	while true do
 		task.wait(0.1)
-		-- order matters: breaks first, then chunks landing, then pickaxe hauls
-		for _, pair in { { "breakQueue", Remotes.Break }, { "collectQueue", Remotes.Collect } } do
+		for _, pair in { { "hitQueue", Remotes.Hit }, { "collectQueue", Remotes.Collect } } do
 			local batch = App[pair[1]]
 			if #batch > 0 then
 				App[pair[1]] = {}
-				while #batch > 80 do
-					pair[2]:FireServer(table.move(batch, 1, 80, 1, {}))
-					batch = table.move(batch, 81, #batch, 1, {})
+				while #batch > 120 do
+					pair[2]:FireServer(table.move(batch, 1, 120, 1, {}))
+					batch = table.move(batch, 121, #batch, 1, {})
 				end
 				pair[2]:FireServer(batch)
 			end
+		end
+		if App.golemHits > 0 or App.drillHits > 0 then
+			Remotes.Golem:FireServer(App.golemHits, App.drillHits)
+			App.golemHits, App.drillHits = 0, 0
 		end
 		if #App.landQueue > 0 then
 			local lands = App.landQueue
@@ -432,7 +513,6 @@ local skillKeys = {
 	[Enum.KeyCode.Three] = 3,
 	[Enum.KeyCode.Four] = 4,
 }
--- R = toggle auto buy
 UserInputService.InputBegan:Connect(function(input, processed)
 	if processed then
 		return
@@ -446,6 +526,8 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		App:toggleAuto()
 	elseif input.KeyCode == Enum.KeyCode.R then
 		App:toggleAutoBuy()
+	elseif input.KeyCode == Enum.KeyCode.Escape or input.KeyCode == Enum.KeyCode.Q then
+		App.ui:close()
 	end
 end)
 

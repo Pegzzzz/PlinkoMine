@@ -1,6 +1,7 @@
 -- Turns saved levels into gameplay numbers. Used by both server and client.
 local Config = require(script.Parent.Config)
 local Format = require(script.Parent.Format)
+local Mine = require(script.Parent.Mine)
 
 local Stats = {}
 
@@ -31,70 +32,82 @@ function Stats.skillUpgradeCost(id, level)
 	return math.floor(s.upBase * s.upGrowth ^ level)
 end
 
-function Stats.pickaxeName(level)
-	local name = Config.PickaxeTiers[1].name
-	for _, t in Config.PickaxeTiers do
-		if level >= t.level then
-			name = t.name
-		end
-	end
-	return name
+---------------------------------------------------------------- pickaxe tier
+function Stats.pickaxe(tier)
+	return Config.Pickaxes[(tier or 0) + 1] or Config.Pickaxes[1]
 end
 
+function Stats.pickaxeImage(tier)
+	return "pick_" .. string.lower(Stats.pickaxe(tier).name)
+end
+
+-- cost of the next tier, or nil at max
+function Stats.nextPickaxeCost(tier)
+	local nxt = Config.Pickaxes[(tier or 0) + 2]
+	return nxt and nxt.cost or nil
+end
+
+---------------------------------------------------------------- carts
+function Stats.cartMult(k, level, perkLevel)
+	local e = Mine.cartEdge(k) + 1
+	local step = Config.Carts.step[e] or Config.Carts.step[#Config.Carts.step]
+	return (1 + (level or 0) * step) * (1 + 0.1 * (perkLevel or 0))
+end
+
+function Stats.cartCost(k, level)
+	local e = Mine.cartEdge(k) + 1
+	return math.floor(Config.Carts.baseCost * Config.Carts.costByEdge[e] * Config.Carts.growth ^ (level or 0))
+end
+
+---------------------------------------------------------------- upgrades
 function Stats.upgradeValue(id, level)
 	level = level or 0
-	if id == "pickaxe" then
-		return math.floor((1 + level) * 1.05 ^ level)
+	if id == "durability" then
+		return 5 + level
+	elseif id == "veins" then
+		return Mine.veinCount(level, 0)
+	elseif id == "prospect" then
+		return level
 	elseif id == "balls" then
 		return 1 + level
 	elseif id == "speed" then
-		return math.max(0.12, 1.0 * 0.9 ^ level)
-	elseif id == "durability" then
-		return 3 + level
-	elseif id == "value" then
-		return 1 + 0.15 * level
-	elseif id == "carts" then
-		return 1 + 0.2 * level -- cart multiplier scale
+		return math.max(0.15, 1.2 * 0.88 ^ level)
+	elseif id == "fortune" then
+		return math.min(75, 3 * level) -- % double nugget
 	elseif id == "haul" then
-		return 0.25 + 0.15 * level -- haul payout multiplier
-	elseif id == "regrowth" then
-		return math.max(0.6, 4 * 0.92 ^ level) -- seconds
-	elseif id == "crit" then
-		return 2 * level -- % chance
+		return 1 + 0.35 * level -- haul payout multiplier
 	elseif id == "combo" then
-		return 0.25 * level -- max extra multiplier
-	elseif id == "luck" then
-		return 2.5 * level -- % chance of x2
+		return 0.05 * level -- max extra multiplier
 	elseif id == "blast" then
-		return 1.5 * level -- % chance
+		return math.min(40, 2 * level) -- % chance
 	elseif id == "treasure" then
-		return 1 + 0.25 * level -- chest odds multiplier
+		return 1 + 0.2 * level -- chest rate multiplier
 	end
 	return 0
 end
 
 local function fmt(id, v)
-	if id == "pickaxe" then
-		return Format.num(v) .. " DMG"
-	elseif id == "balls" then
-		return tostring(v) .. " PICKS"
-	elseif id == "speed" or id == "regrowth" then
-		return string.format("%.2fs", v)
-	elseif id == "durability" then
+	if id == "durability" then
 		return tostring(v) .. " HITS"
-	elseif id == "value" or id == "treasure" or id == "carts" or id == "haul" then
+	elseif id == "veins" then
+		return tostring(v) .. " VEINS"
+	elseif id == "prospect" then
+		return "LV " .. tostring(v)
+	elseif id == "balls" then
+		return tostring(v)
+	elseif id == "speed" then
+		return string.format("%.2fs", v)
+	elseif id == "haul" or id == "treasure" then
 		return string.format("x%.2f", v)
-	elseif id == "crit" or id == "blast" then
-		return string.format("%.1f%%", v)
+	elseif id == "fortune" or id == "blast" then
+		return string.format("%d%%", v)
 	elseif id == "combo" then
-		return string.format("MAX x%.2f", 1 + v)
-	elseif id == "luck" then
-		return string.format("%.1f%%", math.min(50, v))
+		return string.format("x%.2f", 1 + v)
 	end
 	return tostring(v)
 end
 
--- "1 DMG > 2 DMG" style text
+-- "4 HITS > 5 HITS" style text
 function Stats.describeUpgrade(id, level)
 	local u = Stats.upgradeById[id]
 	local now = fmt(id, Stats.upgradeValue(id, level))
@@ -104,11 +117,11 @@ function Stats.describeUpgrade(id, level)
 	return now .. " > " .. fmt(id, Stats.upgradeValue(id, level + 1))
 end
 
--- What each skill level does, as text
+---------------------------------------------------------------- skills
 function Stats.skillPower(id, level)
 	level = level or 0
 	if id == "multiball" then
-		return 6 + level -- balls
+		return 6 + level -- pickaxes
 	elseif id == "tnt" then
 		return 4 + level -- charges
 	elseif id == "goldrush" then
@@ -128,7 +141,7 @@ function Stats.describeSkill(id, level)
 	elseif id == "goldrush" then
 		return "x2 FOR " .. p .. "s"
 	elseif id == "drill" then
-		return p .. " DRILL" .. (p > 1 and "S" or "") .. ", +" .. (level * 10) .. "% DMG"
+		return p .. " DRILL" .. (p > 1 and "S" or "")
 	end
 	return ""
 end
@@ -148,15 +161,15 @@ function Stats.countSkins(skins)
 	return n
 end
 
--- Is a skin's unlock condition met? (gems skins need buying instead)
+---------------------------------------------------------------- skins & goals
 function Stats.skinConditionMet(skin, data, passes)
 	local u = skin.unlock
 	if u.kind == "default" then
 		return true
 	elseif u.kind == "level" then
 		return (data.level or 1) >= u.value
-	elseif u.kind == "depth" then
-		return (data.bestDepth or 0) >= u.value
+	elseif u.kind == "zone" then
+		return (data.bestZone or 1) >= u.value
 	elseif u.kind == "rebirth" then
 		return (data.rebirths or 0) >= u.value
 	elseif u.kind == "pass" then
@@ -174,26 +187,22 @@ function Stats.skinRequirement(skin)
 		return u.value .. " GEMS"
 	elseif u.kind == "level" then
 		return "LEVEL " .. u.value
-	elseif u.kind == "depth" then
-		return "DEPTH " .. u.value
+	elseif u.kind == "zone" then
+		return "ZONE " .. u.value
 	elseif u.kind == "rebirth" then
 		return u.value .. " REBIRTH" .. (u.value > 1 and "S" or "")
 	elseif u.kind == "pass" then
 		return "VIP PASS"
 	elseif u.kind == "goal" then
 		local stat, n = string.match(u.value, "^(%a+)_(%d+)$")
-		if stat == "bosses" then
-			return "BEAT " .. n .. " BOSSES"
-		end
 		return string.upper(tostring(stat)) .. " " .. tostring(n)
 	end
 	return ""
 end
 
--- Goal stats
 function Stats.statValue(data, stat)
-	if stat == "depth" then
-		return data.bestDepth or 0
+	if stat == "zone" then
+		return data.bestZone or 1
 	elseif stat == "rebirths" then
 		return data.rebirths or 0
 	elseif stat == "level" then
@@ -204,14 +213,13 @@ function Stats.statValue(data, stat)
 	return (data.stats and data.stats[stat]) or 0
 end
 
--- Flat list of goals: { key, name, desc, stat, goal, tier, reward }
 Stats.goals = {}
 for _, g in Config.Goals do
 	for tier, goal in g.goals do
 		table.insert(Stats.goals, {
 			key = g.stat .. "_" .. tier,
-			name = g.name .. " " .. string.rep("I", math.min(tier, 3)) .. (tier > 3 and ("+" .. (tier - 3)) or ""),
-			desc = string.format(g.desc, tostring(goal)),
+			name = g.name .. " " .. tier,
+			desc = string.format(g.desc, Format.num(goal)),
 			stat = g.stat,
 			goal = goal,
 			tier = tier,
@@ -226,35 +234,43 @@ function Stats.gemMult(data, passes)
 	return (1 + 0.15 * (pk.gemboost or 0)) * (passes.x2gems and 2 or 1)
 end
 
--- data needs: upgrades, perks, rebirths, level, skins. passes is a set of owned pass keys.
+function Stats.dailyGems(streak)
+	local n = #Config.Daily.gems
+	local day = ((streak - 1) % n) + 1
+	local week = (streak - 1) // n
+	return Config.Daily.gems[day] + week
+end
+
+---------------------------------------------------------------- derive
+-- data needs: upgrades, perks, rebirths, level, skins, pick. passes = set of owned pass keys.
 function Stats.derive(data, passes)
 	passes = passes or {}
 	local up = data.upgrades or {}
 	local pk = data.perks or {}
 	local s = {}
-	s.damage = Stats.upgradeValue("pickaxe", up.pickaxe) * (1 + 0.2 * (pk.power or 0))
-	s.maxBalls = Stats.upgradeValue("balls", up.balls) + (passes.vip and 1 or 0) + (passes.extraballs and 3 or 0)
-	s.dropInterval = Stats.upgradeValue("speed", up.speed)
+	s.pickTier = data.pick or 0
+	s.golemDamage = Stats.pickaxe(s.pickTier).power * (1 + 0.25 * (pk.power or 0))
 	s.durability = Stats.upgradeValue("durability", up.durability)
-	s.cartScale = Stats.upgradeValue("carts", up.carts)
+	s.veins = Mine.veinCount(up.veins, pk.veinstart)
+	s.prospect = up.prospect or 0
+	s.maxBalls = Stats.upgradeValue("balls", up.balls) + (passes.extraballs and 2 or 0)
+	s.dropInterval = Stats.upgradeValue("speed", up.speed)
+	s.fortune = Stats.upgradeValue("fortune", up.fortune) / 100
 	s.haulMult = Stats.upgradeValue("haul", up.haul)
-	s.regrowTime = Stats.upgradeValue("regrowth", up.regrowth)
-	s.critChance = Stats.upgradeValue("crit", up.crit) / 100
-	s.blastChance = Stats.upgradeValue("blast", up.blast) / 100
 	s.comboMax = Stats.upgradeValue("combo", up.combo)
-	s.x2Chance = math.min(0.5, 0.025 * (up.luck or 0) + 0.02 * (pk.fortune or 0))
-	s.x5Chance = math.min(0.15, 0.005 * (up.luck or 0))
-	s.chestMult = Stats.upgradeValue("treasure", up.treasure)
-	s.coinMult = Stats.upgradeValue("value", up.value)
-		* (1 + 0.25 * (pk.coins or 0))
+	s.blastChance = Stats.upgradeValue("blast", up.blast) / 100
+	s.chestRate = Stats.upgradeValue("treasure", up.treasure)
+	s.cartPerk = pk.cartstart or 0
+	s.coinMult = (1 + 0.15 * (pk.coins or 0))
 		* (1 + Config.Level.coinBonus * ((data.level or 1) - 1))
 		* (1 + Config.SkinCollectionBonus * math.max(0, Stats.countSkins(data.skins) - 1))
+		* (1 + 0.25 * (data.rebirths or 0) ^ 0.7)
 		* (passes.x2coins and 2 or 1)
 		* (passes.vip and 1.5 or 1)
 	s.cooldownMult = 0.94 ^ (pk.haste or 0)
 	s.durationMult = 1 + 0.15 * (pk.duration or 0)
 	s.xpMult = 1 + 0.25 * (pk.wisdom or 0)
-	s.autoDrop = (passes.autodrop == true) or ((data.rebirths or 0) >= 1)
+	s.autoDrop = (passes.autodrop == true) or ((data.bestZone or 1) >= 2) or ((data.rebirths or 0) >= 1)
 	s.autoBuy = (pk.autobuy or 0) >= 1
 	return s
 end
