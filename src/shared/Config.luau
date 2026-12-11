@@ -8,7 +8,7 @@ local C = Color3.fromRGB
 
 local Config = {}
 
-Config.Version = "0.5.0"
+Config.Version = "0.6.0"
 Config.DataStoreName = "PlinkoMine_v3"
 
 -- Board geometry (design pixels; the UI scales it to the screen).
@@ -35,6 +35,20 @@ Config.Board = {
 
 -- Uploaded sprite ids ("rbxassetid://123"). Empty = drawn with coloured squares instead.
 Config.Images = {
+	icon_fever = "rbxassetid://73068948175429",
+	icon_dex = "rbxassetid://76390043398843",
+	icon_ascend = "rbxassetid://95548277041847",
+	skill_meteor = "rbxassetid://98637421656231",
+	skill_warp = "rbxassetid://140531534428954",
+	skill_magnet = "rbxassetid://78314737520235",
+	skill_punch = "rbxassetid://71028862166256",
+	ore_omeganite = "rbxassetid://132869450385375",
+	ore_chronium = "rbxassetid://88199110235868",
+	ore_prismite = "rbxassetid://73026855220572",
+	pick_omega = "rbxassetid://128785500387711",
+	pick_dragon = "rbxassetid://117523317746591",
+	pick_rainbow = "rbxassetid://74925949660241",
+	pick_plasma = "rbxassetid://136560524421128",
 	ring = "rbxassetid://89234030877205",
 	glow = "rbxassetid://85813526374313",
 	bg_wall = "rbxassetid://135057671709242",
@@ -102,19 +116,27 @@ Config.Ores = {
 	{ id = "mythril", name = "Mythril Thrill", value = 15000, hard = 5, color = C(230, 150, 255) },
 	{ id = "starstone", name = "Starstone Sparkle", value = 36000, hard = 6, color = C(255, 250, 150) },
 	{ id = "voidcrystal", name = "Void Noodle", value = 90000, hard = 7, color = C(255, 40, 230) },
+	{ id = "prismite", name = "Prismite Pop", value = 220000, hard = 8, color = C(90, 255, 220) },
+	{ id = "chronium", name = "Chronium Tick-Tock", value = 550000, hard = 9, color = C(255, 170, 40) },
+	{ id = "omeganite", name = "Omeganite", value = 1400000, hard = 10, color = C(255, 240, 255) },
 }
 
 -- Pickaxe tiers (bought in the shop). Tier n mines ores with hard <= n.
--- power = damage to the boss golem per hit.
+-- power = damage to the boss golem per hit. Every pickaxe also unlocks a POWER,
+-- and you keep the powers of all the pickaxes before it.
 Config.Pickaxes = {
 	{ name = "WOODEN", title = "TWIG TAPPER", cost = 0, power = 1 },
-	{ name = "STONE", title = "ROCK BONKER", cost = 300, power = 3 },
-	{ name = "IRON", title = "IRON CHOMPER", cost = 5000, power = 8 },
-	{ name = "GOLDEN", title = "GOLDEN SMACKER", cost = 400000, power = 22 },
-	{ name = "DIAMOND", title = "DIAMOND DRILLY", cost = 3e+07, power = 60 },
-	{ name = "MYTHRIL", title = "MYTHRIL MASHER", cost = 2e+09, power = 170 },
-	{ name = "STARFORGED", title = "STAR SMASHER", cost = 1.2e+11, power = 480 },
-	{ name = "COSMIC", title = "COSMIC CRUNCHER", cost = 8e+12, power = 1400 },
+	{ name = "STONE", title = "ROCK BONKER", cost = 300, power = 3, trait = "sturdy", traitName = "STURDY", traitDesc = "+2 hits per pickaxe" },
+	{ name = "IRON", title = "IRON CHOMPER", cost = 5000, power = 8, trait = "chain", traitName = "CHAIN HIT", traitDesc = "Hits can also mine a neighbour ore" },
+	{ name = "GOLDEN", title = "GOLDEN SMACKER", cost = 400000, power = 22, trait = "golden", traitName = "GOLDEN TOUCH", traitDesc = "4% of nuggets turn GOLDEN (x5)" },
+	{ name = "DIAMOND", title = "DIAMOND DRILLY", cost = 3e+07, power = 60, trait = "split", traitName = "SPLIT", traitDesc = "Splits in two on its first hit" },
+	{ name = "MYTHRIL", title = "MYTHRIL MASHER", cost = 2e+09, power = 170, trait = "magnet", traitName = "ORE MAGNET", traitDesc = "Nuggets lean toward richer carts" },
+	{ name = "STARFORGED", title = "STAR SMASHER", cost = 1.2e+11, power = 480, trait = "star", traitName = "STAR DROP", traitDesc = "1 in 8 drops is a STAR that never breaks" },
+	{ name = "COSMIC", title = "COSMIC CRUNCHER", cost = 8e+12, power = 1400, trait = "nova", traitName = "SUPERNOVA", traitDesc = "Pickaxes explode when they break" },
+	{ name = "PLASMA", title = "PLASMA ZAPPER", cost = 5e+14, power = 4000, trait = "zap", traitName = "ZAP!", traitDesc = "Hits can zap 3 random ores" },
+	{ name = "RAINBOW", title = "RAINBOW RAKER", cost = 4e+16, power = 11000, trait = "rainbow", traitName = "RAINBOW LUCK", traitDesc = "2% of nuggets are RAINBOW (x25)" },
+	{ name = "DRAGON", title = "DRAGON DIGGER", cost = 3e+18, power = 30000, trait = "twin", traitName = "TWIN DROP", traitDesc = "Every drop throws 2 pickaxes" },
+	{ name = "OMEGA", title = "OMEGA OBLITERATOR", cost = 2e+20, power = 85000, trait = "omega", traitName = "OMEGA", traitDesc = "All powers twice as strong" },
 }
 
 -- Zones. Dig deeper (coins) -> a golem blocks the board -> break it -> new zone.
@@ -130,6 +152,12 @@ Config.Zones = {
 	{ name = "HOT CORE", golem = "KING KABOOM", maxOre = 12, mult = 128, digCost = 1.3e+13, golemHp = 1e+07, tint = C(255, 150, 40), sky = C(120, 40, 0), ambient = "ember", amb = C(255, 230, 120) },
 	{ name = "THE VOID-O", golem = "NOTHING NED", maxOre = 13, mult = 256, digCost = 5e+14, golemHp = 6e+07, tint = C(200, 90, 255), sky = C(40, 0, 80), ambient = "star", amb = C(220, 180, 255) },
 	{ name = "COSMIC DISCO", golem = "GALAXY GUS", maxOre = 14, mult = 512, digCost = 2e+16, golemHp = 4e+08, tint = C(120, 140, 255), sky = C(10, 0, 50), ambient = "star", amb = C(255, 255, 255) },
+	-- endgame zones (after the first ascension most players live here)
+	{ name = "CANDY CAVERNS", golem = "GUMMY GOLIATH", maxOre = 15, mult = 1024, digCost = 8e+17, golemHp = 2.5e+09, tint = C(255, 140, 220), sky = C(90, 20, 80), ambient = "sparkle", amb = C(255, 200, 240) },
+	{ name = "ROBOT FACTORY", golem = "BEEP-BOOP 3000", maxOre = 15, mult = 2048, digCost = 3e+19, golemHp = 1.5e+10, tint = C(120, 255, 200), sky = C(10, 40, 50), ambient = "ember", amb = C(120, 255, 220) },
+	{ name = "DREAMLAND", golem = "SNOOZE KING", maxOre = 16, mult = 4096, digCost = 1.2e+21, golemHp = 9e+10, tint = C(180, 160, 255), sky = C(40, 30, 100), ambient = "spore", amb = C(220, 210, 255) },
+	{ name = "GLITCH ZONE", golem = "ERR0R GOLEM", maxOre = 16, mult = 8192, digCost = 5e+22, golemHp = 5e+11, tint = C(60, 255, 120), sky = C(0, 30, 10), ambient = "sparkle", amb = C(60, 255, 120) },
+	{ name = "THE END?", golem = "THE LAST ROCK", maxOre = 17, mult = 16384, digCost = 2e+24, golemHp = 3e+12, tint = C(255, 255, 255), sky = C(30, 30, 40), ambient = "star", amb = C(255, 255, 255) },
 }
 function Config.golemGems(zone)
 	return 2 + zone
@@ -162,12 +190,26 @@ Config.Carts = {
 }
 
 -- Active skills: unlocked by reaching a zone (kept through rebirth). Upgrade with gems.
+-- Equip the ones you like into your skill slots (4, more with constellations).
 Config.Skills = {
 	{ id = "multiball", name = "PICKAXE PARTY", desc = "Drop a whole bunch of pickaxes", unlock = 2, cooldown = 25, color = C(220, 225, 240), maxLevel = 10, upBase = 2, upGrowth = 1.5 },
 	{ id = "tnt", name = "BOOM BOOM", desc = "Next pickaxes explode", unlock = 3, cooldown = 30, color = C(232, 64, 60), maxLevel = 10, upBase = 3, upGrowth = 1.5 },
 	{ id = "goldrush", name = "MONEY MADNESS", desc = "x2 coins for a while", unlock = 4, cooldown = 60, color = C(255, 206, 60), maxLevel = 10, upBase = 4, upGrowth = 1.5 },
+	{ id = "punch", name = "GOLEM PUNCH", desc = "One mega punch to the golem", unlock = 4, cooldown = 35, color = C(255, 90, 60), maxLevel = 10, upBase = 4, upGrowth = 1.5 },
 	{ id = "drill", name = "DRILLZILLA", desc = "Grinds straight down, never breaks", unlock = 5, cooldown = 40, color = C(90, 222, 255), maxLevel = 10, upBase = 5, upGrowth = 1.5 },
+	{ id = "magnet", name = "MAGNET MANIA", desc = "Nuggets fly to the best cart nearby", unlock = 6, cooldown = 45, color = C(255, 60, 100), maxLevel = 10, upBase = 6, upGrowth = 1.5 },
+	{ id = "warp", name = "SLOW-MO", desc = "Pickaxes float down, hitting more", unlock = 7, cooldown = 50, color = C(150, 130, 255), maxLevel = 10, upBase = 7, upGrowth = 1.5 },
+	{ id = "meteor", name = "METEOR SHOWER", desc = "Meteors smash the whole board", unlock = 8, cooldown = 60, color = C(255, 150, 40), maxLevel = 10, upBase = 8, upGrowth = 1.5 },
 }
+Config.SkillSlots = 4
+
+-- FEVER: every hit fills the fever bar. When full: coins x3 for a few seconds.
+-- The bar needs about a minute of your current hit speed to fill.
+Config.Fever = { mult = 3, duration = 10, minHits = 150, minutes = 1.1 }
+
+-- ORE-DEX: collect nuggets of each ore to master it. Every mastery star gives
+-- that ore +15% value forever (kept through rebirth and ascension) and a few gems.
+Config.Dex = { stars = { 50, 500, 5000, 50000, 500000 }, bonus = 0.15, gems = { 1, 2, 4, 8, 15 } }
 
 -- Treasure chests pop up on a random block; hit one to open it.
 Config.Chest = { every = 40, minEvery = 10 }
@@ -202,6 +244,22 @@ Config.Perks = {
 	{ id = "autobuy", name = "ROBO BUYER", desc = "Unlock automatic upgrades", icon = "icon_rebirth", baseCost = 12, growth = 1, max = 1 },
 }
 
+-- ASCENSION (endgame): reach zone 10 to ascend. Resets rebirths, gems and perks
+-- too, for STARDUST. Stardust buys constellations: huge permanent upgrades.
+Config.Ascend = { minZone = 10, unit = 1e15, scale = 3 }
+function Config.stardustFor(ascCoins)
+	return math.max(1, math.floor(Config.Ascend.scale * ((ascCoins or 0) / Config.Ascend.unit) ^ 0.3))
+end
+Config.Constellations = {
+	{ id = "dipper", name = "BIG DIPPER", desc = "x1.5 coins per level", icon = "icon_coin", baseCost = 1, growth = 1.6, max = 50 },
+	{ id = "orion", name = "ORION'S BELT", desc = "+1 skill slot", icon = "icon_skills", baseCost = 3, growth = 4, max = 2 },
+	{ id = "comet", name = "GEM COMET", desc = "+50% gems", icon = "icon_gem", baseCost = 2, growth = 1.7, max = 20 },
+	{ id = "warpstart", name = "WARP START", desc = "Start rebirths with a better pickaxe", icon = "pick_golden", baseCost = 2, growth = 2.5, max = 4 },
+	{ id = "bigcarts", name = "STAR CARTS", desc = "+25% to every cart", icon = "icon_carts", baseCost = 1, growth = 1.6, max = 40 },
+	{ id = "feverstar", name = "FEVER STAR", desc = "Fever lasts +2s and fills faster", icon = "icon_fever", baseCost = 2, growth = 1.8, max = 10 },
+	{ id = "skillstar", name = "SKILL STAR", desc = "-5% skill cooldowns", icon = "skill_meteor", baseCost = 2, growth = 1.8, max = 8 },
+}
+
 -- Player level (permanent). Each level: +2% coins. Every 5 levels: bonus gems.
 Config.Level = { coinBonus = 0.02, gemsEvery = 5, gemsAmount = 2 }
 function Config.xpForLevel(level)
@@ -233,6 +291,10 @@ Config.Skins = {
 	{ id = "rainbow", name = "RAINBOW", trail = "rainbow", trailColor = C(255, 255, 255), unlock = { kind = "level", value = 40 } },
 	{ id = "void", name = "VOID", trail = "star", trailColor = C(255, 60, 220), unlock = { kind = "zone", value = 9 } },
 	{ id = "crown", name = "ROYAL", trail = "spark", trailColor = C(255, 230, 120), unlock = { kind = "pass", value = "vip" } },
+	{ id = "candy", name = "SPRINKLES", trail = "rainbow", trailColor = C(255, 140, 220), unlock = { kind = "zone", value = 11 } },
+	{ id = "stardust", name = "STARDUST", trail = "star", trailColor = C(255, 240, 160), unlock = { kind = "ascend", value = 1 } },
+	{ id = "glitch", name = "GLITCH", trail = "spark", trailColor = C(60, 255, 120), unlock = { kind = "zone", value = 14 } },
+	{ id = "fever", name = "ON FIRE", trail = "flame", trailColor = C(255, 60, 140), unlock = { kind = "goal", value = "fevers_50" } },
 }
 Config.SkinCollectionBonus = 0.03
 
@@ -246,6 +308,9 @@ Config.Goals = {
 	{ stat = "hauls", name = "SURVIVOR", desc = "Land %s pickaxes in carts", goals = { 10, 100, 1000, 10000 } },
 	{ stat = "skills", name = "SKILLFUL", desc = "Use skills %s times", goals = { 10, 50, 250, 1000 } },
 	{ stat = "level", name = "VETERAN", desc = "Reach level %s", goals = { 10, 25, 50, 75, 100 } },
+	{ stat = "fevers", name = "FEVER DREAM", desc = "Go into FEVER %s times", goals = { 5, 50, 250, 1000 } },
+	{ stat = "stars", name = "COLLECTOR", desc = "Earn %s Ore-Dex stars", goals = { 5, 15, 30, 50, 85 } },
+	{ stat = "ascensions", name = "STARGAZER", desc = "Ascend %s times", goals = { 1, 3, 10 } },
 }
 function Config.goalReward(tier)
 	return 2 + tier * 3
@@ -271,7 +336,22 @@ Config.Products = {
 }
 
 -- Optional sound asset ids, e.g. "rbxassetid://12345". Empty = silent.
-Config.Sounds = { drop = "", hit = "", nugget = "", chest = "", buy = "", skill = "", zone = "", levelup = "", golem = "", shatter = "" }
+Config.Sounds = {
+	drop = "rbxassetid://124500626202292",
+	hit = "rbxassetid://111681740856618",
+	zone = "rbxassetid://94206846198327",
+	golem = "rbxassetid://114769261392274",
+	jackpot = "rbxassetid://115874470010021",
+	buy = "rbxassetid://99370032284168",
+	shatter = "rbxassetid://126169160978037",
+	levelup = "rbxassetid://119818950624123",
+	rainbow = "rbxassetid://93889795578865",
+	nugget = "rbxassetid://105441880329158",
+	fever = "rbxassetid://105020708541260",
+	chest = "rbxassetid://77113337133801",
+	skill = "rbxassetid://125459139067328",
+	boom = "rbxassetid://91506261923833",
+}
 
 -- Testing helpers (only apply inside Roblox Studio)
 Config.Studio = { GrantAllPasses = false, StartCoins = 0 }

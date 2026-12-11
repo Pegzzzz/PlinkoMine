@@ -16,6 +16,12 @@ Stats.upgradeById = index(Config.Upgrades)
 Stats.perkById = index(Config.Perks)
 Stats.skillById = index(Config.Skills)
 Stats.skinById = index(Config.Skins)
+Stats.constellationById = index(Config.Constellations)
+
+function Stats.constellationCost(id, level)
+	local c = Stats.constellationById[id]
+	return math.floor(c.baseCost * c.growth ^ level)
+end
 
 function Stats.upgradeCost(id, level)
 	local u = Stats.upgradeById[id]
@@ -47,6 +53,37 @@ function Stats.pickaxeImage(tier)
 	return "pick_" .. string.lower(Stats.pickaxe(tier).name)
 end
 
+-- tier at which each pickaxe power unlocks
+Stats.traitTier = {}
+for i, p in Config.Pickaxes do
+	if p.trait then
+		Stats.traitTier[p.trait] = i - 1
+	end
+end
+
+-- does this pickaxe tier have this power? (powers from earlier pickaxes are kept)
+function Stats.hasTrait(tier, trait)
+	local t = Stats.traitTier[trait]
+	return t ~= nil and (tier or 0) >= t
+end
+
+-- OMEGA doubles every power
+function Stats.traitPower(tier)
+	return Stats.hasTrait(tier, "omega") and 2 or 1
+end
+
+-- chance of a GOLDEN (x5) or RAINBOW (x25) nugget
+function Stats.specialRoll(tier, r)
+	local pw = Stats.traitPower(tier)
+	if Stats.hasTrait(tier, "rainbow") and r < 0.02 * pw then
+		return "rainbow", 25
+	end
+	if Stats.hasTrait(tier, "golden") and r < 0.04 * pw + (Stats.hasTrait(tier, "rainbow") and 0.02 * pw or 0) then
+		return "gold", 5
+	end
+	return nil, 1
+end
+
 -- cost of the next tier, or nil at max
 function Stats.nextPickaxeCost(tier)
 	local nxt = Config.Pickaxes[(tier or 0) + 2]
@@ -54,11 +91,11 @@ function Stats.nextPickaxeCost(tier)
 end
 
 ---------------------------------------------------------------- carts
-function Stats.cartMult(k, level, perkLevel)
+function Stats.cartMult(k, level, perkLevel, star)
 	local e = Mine.cartEdge(k) + 1
 	local step = Config.Carts.step[e] or Config.Carts.step[#Config.Carts.step]
 	local base = Config.Carts.base[e] or 1
-	return (base + (level or 0) * step) * (1 + 0.1 * (perkLevel or 0))
+	return (base + (level or 0) * step) * (1 + 0.1 * (perkLevel or 0)) * (star or 1)
 end
 
 function Stats.cartCost(k, level)
@@ -135,6 +172,14 @@ function Stats.skillPower(id, level)
 		return 15 + 2 * level -- seconds
 	elseif id == "drill" then
 		return 1 + math.floor(level / 3) -- drills
+	elseif id == "punch" then
+		return 40 + 15 * level -- golem hits in one punch
+	elseif id == "magnet" then
+		return 6 + level -- seconds
+	elseif id == "warp" then
+		return 8 + level -- seconds
+	elseif id == "meteor" then
+		return 3 + math.floor(level / 2) -- meteors
 	end
 	return 0
 end
@@ -149,8 +194,61 @@ function Stats.describeSkill(id, level)
 		return "x2 FOR " .. p .. "s"
 	elseif id == "drill" then
 		return p .. " DRILL" .. (p > 1 and "S" or "")
+	elseif id == "punch" then
+		return p .. " HITS OF DAMAGE"
+	elseif id == "magnet" or id == "warp" then
+		return p .. "s"
+	elseif id == "meteor" then
+		return p .. " METEORS"
 	end
 	return ""
+end
+
+---------------------------------------------------------------- skill slots
+function Stats.skillSlots(data)
+	return Config.SkillSlots + ((data.constellations or {}).orion or 0)
+end
+
+function Stats.isEquipped(data, id)
+	local slots = Stats.skillSlots(data)
+	for i, v in data.loadout or {} do
+		if i <= slots and v == id then
+			return true
+		end
+	end
+	return false
+end
+
+---------------------------------------------------------------- ore-dex
+function Stats.dexStars(count)
+	local n = 0
+	for _, need in Config.Dex.stars do
+		if (count or 0) >= need then
+			n += 1
+		end
+	end
+	return n
+end
+
+function Stats.dexMult(dex, oreIdx)
+	local ore = Config.Ores[oreIdx]
+	if not ore or not dex then
+		return 1
+	end
+	return 1 + Config.Dex.bonus * Stats.dexStars(dex[ore.id])
+end
+
+function Stats.totalStars(data)
+	local n = 0
+	for _, ore in Config.Ores do
+		n += Stats.dexStars((data.oreDex or {})[ore.id])
+	end
+	return n
+end
+
+---------------------------------------------------------------- fever
+function Stats.feverDuration(data)
+	return Config.Fever.duration + 2 * ((data.constellations or {}).feverstar or 0)
 end
 
 function Stats.headStartCoins(level)
@@ -179,6 +277,8 @@ function Stats.skinConditionMet(skin, data, passes)
 		return (data.bestZone or 1) >= u.value
 	elseif u.kind == "rebirth" then
 		return (data.rebirths or 0) >= u.value
+	elseif u.kind == "ascend" then
+		return (data.ascensions or 0) >= u.value
 	elseif u.kind == "pass" then
 		return passes ~= nil and passes[u.value] == true
 	elseif u.kind == "goal" then
@@ -198,6 +298,8 @@ function Stats.skinRequirement(skin)
 		return "ZONE " .. u.value
 	elseif u.kind == "rebirth" then
 		return u.value .. " REBIRTH" .. (u.value > 1 and "S" or "")
+	elseif u.kind == "ascend" then
+		return "ASCEND " .. u.value .. "x"
 	elseif u.kind == "pass" then
 		return "VIP PASS"
 	elseif u.kind == "goal" then
@@ -216,6 +318,10 @@ function Stats.statValue(data, stat)
 		return data.level or 1
 	elseif stat == "mined" then
 		return data.totalMined or 0
+	elseif stat == "stars" then
+		return Stats.totalStars(data)
+	elseif stat == "ascensions" then
+		return data.ascensions or 0
 	end
 	return (data.stats and data.stats[stat]) or 0
 end
@@ -238,7 +344,8 @@ end
 function Stats.gemMult(data, passes)
 	passes = passes or {}
 	local pk = data.perks or {}
-	return (1 + 0.15 * (pk.gemboost or 0)) * (passes.x2gems and 2 or 1)
+	local cs = data.constellations or {}
+	return (1 + 0.15 * (pk.gemboost or 0)) * (1 + 0.5 * (cs.comet or 0)) * (passes.x2gems and 2 or 1)
 end
 
 function Stats.dailyGems(streak)
@@ -254,10 +361,11 @@ function Stats.derive(data, passes)
 	passes = passes or {}
 	local up = data.upgrades or {}
 	local pk = data.perks or {}
+	local cs = data.constellations or {}
 	local s = {}
 	s.pickTier = data.pick or 0
 	s.golemDamage = Stats.pickaxe(s.pickTier).power * (1 + 0.25 * (pk.power or 0))
-	s.durability = Stats.upgradeValue("durability", up.durability)
+	s.durability = Stats.upgradeValue("durability", up.durability) + (Stats.hasTrait(s.pickTier, "sturdy") and 2 * Stats.traitPower(s.pickTier) or 0)
 	s.veins = Mine.veinCount(up.veins, pk.veinstart)
 	s.prospect = up.prospect or 0
 	s.maxBalls = Stats.upgradeValue("balls", up.balls) + (passes.extraballs and 2 or 0)
@@ -268,13 +376,17 @@ function Stats.derive(data, passes)
 	s.blastChance = Stats.upgradeValue("blast", up.blast) / 100
 	s.chestRate = Stats.upgradeValue("treasure", up.treasure)
 	s.cartPerk = pk.cartstart or 0
+	s.cartStar = 1 + 0.25 * (cs.bigcarts or 0)
+	s.traitPower = Stats.traitPower(s.pickTier)
+	s.skillSlots = Stats.skillSlots(data)
 	s.coinMult = (1 + 0.15 * (pk.coins or 0))
 		* (1 + Config.Level.coinBonus * ((data.level or 1) - 1))
 		* (1 + Config.SkinCollectionBonus * math.max(0, Stats.countSkins(data.skins) - 1))
 		* (1 + 0.25 * (data.rebirths or 0) ^ 0.7)
 		* (passes.x2coins and 2 or 1)
 		* (passes.vip and 1.5 or 1)
-	s.cooldownMult = 0.94 ^ (pk.haste or 0)
+		* 1.5 ^ (cs.dipper or 0)
+	s.cooldownMult = 0.94 ^ (pk.haste or 0) * 0.95 ^ (cs.skillstar or 0)
 	s.durationMult = 1 + 0.15 * (pk.duration or 0)
 	s.xpMult = 1 + 0.25 * (pk.wisdom or 0)
 	s.autoDrop = (passes.autodrop == true) or ((data.bestZone or 1) >= 2) or ((data.rebirths or 0) >= 1)

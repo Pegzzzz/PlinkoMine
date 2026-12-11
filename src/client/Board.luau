@@ -28,6 +28,11 @@ local MAX_RINGS = 40
 local DRILL_COLOR = C(90, 222, 255)
 local TNT_COLOR = C(255, 80, 60)
 local GOLD = Style.Colors.gold
+-- glow behind the pickaxe, by tier
+local TIER_GLOW = {
+	C(200, 160, 100), C(180, 180, 190), C(230, 230, 240), C(255, 220, 60), C(80, 240, 240), C(200, 130, 255),
+	C(255, 160, 40), C(255, 80, 220), C(60, 255, 200), C(255, 120, 200), C(255, 60, 40), C(255, 255, 255),
+}
 
 local Board = {}
 Board.__index = Board
@@ -47,6 +52,10 @@ function Board.new(container, app)
 	self.textPool = {}
 	self.rings = {}
 	self.ringPool = {}
+	self.meteors = {}
+	self.dropCount = 0
+	self.fever = false
+	self.feverP = 0
 	self.nextId = 0
 	self.dropTimer = 0
 	self.normalCount = 0
@@ -102,7 +111,9 @@ function Board.new(container, app)
 	self.pickLayer = layer("Picks", 5)
 	self.fxLayer = layer("Fx", 6)
 	self.textLayer = layer("Text", 7)
+	self:buildStars()
 	self:buildWalls()
+	self:buildFeverBar()
 
 	self.comboLabel = Style.label({
 		AnchorPoint = Vector2.new(1, 0),
@@ -123,6 +134,56 @@ function Board.new(container, app)
 	self:buildAim()
 	self:bindInput()
 	return self
+end
+
+---------------------------------------------------------------- background stars
+function Board:buildStars()
+	self.stars = {}
+	for i = 1, 46 do
+		local sz = self.rng:NextInteger(2, 4)
+		local f = make("Frame", {
+			Position = UDim2.fromOffset(self.rng:NextInteger(4, W - 4), self.rng:NextInteger(4, H - 80)),
+			Size = UDim2.fromOffset(sz, sz),
+			BackgroundColor3 = C(255, 255, 255),
+			BackgroundTransparency = 0.5,
+			ZIndex = 1,
+			Parent = self.world,
+		})
+		table.insert(self.stars, { f = f, ph = self.rng:NextNumber() * 6.28, sp = 1 + self.rng:NextNumber() * 2 })
+	end
+end
+
+---------------------------------------------------------------- fever bar
+function Board:buildFeverBar()
+	-- vertical bars on both sides of the triangle top
+	local function bar(x)
+		local b = make("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(x, 60), Size = UDim2.fromOffset(16, 220), BackgroundColor3 = C(20, 10, 40), ZIndex = 7, Parent = self.world })
+		make("UICorner", { CornerRadius = UDim.new(0, 8), Parent = b })
+		make("UIStroke", { Thickness = 2, Color = C(255, 60, 140), Parent = b })
+		local fill = make("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, 0), BackgroundColor3 = C(255, 60, 140), ZIndex = 8, Parent = b })
+		make("UICorner", { CornerRadius = UDim.new(0, 8), Parent = fill })
+		Style.image({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -2), Size = UDim2.fromOffset(24, 24), ZIndex = 8, Parent = b }, "icon_fever", C(255, 60, 140))
+		return fill
+	end
+	self.feverFills = { bar(26), bar(W - 26) }
+	self.feverLabel = Style.label({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(26, 284), Size = UDim2.fromOffset(60, 14), Text = "FEVER", TextSize = 8, TextColor3 = C(255, 120, 180), ZIndex = 8, Parent = self.world })
+end
+
+function Board:setFeverProgress(p, left)
+	self.feverP = p
+	if (left or 0) > 0 and not self.fever then
+		self:startFever(left)
+	end
+end
+
+function Board:startFever(dur)
+	self.fever = true
+	self.feverEnd = self.time + dur
+	self.shake = math.max(self.shake, 10)
+	self:flash()
+	self:celebrate(C(255, 60, 140), 90)
+	self:ring(CX, H / 2, C(255, 60, 200), W * 1.4)
+	self:ring(CX, H / 2, C(255, 230, 60), W)
 end
 
 ---------------------------------------------------------------- walls
@@ -255,7 +316,7 @@ function Board:refreshCarts()
 	local perk = self.app.stats.cartPerk or 0
 	for k, cart in self.carts do
 		local lvl = (st.carts or {})[k] or 0
-		local m = Stats.cartMult(k, lvl, perk)
+		local m = Stats.cartMult(k, lvl, perk, self.app.stats.cartStar)
 		cart.mult = m
 		cart.label.Text = "x" .. (m >= 100 and Format.num(m) or string.format("%.3g", m))
 		local mc = Board.multColor(m)
@@ -591,12 +652,21 @@ function Board:tryDrop(x)
 		return false
 	end
 	self.dropTimer = self:dropInterval()
+	self.dropCount += 1
+	local tier = self.app.stats.pickTier or 0
+	local pw = self.app.stats.traitPower or 1
 	local kind = "normal"
 	if self.tntCharges > 0 then
 		self.tntCharges -= 1
 		kind = "tnt"
+	elseif Stats.hasTrait(tier, "star") and self.dropCount % (pw > 1 and 4 or 8) == 0 then
+		kind = "star"
 	end
 	self:spawnPick(x, kind)
+	if Stats.hasTrait(tier, "twin") then
+		local twin = self:spawnPick(x + (self.rng:NextNumber() < 0.5 and -14 or 14), "twin")
+		twin.vx = -twin.vx
+	end
 	self.app:sound("drop", 0.1)
 	return true
 end
@@ -613,11 +683,12 @@ function Board:getPickFrame()
 			Name = "Glow",
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromOffset(18, 18),
+			Size = UDim2.fromOffset(20, 20),
 			BackgroundTransparency = 1,
 			ZIndex = 0,
 			Parent = f,
 		})
+		make("UICorner", { CornerRadius = UDim.new(1, 0), Parent = f.Glow })
 	end
 	f.Visible = true
 	return f
@@ -640,10 +711,13 @@ function Board:spawnPick(x, kind, y)
 		ids = {},
 		skin = Stats.skinById[self.app.state.skin or "classic"] or Config.Skins[1],
 	}
-	if b.kind == "drill" then
+	if b.kind == "drill" or b.kind == "star" then
 		b.energy = math.huge
+	end
+	if b.kind == "drill" then
 		b.vx = 0
 	end
+	b.tier = st.pickTier or 0
 	local f = self:getPickFrame()
 	Style.setImage(f, Stats.pickaxeImage(st.pickTier), C(200, 160, 100))
 	f.ImageColor3 = C(255, 255, 255)
@@ -654,6 +728,12 @@ function Board:spawnPick(x, kind, y)
 	elseif b.kind == "drill" then
 		glow.BackgroundColor3 = DRILL_COLOR
 		glow.BackgroundTransparency = 0.45
+	elseif b.kind == "star" then
+		glow.BackgroundColor3 = GOLD
+		glow.BackgroundTransparency = 0.3
+	elseif (st.pickTier or 0) >= 3 then
+		glow.BackgroundColor3 = TIER_GLOW[(st.pickTier or 0) + 1] or GOLD
+		glow.BackgroundTransparency = 0.65
 	else
 		glow.BackgroundTransparency = 1
 	end
@@ -667,6 +747,10 @@ function Board:shatterPick(b)
 		return
 	end
 	b.dead = true
+	if Stats.hasTrait(b.tier or 0, "nova") and b.kind ~= "rain" then
+		self:explode(nil, b.x, b.y, 50 + 15 * (self.app.stats.traitPower or 1))
+		self:floatText(b.x, b.y - 20, "SUPERNOVA!", C(255, 80, 220), 12)
+	end
 	for _ = 1, 8 do
 		self:particle(b.x, b.y, (self.rng:NextNumber() - 0.5) * 200, -self.rng:NextNumber() * 180, self.rng:NextNumber() < 0.5 and C(136, 92, 46) or C(190, 190, 200), 3, 0.5)
 	end
@@ -698,6 +782,23 @@ function Board:spawnNugget(peg, id, vx)
 		drift = (self.rng:NextNumber() < 0.5 and -1 or 1) * (25 + self.rng:NextNumber() * 15)
 	end
 	local n = { x = peg.x, y = peg.y + HALF, vx = drift, vy = -60 - self.rng:NextNumber() * 40, id = id, frame = f, life = 0, rot = 0, color = col }
+	-- MAGNET skill: fly to the best cart within 2 lanes. MYTHRIL power: sometimes lean one lane richer.
+	local lane0 = Mine.cartAt(peg.x + drift * 0.3)
+	local magnetSkill = self.app:active("magnet")
+	local reach = magnetSkill and 2 or 1
+	if magnetSkill or (Stats.hasTrait(self.app.stats.pickTier or 0, "magnet") and self.rng:NextNumber() < 0.25 * (self.app.stats.traitPower or 1)) then
+		local best, bm = lane0, (self.carts[lane0] and self.carts[lane0].mult or 1)
+		for k = math.max(1, lane0 - reach), math.min(B.Carts, lane0 + reach) do
+			local m = self.carts[k] and self.carts[k].mult or 1
+			if m > bm + 0.001 then
+				best, bm = k, m
+			end
+		end
+		if best ~= lane0 then
+			n.target = Mine.cartX(best)
+			n.magnet = true
+		end
+	end
 	table.insert(self.nuggets, n)
 	return n
 end
@@ -768,7 +869,8 @@ function Board:stepPick(b, h)
 		b.vx = 0
 		b.vy = 300
 	else
-		b.vy = math.min(b.vy + B.Gravity * h, 950)
+		local slow = self.app:active("warp")
+		b.vy = math.min(b.vy + B.Gravity * (slow and 0.3 or 1) * h, slow and 260 or 950)
 	end
 	b.x += b.vx * h
 	b.y += b.vy * h
@@ -908,6 +1010,46 @@ function Board:hitPeg(b, peg)
 		return
 	end
 	self:mineBlock(peg, b)
+	local tier = self.app.stats.pickTier or 0
+	local pw = self.app.stats.traitPower or 1
+	-- DIAMOND power: split in two on the first hit
+	if b and b.kind == "normal" and not b.didSplit and Stats.hasTrait(tier, "split") then
+		b.didSplit = true
+		local c = self:spawnPick(b.x, "split", b.y)
+		c.vx = -b.vx - 40
+		c.vy = b.vy
+		c.energy = math.max(1, math.ceil(b.energy * 0.5 * pw))
+		c.didSplit = true
+		c.mined = table.clone(b.mined)
+		self:ring(b.x, b.y, C(80, 240, 240), 60)
+	end
+	-- IRON power: chain to a neighbour
+	if Stats.hasTrait(tier, "chain") and self.rng:NextNumber() < 0.15 * pw then
+		local best, bd = nil, math.huge
+		for _, other in self.pegs do
+			if other ~= peg and self:pegActive(other) then
+				local d = (other.x - peg.x) ^ 2 + (other.y - peg.y) ^ 2
+				if d < bd and d < 70 * 70 and self.rng:NextNumber() < 0.7 then
+					best, bd = other, d
+				end
+			end
+		end
+		if best then
+			self:zapLine(peg.x, peg.y, best.x, best.y, C(255, 240, 120))
+			self:mineBlock(best, nil)
+		end
+	end
+	-- PLASMA power: zap random ores
+	if Stats.hasTrait(tier, "zap") and self.rng:NextNumber() < 0.08 * pw then
+		for _ = 1, 3 do
+			local other = self.pegs[self.rng:NextInteger(1, #self.pegs)]
+			if self:pegActive(other) then
+				self:zapLine(peg.x, peg.y, other.x, other.y, C(80, 255, 220))
+				self:mineBlock(other, nil)
+			end
+		end
+		self:floatText(peg.x, peg.y - 16, "ZAP!", C(80, 255, 220), 12)
+	end
 	if b and b.kind ~= "drill" then
 		b.energy -= 1
 		if b.energy <= 0 then
@@ -947,6 +1089,7 @@ end
 
 -- TNT / blast: knocks nuggets out of every block in range (and hurts the golem)
 function Board:explode(b, x, y, radius, skip)
+	self.app:sound("boom", 0.15)
 	if b then
 		b.dead = true
 	end
@@ -998,6 +1141,7 @@ function Board:landPick(b)
 	self:ring(cx, B.CartTop + 10, mc, 80)
 	if Mine.cartEdge(cart) >= 5 then
 		self.shake = math.max(self.shake, 6)
+		self.app:sound("jackpot", 0.05)
 		self:floatText(cx, B.CartTop - 60, ({ "CORNER!", "WOWZERS!", "JACKPOT!", "SO LUCKY!" })[self.rng:NextInteger(1, 4)], mc, 18)
 		self:celebrate(mc, 25)
 	end
@@ -1013,6 +1157,12 @@ function Board:stepNugget(c, h)
 	c.life += h
 	c.vy = math.min(c.vy + B.Gravity * h, 700)
 	c.vx *= 0.995
+	if c.target then
+		c.vx = math.clamp((c.target - c.x) * 5, -260, 260)
+		if c.magnet and c.life < 0.6 then
+			c.vy = math.min(c.vy, 120)
+		end
+	end
 	c.x += c.vx * h
 	c.y += c.vy * h
 	c.rot += 240 * h
@@ -1047,6 +1197,70 @@ function Board:useSkill(id)
 		for k = 1, n do
 			local x = n == 1 and self.aimX or (self.aimX + (k - (n + 1) / 2) * LANE)
 			self:spawnPick(x, "drill", B.DropY - k * 6)
+		end
+	elseif id == "punch" then
+		local g = Mine.golemPos
+		if self.golem.alive then
+			self.golem.hp -= n * self.app.stats.golemDamage
+			self:paintGolem()
+			self.golemV.scale.Scale = 0.6
+		end
+		self.shake = math.max(self.shake, 16)
+		self:flash()
+		self:ring(g.x, g.y, C(255, 90, 60), 300)
+		self:ring(g.x, g.y, C(255, 230, 80), 200)
+		self:burst(g.x, g.y, C(255, 120, 60), 40)
+		self:floatText(g.x, g.y - 50, ({ "POW!", "KA-POW!", "WHAM!", "BONK!!" })[self.rng:NextInteger(1, 4)], C(255, 200, 60), 26)
+	elseif id == "meteor" then
+		for k = 1, n do
+			table.insert(self.meteors, {
+				x = Mine.CX + (self.rng:NextNumber() - 0.5) * 420,
+				y = -40 - k * 90,
+				ty = B.Top + self.rng:NextInteger(2, B.Rows - 1) * B.RowGap,
+			})
+		end
+	elseif id == "magnet" then
+		self:ring(Mine.CX, B.CartTop, C(255, 60, 100), W)
+	elseif id == "warp" then
+		self:ring(Mine.CX, H / 2, C(150, 130, 255), W * 1.2)
+	end
+end
+
+-- lightning between two points
+function Board:zapLine(x1, y1, x2, y2, color)
+	local dx, dy = x2 - x1, y2 - y1
+	local len = math.sqrt(dx * dx + dy * dy)
+	local f = make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset((x1 + x2) / 2, (y1 + y2) / 2),
+		Size = UDim2.fromOffset(len, 3),
+		Rotation = math.deg(math.atan2(dy, dx)),
+		BackgroundColor3 = color,
+		Parent = self.fxLayer,
+	})
+	task.delay(0.12, function()
+		f:Destroy()
+	end)
+end
+
+function Board:stepMeteors(dt)
+	for i = #self.meteors, 1, -1 do
+		local m = self.meteors[i]
+		m.y += 900 * dt
+		if not m.frame and m.y > -30 then
+			m.frame = Style.image({ AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(44, 44), Rotation = 45, ZIndex = 3, Parent = self.fxLayer }, "skill_meteor", C(255, 150, 40))
+		end
+		if m.frame then
+			m.frame.Position = UDim2.fromOffset(m.x, m.y)
+			self:particle(m.x + (self.rng:NextNumber() - 0.5) * 10, m.y - 14, (self.rng:NextNumber() - 0.5) * 40, -80, self.rng:NextNumber() < 0.5 and C(255, 200, 60) or C(255, 90, 30), 5, 0.4, 0)
+		end
+		if m.y >= m.ty then
+			if m.frame then
+				m.frame:Destroy()
+			end
+			table.remove(self.meteors, i)
+			self:explode({ dead = false }, m.x, m.y, 95)
+			self.shake = math.max(self.shake, 12)
 		end
 	end
 end
@@ -1128,7 +1342,7 @@ function Board:showRewards(list)
 	for _, res in list do
 		local kind = res[1]
 		if kind == "c" then
-			local coins, double, combo, cart = res[3], res[4], res[5], res[6]
+			local coins, double, combo, cart, special = res[3], res[4], res[5], res[6], res[7]
 			local x = Mine.cartX(cart or 7)
 			local y = B.CartTop - 30 - self.rng:NextNumber() * 18
 			local c = self.carts[cart or 7]
@@ -1136,6 +1350,21 @@ function Board:showRewards(list)
 			self:floatText(x, y, "+" .. Format.num(coins), edge >= 3 and Board.multColor(c.mult or 1) or GOLD, (double and 12 or 10) + math.min(6, edge))
 			if double then
 				self:floatText(x, y - 16, "DOUBLE!", Style.Colors.xp, 11)
+			end
+			self.app:sound("nugget", 0.12)
+			if special == "gold" then
+				self.app:sound("jackpot", 0.1)
+				self:floatText(x, y - 32, "GOLDEN x5!", GOLD, 15)
+				self:ring(x, B.CartTop, GOLD, 120)
+				self:burst(x, B.CartTop, GOLD, 16)
+			elseif special == "rainbow" then
+				self.app:sound("rainbow", 0)
+				self:floatText(x, y - 40, "RAINBOW x25!!", Color3.fromHSV((self.time * 2) % 1, 0.7, 1), 19)
+				for k = 0, 4 do
+					self:ring(x, B.CartTop, Color3.fromHSV(k / 5, 0.8, 1), 100 + k * 40)
+				end
+				self:celebrate(nil, 40)
+				self.shake = math.max(self.shake, 8)
 			end
 			if combo and combo > 1.0001 then
 				self.comboValue = combo
@@ -1151,6 +1380,9 @@ function Board:showRewards(list)
 			self.shake = math.max(self.shake, 5)
 		elseif kind == "chest" then
 			self.app:onPowerup(res[2])
+		elseif kind == "fever" then
+			self:startFever(res[2])
+			self.app:onFever(res[2])
 		elseif kind == "golem" then
 			local zone, gems = res[2], res[3]
 			local g = Mine.golemPos
@@ -1173,6 +1405,9 @@ function Board:emitTrail(b)
 	local x, y = b.x, b.y
 	if b.kind == "tnt" then
 		self:particle(x - 2, y - 2, (self.rng:NextNumber() - 0.5) * 30, -30, self.rng:NextNumber() < 0.5 and C(255, 210, 60) or C(120, 120, 120), 3, 0.35, -40)
+		return
+	elseif b.kind == "star" then
+		self:particle(x - 2 + (self.rng:NextNumber() - 0.5) * 10, y - 2 + (self.rng:NextNumber() - 0.5) * 10, 0, 0, self.rng:NextNumber() < 0.5 and GOLD or C(255, 255, 255), 4, 0.5, 0)
 		return
 	elseif b.kind == "drill" then
 		self:particle(x - 2, y - 10, (self.rng:NextNumber() - 0.5) * 60, -40, DRILL_COLOR, 3, 0.3)
@@ -1232,7 +1467,7 @@ function Board:update(dt)
 	-- dropping (rain pickaxes from skills don't count toward the limit)
 	local normal = 0
 	for _, b in self.picks do
-		if b.kind == "normal" or b.kind == "tnt" then
+		if b.kind == "normal" or b.kind == "tnt" or b.kind == "star" then
 			normal += 1
 		end
 	end
@@ -1314,6 +1549,8 @@ function Board:update(dt)
 			-- last hit left: flash red
 			if b.energy == 1 and b.maxEnergy > 1 then
 				b.frame.ImageColor3 = (self.time * 8) % 2 < 1 and C(255, 120, 120) or C(255, 255, 255)
+			elseif b.kind == "star" then
+				b.frame.ImageColor3 = (self.time * 10) % 2 < 1 and C(255, 240, 140) or C(255, 255, 255)
 			elseif b.skin.trail == "rainbow" and b.kind ~= "drill" then
 				b.frame.ImageColor3 = Color3.fromHSV((self.time * 0.6 + b.life * 0.3) % 1, 0.45, 1)
 			end
@@ -1339,6 +1576,34 @@ function Board:update(dt)
 	end
 
 	self:updateAmbient(dt)
+	self:stepMeteors(dt)
+
+	-- twinkling stars
+	for _, st in self.stars do
+		st.f.BackgroundTransparency = 0.35 + 0.5 * (0.5 + 0.5 * math.sin(self.time * st.sp + st.ph))
+	end
+
+	-- fever: rainbow walls, confetti, bars
+	if self.fever and self.time > (self.feverEnd or 0) then
+		self.fever = false
+		local z = Mine.zone(self.zone)
+		self:setWallColor(lighten(z.tint, 0.3))
+		self.spot.ImageColor3 = z.tint
+	end
+	local fp = self.fever and math.clamp(((self.feverEnd or 0) - self.time) / 10, 0, 1) or self.feverP
+	for _, f in self.feverFills do
+		f.Size = UDim2.fromScale(1, fp)
+		f.BackgroundColor3 = self.fever and Color3.fromHSV((self.time * 1.5) % 1, 0.7, 1) or C(255, 60, 140)
+	end
+	self.feverLabel.Text = self.fever and "FEVER!" or (math.floor(fp * 100) .. "%")
+	if self.fever then
+		local hc = Color3.fromHSV((self.time * 0.8) % 1, 0.7, 1)
+		self:setWallColor(hc)
+		self.spot.ImageColor3 = hc
+		if self.rng:NextNumber() < 0.5 then
+			self:particle(self.rng:NextNumber() * W, -6, (self.rng:NextNumber() - 0.5) * 60, 160 + self.rng:NextNumber() * 120, Color3.fromHSV(self.rng:NextNumber(), 0.8, 1), self.rng:NextInteger(3, 6), 2, 60)
+		end
+	end
 
 	-- combo
 	if self.comboShow > 0 then

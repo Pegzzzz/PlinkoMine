@@ -50,11 +50,18 @@ function DataService.default()
 		skins = { classic = true },
 		skin = "classic",
 		skillLevels = {},
-		stats = { chests = 0, golems = 0, hauls = 0, skills = 0 },
+		stats = { chests = 0, golems = 0, hauls = 0, skills = 0, fevers = 0 },
 		claimed = {},
 		lastOnline = 0,
 		cpm = 0,
 		daily = { lastDay = 0, streak = 0, claimed = 0 },
+		-- v0.6
+		loadout = { "multiball", "tnt", "goldrush", "drill", "", "" },
+		oreDex = {},
+		stardust = 0,
+		ascensions = 0,
+		ascCoins = 0,
+		constellations = {},
 	}
 end
 
@@ -62,7 +69,7 @@ local function reconcile(data, template)
 	for k, v in template do
 		if data[k] == nil then
 			data[k] = v
-		elseif type(v) == "table" and type(data[k]) == "table" and k ~= "receipts" and k ~= "skins" and k ~= "claimed" then
+		elseif type(v) == "table" and type(data[k]) == "table" and k ~= "receipts" and k ~= "skins" and k ~= "claimed" and k ~= "loadout" and k ~= "oreDex" then
 			reconcile(data[k], v)
 		end
 	end

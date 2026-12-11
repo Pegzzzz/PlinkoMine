@@ -134,6 +134,9 @@ ORES = {
     "mythril": ((196, 126, 255), (240, 210, 255), (120, 60, 190), (60, 52, 78), 5, True),
     "starstone": ((255, 244, 170), (255, 255, 255), (220, 180, 80), (30, 34, 78), 6, True),
     "voidcrystal": ((255, 50, 220), (255, 170, 245), (150, 0, 130), (14, 8, 22), 5, True),
+    "prismite": ((90, 255, 220), (230, 255, 250), (20, 160, 150), (20, 40, 60), 6, True),
+    "chronium": ((255, 170, 40), (255, 240, 170), (180, 90, 0), (60, 30, 10), 6, True),
+    "omeganite": ((255, 255, 255), (255, 200, 255), (160, 120, 255), (40, 10, 60), 7, True),
 }
 
 
@@ -331,6 +334,10 @@ PICKS = [
     ("mythril", (186, 116, 255), (236, 200, 255), (112, 52, 180), None),
     ("starforged", (255, 150, 40), (255, 232, 140), (196, 80, 10), (255, 255, 255)),
     ("cosmic", (255, 70, 210), (140, 220, 255), (90, 40, 170), (255, 255, 255)),
+    ("plasma", (60, 255, 200), (200, 255, 240), (0, 150, 140), (255, 255, 255)),
+    ("rainbow", (255, 90, 160), (120, 220, 255), (150, 60, 220), (255, 240, 90)),
+    ("dragon", (230, 40, 40), (255, 170, 60), (110, 10, 30), (255, 230, 120)),
+    ("omega", (255, 255, 255), (255, 240, 150), (170, 120, 255), (120, 255, 255)),
 ]
 
 
@@ -682,7 +689,115 @@ def make_icons():
     ], {"k": (60, 60, 70), "K": (140, 140, 150), "c": (40, 130, 200), "C": (100, 200, 255), "d": (40, 170, 190), "D": (160, 250, 255)}, "skill_drill")
 
 
+# ------------------------------------------------------------------ v0.6 shapes
+def disc(g, cx, cy, r, col):
+    for y in range(g.h):
+        for x in range(g.w):
+            if (x - cx) ** 2 + (y - cy) ** 2 <= r * r:
+                g.set(x, y, col)
+
+
+def poly(g, pts, col):
+    def inside(x, y):
+        n, c = len(pts), False
+        j = n - 1
+        for i in range(n):
+            xi, yi = pts[i]
+            xj, yj = pts[j]
+            if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi:
+                c = not c
+            j = i
+        return c
+    for y in range(g.h):
+        for x in range(g.w):
+            if inside(x + 0.5, y + 0.5):
+                g.set(x, y, col)
+
+
+def rect(g, x0, y0, x1, y1, col):
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            g.set(x, y, col)
+
+
+def star_pts(cx, cy, r1, r2, n=5, rot=-1.5708):
+    import math
+    pts = []
+    for i in range(n * 2):
+        r = r1 if i % 2 == 0 else r2
+        a = rot + i * math.pi / n
+        pts.append((cx + math.cos(a) * r, cy + math.sin(a) * r))
+    return pts
+
+
+def make_v6_icons():
+    # golem punch: boxing glove
+    g = Grid(16, 16)
+    disc(g, 8.5, 7, 5.6, (230, 40, 50))
+    disc(g, 4.5, 9, 2.6, (230, 40, 50))
+    rect(g, 6, 11, 12, 14, (250, 240, 230))
+    disc(g, 7, 4.5, 1.6, (255, 140, 140))
+    rect(g, 6, 11, 12, 11, (200, 190, 180))
+    outline(g)
+    g.save("skill_punch")
+    # magnet
+    g = Grid(16, 16)
+    for y in range(16):
+        for x in range(16):
+            d = ((x - 7.5) ** 2 + (y - 8) ** 2) ** 0.5
+            if 3 <= d <= 6.6 and y >= 7:
+                g.set(x, y, (230, 40, 60))
+    rect(g, 1, 2, 4, 8, (230, 40, 60))
+    rect(g, 11, 2, 14, 8, (230, 40, 60))
+    rect(g, 1, 2, 4, 4, (230, 230, 240))
+    rect(g, 11, 2, 14, 4, (230, 230, 240))
+    for x, y in ((3, 9), (5, 12), (10, 12)):
+        g.set(x, y, (255, 140, 150))
+    outline(g)
+    g.save("skill_magnet")
+    # slow-mo: clock
+    g = Grid(16, 16)
+    disc(g, 7.5, 8, 6.8, (140, 120, 255))
+    disc(g, 7.5, 8, 5.4, (235, 235, 255))
+    rect(g, 7, 3, 8, 8, (40, 30, 90))
+    rect(g, 8, 8, 11, 9, (40, 30, 90))
+    rect(g, 6, 0, 9, 1, (140, 120, 255))
+    outline(g)
+    g.save("skill_warp")
+    # meteor
+    g = Grid(16, 16)
+    poly(g, [(1, 1), (6, 4), (12, 9), (9, 12), (4, 6)], (255, 140, 30))
+    poly(g, [(3, 0), (8, 5), (11, 8), (8, 9)], (255, 220, 80))
+    disc(g, 10.5, 10.5, 4, (130, 80, 60))
+    disc(g, 9.5, 9.5, 1.5, (180, 130, 100))
+    g.set(12, 12, (80, 50, 40))
+    outline(g)
+    g.save("skill_meteor")
+    # ascension: big star
+    g = Grid(16, 16)
+    poly(g, star_pts(7.5, 8.3, 7.6, 3.4), (255, 230, 80))
+    poly(g, star_pts(7.5, 8.3, 4.5, 2), (255, 255, 200))
+    outline(g)
+    g.save("icon_ascend")
+    # ore-dex: book
+    g = Grid(16, 16)
+    rect(g, 2, 2, 13, 14, (60, 140, 255))
+    rect(g, 2, 2, 3, 14, (30, 80, 180))
+    rect(g, 4, 13, 13, 14, (240, 240, 250))
+    disc(g, 8.5, 7.5, 2.6, (255, 220, 60))
+    g.set(8, 6, (255, 255, 200))
+    outline(g)
+    g.save("icon_dex")
+    # fever: flame
+    g = Grid(16, 16)
+    poly(g, [(8, 0), (13, 7), (13, 11), (10, 15), (5, 15), (2, 11), (3, 6), (6, 8)], (255, 60, 140))
+    poly(g, [(8, 5), (11, 10), (10, 14), (6, 14), (5, 11)], (255, 200, 60))
+    outline(g)
+    g.save("icon_fever")
+
+
 if __name__ == "__main__":
+    make_v6_icons()
     make_blocks()
     make_glow()
     make_chest()

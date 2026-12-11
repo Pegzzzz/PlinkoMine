@@ -65,7 +65,7 @@ for name, id in Config.Sounds do
 	if id ~= "" then
 		local s = Instance.new("Sound")
 		s.SoundId = id
-		s.Volume = 0.5
+		s.Volume = ({ hit = 0.22, nugget = 0.3, drop = 0.3, shatter = 0.3 })[name] or 0.5
 		s.Parent = SoundService
 		sounds[name] = s
 	end
@@ -99,7 +99,7 @@ local App = {
 
 function App:sound(name, pitchVar)
 	local s = sounds[name]
-	if not s then
+	if not s or self.muted then
 		return
 	end
 	local now = os.clock()
@@ -156,6 +156,8 @@ function App:applyState(st)
 		self.ui:showBanner(Stats.pickaxeTitle(st.pick) .. "!", Colors.gold)
 		self.board:celebrate(Colors.gold)
 	end
+	self.board:setFeverProgress(st.fever or 0, st.feverLeft or 0)
+	self.expiry.fever = now + (st.feverLeft or 0)
 	self.board:setZone(st.zone)
 	self.board:setGolem(st.digging, st.golemHp or 0, st.golemMax or 1)
 	self.board:refreshOres(old ~= nil)
@@ -198,11 +200,59 @@ function App:onGolemSmashed(zone, gems)
 			end)
 		end
 	end
+	if zone == Config.Ascend.minZone and (self.state.ascensions or 0) == 0 then
+		task.delay(4.8, function()
+			self.ui:showBanner("ASCENSION UNLOCKED!", Colors.gold)
+		end)
+	end
 	if zone == Config.Rebirth.minZone and (self.state.rebirths or 0) == 0 then
 		task.delay(4.8, function()
 			self.ui:showBanner("REBIRTH UNLOCKED!", Colors.gem)
 		end)
 	end
+end
+
+function App:onFever(dur)
+	self.expiry.fever = os.clock() + dur
+	self:sound("fever", 0)
+	self.ui:showBanner("FEVER!!! COINS x" .. Config.Fever.mult, Color3.fromHSV(math.random(), 0.7, 1))
+end
+
+function App:equipSkill(id)
+	local ok, res = Remotes.EquipSkill:InvokeServer(id)
+	if ok then
+		self:sound("buy", 0.05)
+	else
+		fail(res)
+	end
+end
+
+function App:buyConstellation(id)
+	local ok, res = Remotes.BuyConstellation:InvokeServer(id)
+	if ok then
+		self:sound("buy", 0.05)
+		self.board:celebrate(Colors.gold, 30)
+	else
+		fail(res)
+	end
+end
+
+function App:ascend()
+	if self.state.zone < Config.Ascend.minZone then
+		fail("REACH ZONE " .. Config.Ascend.minZone .. " TO ASCEND")
+		return
+	end
+	local dust = Config.stardustFor(self.state.ascCoins)
+	self.ui:showPopup("ASCEND?", "YOU GET +" .. dust .. " STARDUST FOR CONSTELLATIONS.\nEVERYTHING RESETS: COINS, UPGRADES, ZONE, REBIRTHS, GEMS AND PERKS.\nYOU KEEP: LEVEL, SKILLS, TRAILS, ORE-DEX, CONSTELLATIONS.", "ASCEND!", function()
+		local ok, res = Remotes.Ascend:InvokeServer()
+		if ok then
+			self.ui:showBanner("ASCENDED! +" .. tostring(res) .. " STARDUST", Colors.gold)
+			self.board:celebrate(Colors.gold, 150)
+			self.board:flash()
+		else
+			fail(res)
+		end
+	end)
 end
 
 function App:onPowerup(id)
@@ -387,6 +437,10 @@ function App:useSkill(id)
 		fail("REACH ZONE " .. def.unlock)
 		return
 	end
+	if not Stats.isEquipped(self.state, id) then
+		fail("EQUIP " .. def.name .. " FIRST (SKILLS)")
+		return
+	end
 	if self:skillRemaining(id) > 0 then
 		return
 	end
@@ -395,8 +449,11 @@ function App:useSkill(id)
 	if ok then
 		self.cooldownEnd[id] = os.clock() + res
 		self.skillTotal[id] = res
+		local lvl = (self.state.skillLevels or {})[id]
 		if id == "goldrush" then
-			self.expiry.rush = os.clock() + Stats.skillPower("goldrush", (self.state.skillLevels or {}).goldrush) * self.stats.durationMult
+			self.expiry.rush = os.clock() + Stats.skillPower("goldrush", lvl) * self.stats.durationMult
+		elseif id == "magnet" or id == "warp" then
+			self.expiry[id] = os.clock() + Stats.skillPower(id, lvl)
 		end
 		self.board:useSkill(id)
 		self:sound("skill", 0)
@@ -512,20 +569,26 @@ local skillKeys = {
 	[Enum.KeyCode.Two] = 2,
 	[Enum.KeyCode.Three] = 3,
 	[Enum.KeyCode.Four] = 4,
+	[Enum.KeyCode.Five] = 5,
+	[Enum.KeyCode.Six] = 6,
 }
 UserInputService.InputBegan:Connect(function(input, processed)
 	if processed then
 		return
 	end
 	local idx = skillKeys[input.KeyCode]
-	if idx and Config.Skills[idx] then
-		task.spawn(App.useSkill, App, Config.Skills[idx].id)
+	local slotSkill = idx and (App.state.loadout or {})[idx]
+	if slotSkill and slotSkill ~= "" and idx <= App.stats.skillSlots then
+		task.spawn(App.useSkill, App, slotSkill)
 	elseif input.KeyCode == Enum.KeyCode.Space then
 		App:manualDrop()
 	elseif input.KeyCode == Enum.KeyCode.E then
 		App:toggleAuto()
 	elseif input.KeyCode == Enum.KeyCode.R then
 		App:toggleAutoBuy()
+	elseif input.KeyCode == Enum.KeyCode.M then
+		App.muted = not App.muted
+		App.ui:toast(App.muted and "SOUND OFF (M)" or "SOUND ON (M)", Style.Colors.text)
 	elseif input.KeyCode == Enum.KeyCode.Escape or input.KeyCode == Enum.KeyCode.Q then
 		App.ui:close()
 	end

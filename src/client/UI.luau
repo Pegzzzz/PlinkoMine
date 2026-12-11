@@ -33,7 +33,9 @@ local SECTIONS = {
 	{ id = "carts", name = "MINECARTS", icon = "icon_carts", side = "left", color = C(255, 160, 40) },
 	{ id = "dig", name = "DIG DEEPER", icon = "icon_dig", side = "left", color = C(255, 90, 160) },
 	{ id = "rebirth", name = "REBIRTH", icon = "icon_rebirth", side = "right", color = C(170, 80, 255) },
+	{ id = "ascend", name = "ASCEND", icon = "icon_ascend", side = "right", color = C(255, 240, 140) },
 	{ id = "skills", name = "SKILLS", icon = "icon_skills", side = "right", color = C(40, 150, 255) },
+	{ id = "dex", name = "ORE-DEX", icon = "icon_dex", side = "right", color = C(60, 160, 255) },
 	{ id = "goals", name = "GOALS", icon = "icon_goals", side = "right", color = C(255, 222, 40) },
 	{ id = "daily", name = "DAILY GIFT", icon = "icon_daily", side = "right", color = C(255, 70, 220) },
 	{ id = "trails", name = "TRAILS", icon = "icon_trails", side = "right", color = C(110, 240, 255) },
@@ -52,6 +54,8 @@ function UI.new(app)
 		trailCards = {},
 		goalRows = {},
 		storeRows = {},
+		dexCells = {},
+		starRows = {},
 		openSet = { shop = true },
 		bestCoins = 0,
 	}, UI)
@@ -176,11 +180,13 @@ function UI:buildHud(root)
 	self.rateLabel = fit(label({ Position = UDim2.fromOffset(200, 14), Size = UDim2.fromOffset(112, 18), Text = "", TextSize = 9, TextColor3 = Colors.textDim, TextXAlignment = Enum.TextXAlignment.Right, Parent = box }), 13)
 	self.gemIcon = Style.gem({ Position = UDim2.fromOffset(14, 58), Size = UDim2.fromOffset(26, 26), Parent = box })
 	self.gemsLabel = fit(label({ Position = UDim2.fromOffset(48, 56), Size = UDim2.fromOffset(110, 30), Text = "0", TextSize = 16, TextColor3 = Colors.gem, TextXAlignment = Enum.TextXAlignment.Left, Parent = box }), 22)
-	self.levelLabel = fit(label({ Position = UDim2.fromOffset(160, 60), Size = UDim2.fromOffset(152, 20), Text = "LV 1", TextSize = 10, TextXAlignment = Enum.TextXAlignment.Right, Parent = box }), 14)
-	local xpBack = make("Frame", { Position = UDim2.fromOffset(12, 88), Size = UDim2.fromOffset(COL_W - 24, 12), BackgroundColor3 = C(10, 6, 24), Parent = box })
-	Style.corner(xpBack, 6)
+	self.dustIcon = Style.image({ Position = UDim2.fromOffset(170, 58), Size = UDim2.fromOffset(26, 26), Parent = box }, "icon_ascend", Colors.gold)
+	self.dustLabel = fit(label({ Position = UDim2.fromOffset(202, 56), Size = UDim2.fromOffset(110, 30), Text = "0", TextSize = 16, TextColor3 = C(255, 240, 150), TextXAlignment = Enum.TextXAlignment.Left, Parent = box }), 22)
+	local xpBack = make("Frame", { Position = UDim2.fromOffset(12, 86), Size = UDim2.fromOffset(COL_W - 24, 16), BackgroundColor3 = C(10, 6, 24), Parent = box })
+	Style.corner(xpBack, 8)
 	self.xpFill = make("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = Colors.xp, Parent = xpBack })
-	Style.corner(self.xpFill, 6)
+	Style.corner(self.xpFill, 8)
+	self.levelLabel = fit(label({ Size = UDim2.fromScale(1, 1), Text = "LV 1", TextSize = 9, ZIndex = 2, Parent = xpBack }), 13)
 end
 
 function UI:pulseCoins()
@@ -229,6 +235,9 @@ function UI:computeGoal()
 		local z = Config.Zones[st.zone + 1]
 		return { text = "BONK " .. ((z and z.golem) or "THE GOLEM") .. "!", have = (st.golemMax or 1) - (st.golemHp or 0), need = math.max(1, st.golemMax or 1), icon = "golem", tab = "dig" }
 	end
+	if st.zone >= Config.Ascend.minZone and (st.ascensions or 0) == 0 then
+		return { text = "ASCEND FOR +" .. Config.stardustFor(st.ascCoins) .. " STARDUST!", have = 1, need = 1, icon = "icon_ascend", tab = "ascend" }
+	end
 	if st.zone >= Config.Rebirth.minZone and (st.rebirths or 0) == 0 then
 		return { text = "REBIRTH FOR +" .. Config.rebirthGems(st.zone, st.runCoins) .. " GEMS", have = 1, need = 1, icon = "icon_rebirth", tab = "rebirth" }
 	end
@@ -257,22 +266,43 @@ end
 ---------------------------------------------------------------- hotbar (right, under the goal)
 function UI:buildHotbar(root)
 	local bar = Style.panel({ Position = UDim2.fromOffset(RIGHT_X, 126), Size = UDim2.fromOffset(COL_W, 76), Edge = Colors.blue, Parent = root })
-	self.autoBtn, self.autoRecolor = Style.button({ Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(60, 60), Text = "AUTO\nOFF", TextSize = 9, Color = Colors.grey, Parent = bar }, function()
+	self.hotbarPanel = bar
+	self.autoBtn, self.autoRecolor = Style.button({ Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(56, 60), Text = "AUTO\nOFF", TextSize = 9, Color = Colors.grey, Parent = bar }, function()
 		self.app:toggleAuto()
 	end)
-	for i, sk in Config.Skills do
-		local slot = make("TextButton", { Position = UDim2.fromOffset(76 + (i - 1) * 61, 8), Size = UDim2.fromOffset(56, 60), Text = "", AutoButtonColor = false, BackgroundColor3 = Colors.slot, Parent = bar })
+	self:buildHotbarSlots()
+end
+
+-- one slot per skill slot; shows the equipped skill (or + when empty)
+function UI:buildHotbarSlots()
+	for _, h in self.hotbarSlots or {} do
+		h.slot:Destroy()
+	end
+	self.hotbarSlots = {}
+	local n = (self.app.stats and self.app.stats.skillSlots) or Config.SkillSlots
+	self.slotCount = n
+	local x0, gap = 70, 4
+	local w = math.floor((COL_W - x0 - 8 - gap * (n - 1)) / n)
+	for i = 1, n do
+		local slot = make("TextButton", { Position = UDim2.fromOffset(x0 + (i - 1) * (w + gap), 8), Size = UDim2.fromOffset(w, 60), Text = "", AutoButtonColor = false, BackgroundColor3 = Colors.slot, Parent = self.hotbarPanel })
 		Style.corner(slot, 8)
-		local stroke = Style.stroke(slot, 2, sk.color)
-		local icon = Style.image({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromOffset(36, 36), Parent = slot }, "skill_" .. sk.id, sk.color)
+		local stroke = Style.stroke(slot, 2, Colors.panelLight)
+		local isz = math.min(36, w - 14)
+		local icon = Style.image({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromOffset(isz, isz), Parent = slot }, "icon_skills", Colors.blue)
 		local cd = make("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, 0), BackgroundColor3 = C(0, 0, 0), BackgroundTransparency = 0.4, ZIndex = 2, Parent = slot })
 		Style.corner(cd, 8)
-		local key = label({ Position = UDim2.fromOffset(4, 2), Size = UDim2.fromOffset(12, 12), Text = tostring(i), TextSize = 8, ZIndex = 3, Parent = slot })
+		label({ Position = UDim2.fromOffset(4, 2), Size = UDim2.fromOffset(12, 12), Text = tostring(i), TextSize = 8, ZIndex = 3, Parent = slot })
 		local txt = fit(label({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -2), Size = UDim2.new(1, -4, 0, 14), Text = "", TextSize = 8, ZIndex = 3, Parent = slot }), 11)
+		local plus = label({ Size = UDim2.fromScale(1, 1), Text = "+", TextSize = 20, TextColor3 = Colors.textDim, Visible = false, ZIndex = 3, Parent = slot })
 		slot.Activated:Connect(function()
-			task.spawn(self.app.useSkill, self.app, sk.id)
+			local id = (self.app.state.loadout or {})[i]
+			if id and id ~= "" then
+				task.spawn(self.app.useSkill, self.app, id)
+			else
+				self:show("skills")
+			end
 		end)
-		self.hotbar[sk.id] = { slot = slot, icon = icon, cd = cd, key = key, txt = txt, stroke = stroke }
+		self.hotbarSlots[i] = { slot = slot, icon = icon, cd = cd, txt = txt, stroke = stroke, plus = plus }
 	end
 end
 
@@ -281,22 +311,33 @@ function UI:refreshHotbar()
 	local st = app.state
 	self.autoBtn.Text = app.stats.autoDrop and (app.auto and "AUTO\nON" or "AUTO\nOFF") or "AUTO\nZONE 2"
 	self.autoRecolor(app.auto and Colors.green or Colors.grey)
-	for _, sk in Config.Skills do
-		local h = self.hotbar[sk.id]
-		local locked = (st.bestZone or 1) < sk.unlock
-		h.icon.ImageTransparency = locked and 0.7 or 0
-		if locked then
-			h.txt.Text = "ZONE " .. sk.unlock
-			h.cd.Size = UDim2.fromScale(1, 1)
-			h.stroke.Transparency = 0.7
+	for i, h in self.hotbarSlots or {} do
+		local id = (st.loadout or {})[i]
+		local sk = id and id ~= "" and Stats.skillById[id]
+		h.plus.Visible = not sk
+		h.icon.Visible = sk ~= nil and sk ~= false
+		if not sk then
+			h.txt.Text = ""
+			h.cd.Size = UDim2.fromScale(1, 0)
+			h.stroke.Color = Colors.panelLight
+			h.stroke.Transparency = 0.5
 		else
-			local rem = app:skillRemaining(sk.id)
-			local total = app.skillTotal[sk.id] or sk.cooldown
-			h.cd.Size = UDim2.fromScale(1, math.clamp(rem / math.max(total, 0.01), 0, 1))
-			h.txt.Text = rem > 0 and (math.ceil(rem) .. "s") or "GO!"
-			h.txt.TextColor3 = rem > 0 and Colors.textDim or Colors.xp
-			-- ready skills glow
-			h.stroke.Transparency = rem > 0 and 0.6 or (0.1 + 0.3 * math.sin(os.clock() * 6))
+			Style.setImage(h.icon, "skill_" .. sk.id, sk.color)
+			h.stroke.Color = sk.color
+			local locked = (st.bestZone or 1) < sk.unlock
+			h.icon.ImageTransparency = locked and 0.7 or 0
+			if locked then
+				h.txt.Text = "ZONE " .. sk.unlock
+				h.cd.Size = UDim2.fromScale(1, 1)
+				h.stroke.Transparency = 0.7
+			else
+				local rem = app:skillRemaining(sk.id)
+				local total = app.skillTotal[sk.id] or sk.cooldown
+				h.cd.Size = UDim2.fromScale(1, math.clamp(rem / math.max(total, 0.01), 0, 1))
+				h.txt.Text = rem > 0 and (math.ceil(rem) .. "s") or "GO!"
+				h.txt.TextColor3 = rem > 0 and Colors.textDim or Colors.xp
+				h.stroke.Transparency = rem > 0 and 0.6 or (0.1 + 0.3 * math.sin(os.clock() * 6))
+			end
 		end
 	end
 end
@@ -329,6 +370,8 @@ function UI:buildColumns(root)
 	self:buildDig()
 	self:buildRebirth()
 	self:buildSkills()
+	self:buildDex()
+	self:buildAscend()
 	self:buildTrails()
 	self:buildGoals()
 	self:buildDaily()
@@ -443,12 +486,13 @@ function UI:buildShop()
 		self.app:toggleAutoBuy()
 	end)
 	-- pickaxe tier card
-	local card = rowFrame(p, 74, 1)
+	local card = rowFrame(p, 112, 1)
 	card:FindFirstChildOfClass("UIStroke").Color = Colors.gold
-	self.pickNow = Style.image({ Position = UDim2.fromOffset(8, 11), Size = UDim2.fromOffset(52, 52), Parent = card }, "pick_wooden", Colors.gold)
+	self.pickNow = Style.image({ Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(52, 52), Parent = card }, "pick_wooden", Colors.gold)
 	self.pickName = fit(label({ Position = UDim2.fromOffset(66, 6), Size = UDim2.new(1, -170, 0, 20), Text = "", TextSize = 11, TextColor3 = Colors.gold, TextXAlignment = Enum.TextXAlignment.Left, Parent = card }), 15)
-	self.pickDesc = fit(label({ Position = UDim2.fromOffset(66, 28), Size = UDim2.new(1, -170, 0, 38), Text = "", TextSize = 8, TextColor3 = Colors.textDim, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Parent = card }), 11)
-	self.pickBtn, self.pickRecolor = Style.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(96, 52), Text = "", TextSize = 9, Parent = card }, function()
+	self.pickDesc = fit(label({ Position = UDim2.fromOffset(66, 28), Size = UDim2.new(1, -170, 0, 36), Text = "", TextSize = 8, TextColor3 = Colors.textDim, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Parent = card }), 11)
+	self.pickPowers = fit(label({ Position = UDim2.fromOffset(10, 68), Size = UDim2.new(1, -20, 0, 38), Text = "", TextSize = 8, TextColor3 = Colors.neon, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Parent = card }), 11)
+	self.pickBtn, self.pickRecolor = Style.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.fromOffset(96, 54), Text = "", TextSize = 9, Parent = card }, function()
 		self.app:buyPick()
 	end)
 	for i, u in Config.Upgrades do
@@ -477,7 +521,8 @@ function UI:refreshShop()
 				table.insert(unlocks, string.upper(ore.name))
 			end
 		end
-		self.pickDesc.Text = "NEXT: " .. Stats.pickaxeTitle(tier + 1) .. "\nMINES " .. table.concat(unlocks, " & ")
+		local nxt = Stats.pickaxe(tier + 1)
+		self.pickDesc.Text = "NEXT: " .. Stats.pickaxeTitle(tier + 1) .. (#unlocks > 0 and ("\nMINES " .. table.concat(unlocks, " & ")) or "") .. (nxt.traitName and ("\nNEW POWER: " .. nxt.traitName) or "")
 		self.pickBtn.Text = "UPGRADE\n" .. Format.num(cost)
 		self.pickRecolor(coins >= cost and Colors.green or Colors.grey)
 	else
@@ -485,6 +530,14 @@ function UI:refreshShop()
 		self.pickBtn.Text = "MAX"
 		self.pickRecolor(Colors.grey)
 	end
+	local powers = {}
+	for t = 1, tier do
+		local pk = Stats.pickaxe(t)
+		if pk.traitName then
+			table.insert(powers, pk.traitName .. ": " .. string.upper(pk.traitDesc))
+		end
+	end
+	self.pickPowers.Text = #powers > 0 and ("POWERS  " .. table.concat(powers, "  |  ")) or "EVERY PICKAXE UNLOCKS A NEW POWER!"
 	local hidden = 0
 	for _, u in Config.Upgrades do
 		local r = self.rows[u.id]
@@ -548,14 +601,14 @@ function UI:refreshCarts()
 	local perk = self.app.stats.cartPerk or 0
 	for k, r in self.cartRows do
 		local lvl = st.carts[k] or 0
-		local now = Stats.cartMult(k, lvl, perk)
+		local now = Stats.cartMult(k, lvl, perk, self.app.stats.cartStar)
 		r.name.TextColor3 = self.app.board and self.app.board.multColor(now) or Colors.text
 		if lvl >= Config.Carts.max then
 			r.val.Text = string.format("LV %d   x%.3g", lvl, now)
 			r.btn.Text = "MAX"
 			r.recolor(Colors.grey)
 		else
-			local nxt = Stats.cartMult(k, lvl + 1, perk)
+			local nxt = Stats.cartMult(k, lvl + 1, perk, self.app.stats.cartStar)
 			r.val.Text = string.format("LV %d   x%.3g > x%.3g", lvl, now, nxt)
 			local c = Stats.cartCost(k, lvl)
 			r.btn.Text = Format.num(c)
@@ -672,22 +725,45 @@ end
 ---------------------------------------------------------------- skills
 function UI:buildSkills()
 	local p = self:page("skills")
+	self.slotInfo = fit(label({ Size = UDim2.new(1, -4, 0, 18), Text = "", TextSize = 8, TextColor3 = Colors.textDim, LayoutOrder = 0, Parent = p }), 11)
 	for i, sk in Config.Skills do
-		local r = buyRow(p, i, "skill_" .. sk.id, sk.color, sk.name .. "  [" .. i .. "]", function()
+		local r = buyRow(p, i, "skill_" .. sk.id, sk.color, sk.name, function()
 			self.app:upgradeSkill(sk.id)
-		end)
+		end, 76)
 		r.name.TextColor3 = sk.color
 		r.desc.Text = sk.desc
+		r.desc.Size = UDim2.new(1, -150, 0, 28)
+		r.desc.TextWrapped = true
+		r.val.Position = UDim2.fromOffset(50, 54)
+		r.btn.AnchorPoint = Vector2.new(1, 0)
+		r.btn.Position = UDim2.new(1, -8, 0, 6)
+		r.btn.Size = UDim2.fromOffset(92, 30)
+		r.equipBtn, r.equipRecolor = Style.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 40), Size = UDim2.fromOffset(92, 30), Text = "EQUIP", TextSize = 9, Color = Colors.blue, Parent = r.row }, function()
+			self.app:equipSkill(sk.id)
+		end)
 		self.skillRows[sk.id] = r
 	end
 end
 
 function UI:refreshSkills()
 	local st = self.app.state
+	local used = 0
+	for i, v in st.loadout or {} do
+		if i <= self.app.stats.skillSlots and v ~= "" then
+			used += 1
+		end
+	end
+	self.slotInfo.Text = "SKILL SLOTS " .. used .. "/" .. self.app.stats.skillSlots .. "  -  EQUIP ANY SKILLS YOU LIKE!"
 	for _, sk in Config.Skills do
 		local r = self.skillRows[sk.id]
 		local lvl = (st.skillLevels or {})[sk.id] or 0
-		if (st.bestZone or 1) < sk.unlock then
+		local locked = (st.bestZone or 1) < sk.unlock
+		local equipped = Stats.isEquipped(st, sk.id)
+		r.equipBtn.Visible = not locked
+		r.equipBtn.Text = equipped and "UNEQUIP" or "EQUIP"
+		r.equipRecolor(equipped and Colors.orange or Colors.blue)
+		r.row:FindFirstChildOfClass("UIStroke").Color = equipped and sk.color or Colors.panelLight
+		if locked then
 			r.val.Text = "UNLOCKS IN ZONE " .. sk.unlock
 			r.btn.Text = "LOCKED"
 			r.recolor(Colors.grey)
@@ -701,6 +777,87 @@ function UI:refreshSkills()
 			r.btn.Text = c .. " GEMS"
 			r.recolor(st.gems >= c and Colors.gem or Colors.grey)
 		end
+	end
+end
+
+---------------------------------------------------------------- ore-dex
+function UI:buildDex()
+	local p = self:page("dex")
+	self.dexInfo = fit(label({ Size = UDim2.new(1, -4, 0, 30), Text = "", TextSize = 8, TextWrapped = true, TextColor3 = Colors.textDim, LayoutOrder = 0, Parent = p }), 11)
+	local grid = make("Frame", { Size = UDim2.new(1, -4, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = 1, Parent = p })
+	make("UIGridLayout", { CellSize = UDim2.fromOffset(74, 92), CellPadding = UDim2.fromOffset(4, 4), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder, Parent = grid })
+	for i, ore in Config.Ores do
+		local cell = Style.slot({ LayoutOrder = i, Parent = grid })
+		local icon = Style.image({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 4), Size = UDim2.fromOffset(36, 36), Parent = cell }, "ore_" .. ore.id, ore.color)
+		local name = fit(label({ Position = UDim2.fromOffset(2, 42), Size = UDim2.new(1, -4, 0, 14), Text = string.upper(ore.name), TextSize = 7, TextColor3 = ore.color, Parent = cell }), 10)
+		local stars = fit(label({ Position = UDim2.fromOffset(2, 56), Size = UDim2.new(1, -4, 0, 14), Text = "", TextSize = 9, TextColor3 = Colors.gold, Parent = cell }), 12)
+		local count = fit(label({ Position = UDim2.fromOffset(2, 72), Size = UDim2.new(1, -4, 0, 14), Text = "", TextSize = 7, TextColor3 = Colors.textDim, Parent = cell }), 10)
+		self.dexCells[ore.id] = { cell = cell, icon = icon, name = name, stars = stars, count = count }
+	end
+end
+
+function UI:refreshDex()
+	local st = self.app.state
+	local dex = st.oreDex or {}
+	local total = Stats.totalStars(st)
+	self.dexInfo.Text = "STARS " .. total .. "/" .. (#Config.Ores * #Config.Dex.stars) .. "  -  EVERY STAR: +15% VALUE FOR THAT ORE, FOREVER!"
+	for _, ore in Config.Ores do
+		local c = self.dexCells[ore.id]
+		local n = dex[ore.id] or 0
+		local stars = Stats.dexStars(n)
+		local seen = n > 0
+		c.icon.ImageTransparency = seen and 0 or 0.85
+		c.name.Text = seen and string.upper(ore.name) or "???"
+		c.stars.Text = string.rep("*", stars) .. string.rep(".", #Config.Dex.stars - stars)
+		local nextNeed = Config.Dex.stars[stars + 1]
+		c.count.Text = nextNeed and (Format.num(n) .. "/" .. Format.num(nextNeed)) or "MASTERED!"
+		c.cell:FindFirstChildOfClass("UIStroke").Color = stars >= #Config.Dex.stars and Colors.gold or Colors.panelLight
+	end
+end
+
+---------------------------------------------------------------- ascend
+function UI:buildAscend()
+	local p = self:page("ascend")
+	local card = rowFrame(p, 150, 0)
+	card:FindFirstChildOfClass("UIStroke").Color = Colors.gold
+	self.ascendInfo = fit(label({ Position = UDim2.fromOffset(10, 8), Size = UDim2.new(1, -20, 0, 84), Text = "", TextSize = 9, TextWrapped = true, Parent = card }), 12)
+	self.ascendBtn, self.ascendRecolor = Style.button({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.new(1, -24, 0, 46), Text = "ASCEND", TextSize = 12, Color = Colors.gold, TextColor3 = C(60, 30, 0), Parent = card }, function()
+		self.app:ascend()
+	end)
+	fit(label({ Size = UDim2.new(1, -4, 0, 22), Text = "CONSTELLATIONS (STARDUST, FOREVER)", TextSize = 10, TextColor3 = C(255, 240, 150), LayoutOrder = 1, Parent = p }), 14)
+	for i, c in Config.Constellations do
+		local r = buyRow(p, 1 + i, c.icon, C(255, 240, 150), c.name, function()
+			self.app:buyConstellation(c.id)
+		end, 54)
+		r.val.Visible = false
+		r.desc.Position = UDim2.fromOffset(50, 28)
+		self.starRows[c.id] = r
+	end
+end
+
+function UI:refreshAscend()
+	local st = self.app.state
+	local can = st.zone >= Config.Ascend.minZone
+	local dust = Config.stardustFor(st.ascCoins)
+	if can then
+		self.ascendInfo.Text = "ASCEND FOR +" .. dust .. " STARDUST!\nRESETS EVERYTHING, EVEN REBIRTHS, GEMS AND PERKS.\nKEEPS LEVEL, SKILLS, TRAILS, ORE-DEX AND CONSTELLATIONS.\nCOINS THIS ASCENSION: " .. Format.num(st.ascCoins or 0)
+		self.ascendRecolor(Colors.gold)
+	else
+		self.ascendInfo.Text = "THE ENDGAME! REACH ZONE " .. Config.Ascend.minZone .. " (" .. Config.Zones[Config.Ascend.minZone].name .. ") TO ASCEND.\nASCENDING GIVES STARDUST FOR HUGE PERMANENT CONSTELLATIONS.\nRIGHT NOW: +" .. dust .. " STARDUST"
+		self.ascendRecolor(Colors.grey)
+	end
+	for _, c in Config.Constellations do
+		local r = self.starRows[c.id]
+		local lvl = (st.constellations or {})[c.id] or 0
+		if lvl >= c.max then
+			r.btn.Text = "MAX"
+			r.recolor(Colors.grey)
+		else
+			local cost = Stats.constellationCost(c.id, lvl)
+			r.btn.Text = cost .. " DUST"
+			r.recolor((st.stardust or 0) >= cost and Colors.gold or Colors.grey)
+		end
+		r.desc.Text = c.desc .. (lvl > 0 and ("  (LV " .. lvl .. ")") or "")
 	end
 end
 
@@ -970,6 +1127,8 @@ local REFRESH = {
 	dig = "refreshDig",
 	rebirth = "refreshRebirth",
 	skills = "refreshSkills",
+	dex = "refreshDex",
+	ascend = "refreshAscend",
 	trails = "refreshTrails",
 	goals = "refreshGoals",
 	daily = "refreshDaily",
@@ -986,7 +1145,16 @@ function UI:refresh()
 	local showGems = (st.gems or 0) > 0 or (st.rebirths or 0) > 0
 	self.gemIcon.Visible = showGems
 	self.gemsLabel.Visible = showGems
-	self.levelLabel.Text = "LEVEL " .. st.level .. "  " .. Format.num(st.xp) .. "/" .. Format.num(st.xpNeed)
+	self.levelLabel.Text = "LEVEL " .. st.level .. "   " .. Format.num(st.xp) .. " / " .. Format.num(st.xpNeed) .. " XP"
+	local showDust = (st.stardust or 0) > 0 or (st.ascensions or 0) > 0
+	self.dustIcon.Visible = showDust
+	self.dustLabel.Visible = showDust
+	self.dustLabel.Text = Format.num(st.stardust or 0)
+	-- the ascend menu appears when it starts to matter
+	self.sections.ascend.holder.Visible = (st.bestZone or 1) >= 8 or (st.ascensions or 0) > 0
+	if self.slotCount ~= app.stats.skillSlots then
+		self:buildHotbarSlots()
+	end
 	self.xpFill.Size = UDim2.fromScale(math.clamp(st.xp / math.max(1, st.xpNeed), 0, 1), 1)
 	local z = Mine.zone(st.zone)
 	self.zoneLabel.Text = "ZONE " .. st.zone .. ": " .. z.name
@@ -1018,6 +1186,27 @@ function UI:refresh()
 	badges.rebirth = st.zone >= Config.Rebirth.minZone
 	badges.goals = self:claimableGoals() > 0
 	badges.daily = st.dailyReady == true
+	badges.ascend = st.zone >= Config.Ascend.minZone
+	for _, c in Config.Constellations do
+		local lvl = (st.constellations or {})[c.id] or 0
+		if lvl < c.max and (st.stardust or 0) >= Stats.constellationCost(c.id, lvl) then
+			badges.ascend = true
+		end
+	end
+	-- a freshly unlocked skill sitting unequipped with free slots
+	local free = 0
+	for i = 1, app.stats.skillSlots do
+		if ((st.loadout or {})[i] or "") == "" then
+			free += 1
+		end
+	end
+	if free > 0 then
+		for _, sk in Config.Skills do
+			if (st.bestZone or 1) >= sk.unlock and not Stats.isEquipped(st, sk.id) then
+				badges.skills = true
+			end
+		end
+	end
 	for id, sec in self.sections do
 		sec.badge.Visible = badges[id] == true and not self.openSet[id]
 	end

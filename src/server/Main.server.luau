@@ -55,6 +55,9 @@ local UpgradeSkill = func("UpgradeSkill")
 local SkinFn = func("Skin")
 local ClaimGoal = func("ClaimGoal")
 local ClaimDaily = func("ClaimDaily")
+local EquipSkill = func("EquipSkill")
+local AscendFn = func("Ascend")
+local BuyConstellation = func("BuyConstellation")
 Remotes.Parent = ReplicatedStorage
 
 ---------------------------------------------------------------- sessions
@@ -72,7 +75,8 @@ end
 -- generous upper bound of hits per second (blast + skills included)
 local function hitRate(s)
 	local st = derive(s)
-	return (st.maxBalls + 4) * 40
+	local twin = Stats.hasTrait(st.pickTier, "twin") and 2 or 1
+	return (st.maxBalls + 6) * 60 * twin
 end
 
 local function refill(s, now)
@@ -93,6 +97,9 @@ local function tempCoinMult(s, now)
 	end
 	if s.megaUntil > now then
 		m *= 2
+	end
+	if s.feverUntil > now then
+		m *= Config.Fever.mult
 	end
 	return m
 end
@@ -149,6 +156,14 @@ local function buildState(s)
 		cpm = d.cpm,
 		dailyStreak = d.daily.streak,
 		dailyReady = dailyReady(d),
+		loadout = d.loadout,
+		oreDex = d.oreDex,
+		stardust = d.stardust,
+		ascensions = d.ascensions,
+		ascCoins = d.ascCoins,
+		constellations = d.constellations,
+		fever = s.feverUntil > now and 1 or math.clamp(s.feverHits / s.feverNeed, 0, 1),
+		feverLeft = math.max(0, s.feverUntil - now),
 	}
 end
 
@@ -165,6 +180,7 @@ local function updateLeaderstats(s)
 	ls.Zone.Value = s.data.zone
 	ls.Level.Value = s.data.level
 	ls.Rebirths.Value = s.data.rebirths
+	ls.Ascended.Value = s.data.ascensions or 0
 	s.player:SetAttribute("Rebirths", s.data.rebirths)
 	s.player:SetAttribute("Level", s.data.level)
 end
@@ -192,6 +208,7 @@ end
 local function addCoins(s, n)
 	s.data.coins += n
 	s.data.runCoins += n
+	s.data.ascCoins = (s.data.ascCoins or 0) + n
 	s.earned += n
 end
 
@@ -217,6 +234,7 @@ end
 
 ---------------------------------------------------------------- mining
 local PEND_TTL = 20
+local damageGolem
 
 local function golemAlive(d)
 	return d.digging and (d.golemHp or 0) > 0
@@ -257,13 +275,29 @@ HitEvent.OnServerEvent:Connect(function(player, list)
 		end
 		s.budget -= 1
 		local ore = Mine.oreFor(d.seed, i, st.veins, st.prospect, d.zone)
-		local value = Mine.nuggetValue(ore, st.pickTier, d.zone)
+		local value, mined = Mine.nuggetValue(ore, st.pickTier, d.zone)
+		value *= Stats.dexMult(d.oreDex, mined)
+		local special, smult = Stats.specialRoll(st.pickTier, rng:NextNumber())
 		local double = rng:NextNumber() < st.fortune
 		if (s.powerups.power or 0) > now then
 			double = true
 		end
-		s.pending[n] = { value = value * (double and 2 or 1), t = now, double = double }
+		s.pending[n] = { value = value * smult * (double and 2 or 1), t = now, double = double, ore = mined, special = special }
+		s.hitCount += 1
+		-- fever bar
+		if s.feverUntil <= now then
+			s.feverHits += 1
+			if s.feverHits >= s.feverNeed then
+				local dur = Stats.feverDuration(d)
+				s.feverUntil = now + dur
+				s.feverHits = 0
+				s.feverNeed = math.max(Config.Fever.minHits, s.hitsPerMin * Config.Fever.minutes) * 0.93 ^ ((d.constellations or {}).feverstar or 0)
+				d.stats.fevers = (d.stats.fevers or 0) + 1
+				RewardsEvent:FireClient(player, { { "fever", dur } })
+			end
+		end
 	end
+	s.dirty = true
 end)
 
 -- Nuggets landed in carts: list of { nuggetId, cart }
@@ -303,12 +337,23 @@ CollectEvent.OnServerEvent:Connect(function(player, list)
 		end
 		s.lastCatch = now
 		local comboMult = 1 + math.min(st.comboMax, (s.combo - 1) * Config.Combo.perCatch)
-		local cm = Stats.cartMult(cart, d.carts[cart], st.cartPerk)
+		-- ore-dex
+		local oreDef = Config.Ores[p.ore or 1]
+		if oreDef then
+			local before = d.oreDex[oreDef.id] or 0
+			d.oreDex[oreDef.id] = before + 1
+			local sb, sa = Stats.dexStars(before), Stats.dexStars(before + 1)
+			if sa > sb then
+				local gems = addGems(s, Config.Dex.gems[sa] or 1)
+				NotifyEvent:FireClient(player, string.upper(oreDef.name) .. " " .. string.rep("*", sa) .. "  +" .. gems .. " GEMS")
+			end
+		end
+		local cm = Stats.cartMult(cart, d.carts[cart], st.cartPerk, st.cartStar)
 		local coins = math.max(1, math.floor(p.value * cm * st.coinMult * tempCoinMult(s, now) * comboMult))
 		addCoins(s, coins)
 		d.totalMined += 1
 		xp += Config.xpForNugget(d.zone)
-		table.insert(results, { "c", n, coins, p.double, comboMult, cart })
+		table.insert(results, { "c", n, coins, p.double, comboMult, cart, p.special })
 	end
 	if xp > 0 then
 		addXp(s, xp * st.xpMult)
@@ -343,13 +388,43 @@ LandEvent.OnServerEvent:Connect(function(player, cart, ids)
 	if n == 0 then
 		return
 	end
-	local cm = Stats.cartMult(cart, d.carts[cart], st.cartPerk)
+	local cm = Stats.cartMult(cart, d.carts[cart], st.cartPerk, st.cartStar)
 	local coins = math.max(1, math.floor(total * cm * st.haulMult * st.coinMult * tempCoinMult(s, now)))
 	addCoins(s, coins)
 	d.stats.hauls += 1
 	RewardsEvent:FireClient(player, { { "haul", coins, n, cart } })
 	s.dirty = true
 end)
+
+-- hurts the golem; smashing it moves you to the next zone
+damageGolem = function(s, dmg)
+	local d = s.data
+	local player = s.player
+	if not golemAlive(d) then
+		return
+	end
+	local now = os.clock()
+	local st = derive(s)
+	if (s.powerups.power or 0) > now then
+		dmg *= 2
+	end
+	d.golemHp = math.max(0, d.golemHp - dmg)
+	if d.golemHp <= 0 then
+		d.digging = false
+		d.zone += 1
+		d.stats.golems += 1
+		if d.zone > d.bestZone then
+			d.bestZone = d.zone
+		end
+		local gems = addGems(s, Config.golemGems(d.zone))
+		addXp(s, 200 * d.zone * st.xpMult)
+		s.burst += hitRate(s) * 2
+		refreshSkins(s, true)
+		updateLeaderstats(s)
+		RewardsEvent:FireClient(player, { { "golem", d.zone, gems } })
+	end
+	s.dirty = true
+end
 
 -- Hits on the golem (count of hits since the last report)
 GolemEvent.OnServerEvent:Connect(function(player, hits, drillHits)
@@ -371,26 +446,7 @@ GolemEvent.OnServerEvent:Connect(function(player, hits, drillHits)
 	end
 	s.budget -= allowed
 	local st = derive(s)
-	local dmg = allowed * st.golemDamage
-	if (s.powerups.power or 0) > now then
-		dmg *= 2
-	end
-	d.golemHp = math.max(0, d.golemHp - dmg)
-	if d.golemHp <= 0 then
-		-- golem smashed: enter the next zone
-		d.digging = false
-		d.zone += 1
-		d.stats.golems += 1
-		if d.zone > d.bestZone then
-			d.bestZone = d.zone
-		end
-		local gems = addGems(s, Config.golemGems(d.zone))
-		addXp(s, 200 * d.zone * st.xpMult)
-		s.burst += hitRate(s) * 2
-		refreshSkins(s, true)
-		updateLeaderstats(s)
-		RewardsEvent:FireClient(player, { { "golem", d.zone, gems } })
-	end
+	damageGolem(s, allowed * st.golemDamage)
 	s.dirty = true
 end)
 
@@ -663,11 +719,20 @@ UseSkill.OnServerInvoke = function(player, id)
 	if s.data.bestZone < def.unlock then
 		return false, "REACH ZONE " .. def.unlock
 	end
+	if not Stats.isEquipped(s.data, id) then
+		return false, "EQUIP IT FIRST (SKILLS)"
+	end
 	local now = os.clock()
 	if (s.cooldowns[id] or 0) > now + 0.25 then
 		return false, "COOLING DOWN"
 	end
+	if id == "punch" and not golemAlive(s.data) then
+		return false, "NO GOLEM TO PUNCH! DIG FIRST"
+	end
 	local st = derive(s)
+	if id == "punch" then
+		damageGolem(s, Stats.skillPower("punch", s.data.skillLevels.punch) * st.golemDamage)
+	end
 	local cd = def.cooldown * st.cooldownMult
 	s.cooldowns[id] = now + cd
 	if id == "goldrush" then
@@ -698,7 +763,7 @@ RebirthFn.OnServerInvoke = function(player)
 	for k = 1, NCARTS do
 		d.carts[k] = 0
 	end
-	d.pick = 0
+	d.pick = math.min(#Config.Pickaxes - 1, (d.constellations or {}).warpstart or 0)
 	d.zone = 1
 	d.digging = false
 	d.golemHp = 0
@@ -710,6 +775,100 @@ RebirthFn.OnServerInvoke = function(player)
 	updateLeaderstats(s)
 	push(s)
 	return true, gems
+end
+
+---------------------------------------------------------------- skills loadout
+EquipSkill.OnServerInvoke = function(player, id)
+	local s = sessions[player]
+	local def = Stats.skillById[id]
+	if not s or not def then
+		return false, "Not ready"
+	end
+	local d = s.data
+	if d.bestZone < def.unlock then
+		return false, "REACH ZONE " .. def.unlock
+	end
+	local slots = Stats.skillSlots(d)
+	for i = 1, 6 do
+		d.loadout[i] = d.loadout[i] or ""
+	end
+	for i = 1, 6 do
+		if d.loadout[i] == id then
+			d.loadout[i] = ""
+			push(s)
+			return true, "off"
+		end
+	end
+	for i = 1, slots do
+		if d.loadout[i] == "" then
+			d.loadout[i] = id
+			push(s)
+			return true, "on"
+		end
+	end
+	return false, "SLOTS FULL - UNEQUIP ONE FIRST"
+end
+
+---------------------------------------------------------------- ascension
+AscendFn.OnServerInvoke = function(player)
+	local s = sessions[player]
+	if not s then
+		return false, "Not ready"
+	end
+	local d = s.data
+	if d.zone < Config.Ascend.minZone then
+		return false, "REACH ZONE " .. Config.Ascend.minZone .. " FIRST"
+	end
+	local dust = Config.stardustFor(d.ascCoins)
+	d.stardust += dust
+	d.ascensions += 1
+	d.ascCoins = 0
+	d.rebirths = 0
+	d.gems = 0
+	for id in d.perks do
+		d.perks[id] = 0
+	end
+	d.coins = 0
+	d.runCoins = 0
+	for id in d.upgrades do
+		d.upgrades[id] = 0
+	end
+	for k = 1, NCARTS do
+		d.carts[k] = 0
+	end
+	d.pick = math.min(#Config.Pickaxes - 1, (d.constellations or {}).warpstart or 0)
+	d.zone = 1
+	d.digging = false
+	d.golemHp = 0
+	d.seed = rng:NextInteger(1, 2 ^ 31 - 1)
+	s.pending = {}
+	s.recent = {}
+	s.combo = 0
+	refreshSkins(s, true)
+	updateLeaderstats(s)
+	push(s)
+	return true, dust
+end
+
+BuyConstellation.OnServerInvoke = function(player, id)
+	local s = sessions[player]
+	local c = Stats.constellationById[id]
+	if not s or not c then
+		return false, "Not ready"
+	end
+	local d = s.data
+	local lvl = d.constellations[id] or 0
+	if lvl >= c.max then
+		return false, "MAXED"
+	end
+	local cost = Stats.constellationCost(id, lvl)
+	if d.stardust < cost then
+		return false, "NEED " .. (cost - d.stardust) .. " MORE STARDUST"
+	end
+	d.stardust -= cost
+	d.constellations[id] = lvl + 1
+	push(s)
+	return true
 end
 
 ---------------------------------------------------------------- join / leave
@@ -753,7 +912,7 @@ end
 local function onPlayerAdded(player)
 	local ls = Instance.new("Folder")
 	ls.Name = "leaderstats"
-	for _, name in { "Zone", "Level", "Rebirths" } do
+	for _, name in { "Zone", "Level", "Rebirths", "Ascended" } do
 		local v = Instance.new("IntValue")
 		v.Name = name
 		v.Parent = ls
@@ -794,6 +953,11 @@ local function onPlayerAdded(player)
 		recent = {},
 		chestCount = 0,
 		chest = nil,
+		feverHits = 0,
+		feverNeed = Config.Fever.minHits,
+		feverUntil = 0,
+		hitCount = 0,
+		hitsPerMin = 0,
 		nextChest = os.clock() + 20,
 	}
 	sessions[player] = s
@@ -896,6 +1060,8 @@ task.spawn(function()
 			for _, s in sessions do
 				local rate = s.earned / minutes
 				s.earned = 0
+				s.hitsPerMin = s.hitsPerMin * 0.5 + (s.hitCount / minutes) * 0.5
+				s.hitCount = 0
 				s.data.cpm = math.max(0, (s.data.cpm or 0) * 0.7 + rate * 0.3)
 			end
 		end
