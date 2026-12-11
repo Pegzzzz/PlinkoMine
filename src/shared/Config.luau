@@ -259,6 +259,7 @@ Config.Constellations = {
 	{ id = "warpstart", name = "WARP START", desc = "Start rebirths with a better pickaxe", icon = "pick_golden", baseCost = 2, growth = 2.5, max = 4 },
 	{ id = "bigcarts", name = "STAR CARTS", desc = "+25% to every cart", icon = "icon_carts", baseCost = 1, growth = 1.6, max = 40 },
 	{ id = "feverstar", name = "FEVER STAR", desc = "Fever lasts +2s and fills faster", icon = "icon_fever", baseCost = 2, growth = 1.8, max = 10 },
+	{ id = "hercules", name = "HERCULES", desc = "x1.6 golem damage per level", icon = "skill_punch", baseCost = 1, growth = 1.7, max = 30 },
 	{ id = "skillstar", name = "SKILL STAR", desc = "-5% skill cooldowns", icon = "skill_meteor", baseCost = 2, growth = 1.8, max = 8 },
 }
 
