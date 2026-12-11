@@ -8,7 +8,7 @@ local C = Color3.fromRGB
 
 local Config = {}
 
-Config.Version = "0.9.0"
+Config.Version = "0.10.0"
 Config.DataStoreName = "PlinkoMine_v3"
 
 -- Board geometry (design pixels; the UI scales it to the screen).
@@ -35,6 +35,34 @@ Config.Board = {
 
 -- Uploaded sprite ids ("rbxassetid://123"). Empty = drawn with coloured squares instead.
 Config.Images = {
+	nug_goldbar = "rbxassetid://132951892831509",
+	nug_candy = "rbxassetid://88353322542583",
+	nug_cash = "rbxassetid://72409106499429",
+	nug_gummy = "rbxassetid://86173503373833",
+	nug_diamond = "rbxassetid://108216543250574",
+	nug_tinyduck = "rbxassetid://132494576701373",
+	nug_galaxy = "rbxassetid://119253492465248",
+	nug_almond = "rbxassetid://94010513294310",
+	nug_bananino = "rbxassetid://73368492669120",
+	nug_pizza = "rbxassetid://135654701661465",
+	relic_toaster = "rbxassetid://94252027596518",
+	relic_spoon = "rbxassetid://71345051295084",
+	relic_exitsign = "rbxassetid://78002561968844",
+	relic_lamp = "rbxassetid://108407016232165",
+	relic_croc = "rbxassetid://115434680857919",
+	relic_sneaker = "rbxassetid://112095229172649",
+	crate_golden = "rbxassetid://79163318674974",
+	crate_void = "rbxassetid://74360392681733",
+	crate_stardust = "rbxassetid://93854318653829",
+	crate_vault = "rbxassetid://79919500202876",
+	crate_backrooms = "rbxassetid://73952425284311",
+	crate_brainrot = "rbxassetid://139415082399576",
+	critter_banana = "rbxassetid://130137592226410",
+	critter_rock = "rbxassetid://70905667970999",
+	critter_cup = "rbxassetid://140348525556133",
+	entity = "rbxassetid://139500170989493",
+	bg_world_backrooms = "rbxassetid://95260649122770",
+	bg_world_brainrot = "rbxassetid://100614952442813",
 	relic_banana = "rbxassetid://85861124546937",
 	relic_fish = "rbxassetid://86990832453679",
 	relic_baguette = "rbxassetid://80942715202757",
@@ -397,6 +425,7 @@ Config.GamePasses = {
 	{ key = "autoopen", id = 2118356544, price = 149, icon = "crate_miner", name = "AUTO OPEN", desc = "Keeps opening crates for you" },
 }
 Config.Products = {
+	{ key = "starter", id = 3743356931, price = 99, icon = "icon_gift", name = "STARTER PACK", desc = "ONE TIME: 3 cosmic crates, gem chest, 2x coins 30 min" },
 	{ key = "coins", id = 3743342110, price = 25, icon = "icon_coin", name = "COIN BAG", desc = "10 minutes of coins" },
 	{ key = "coinsbig", id = 3743342376, price = 99, icon = "icon_x2", name = "COIN VAULT", desc = "1 hour of coins" },
 	{ key = "megarush", id = 3743342399, price = 49, icon = "icon_fever", name = "2X COINS 15 MIN", desc = "Stacks with everything" },
@@ -409,6 +438,7 @@ Config.Products = {
 	{ key = "cooldowns", id = 3743342592, price = 15, icon = "icon_skills", name = "RECHARGE", desc = "Reset all skill cooldowns" },
 	{ key = "cosmiccrate", id = 3743342625, price = 49, icon = "crate_cosmic", name = "COSMIC CRATE", desc = "Best odds: Mythic & Secret relics!" },
 	{ key = "cosmiccrate5", id = 3743342650, price = 199, icon = "crate_cosmic", name = "5 COSMIC CRATES", desc = "Five of the luckiest crate" },
+	{ key = "vault", id = 3743356911, price = 149, icon = "crate_vault", name = "MYTHIC VAULT", desc = "Best crate odds in the game!" },
 	{ key = "keys5", id = 3743342675, price = 39, icon = "crate_gem", name = "5 GEM CRATES", desc = "Five free gem crates" },
 }
 
@@ -422,6 +452,7 @@ Config.Rarities = {
 	{ id = "legendary", name = "LEGENDARY", color = C(255, 190, 40), weight = 20, power = 1.2 },
 	{ id = "mythic", name = "MYTHIC", color = C(255, 60, 120), weight = 4, power = 3 },
 	{ id = "secret", name = "SECRET", color = C(60, 255, 200), weight = 0.5, power = 8 },
+	{ id = "divine", name = "DIVINE", color = C(255, 250, 200), weight = 0.04, power = 20 },
 }
 -- stat: coins | gems | golem | luck | xp
 Config.Relics = {
@@ -441,19 +472,46 @@ Config.Relics = {
 	{ id = "phoenix", name = "PHOENIX FEATHER", rarity = 5, stat = "gems", img = "relic_phoenix" },
 	{ id = "duck", name = "SIR QUACKS-A-LOT", rarity = 6, stat = "coins", img = "relic_duck" },
 	{ id = "plunger", name = "THE GOLDEN PLUNGER", rarity = 6, stat = "golem", img = "relic_plunger" },
+	{ id = "toaster", name = "THE DIVINE TOASTER", rarity = 7, stat = "golem", img = "relic_toaster" },
+	{ id = "spoon", name = "COSMIC SPOON", rarity = 7, stat = "coins", img = "relic_spoon" },
+	-- world exclusives (only from that world's crate)
+	{ id = "exitsign", name = "EXIT SIGN AXE", rarity = 4, stat = "luck", img = "relic_exitsign", world = "backrooms" },
+	{ id = "lamp", name = "BUZZING LAMP", rarity = 5, stat = "coins", img = "relic_lamp", world = "backrooms" },
+	{ id = "sneaker", name = "SNEAKERINI SMACKERINI", rarity = 4, stat = "coins", img = "relic_sneaker", world = "brainrot" },
+	{ id = "croc", name = "PICKAXINO CROCODILLO", rarity = 5, stat = "golem", img = "relic_croc", world = "brainrot" },
+	-- NUGGET SKINS: change how every nugget looks (one equipped at a time)
+	{ id = "n_goldbar", name = "GOLD BARS", rarity = 1, stat = "coins", img = "nug_goldbar", kind = "nugget" },
+	{ id = "n_pizza", name = "PIZZA SLICES", rarity = 2, stat = "coins", img = "nug_pizza", kind = "nugget" },
+	{ id = "n_candy", name = "CANDY DROPS", rarity = 2, stat = "gems", img = "nug_candy", kind = "nugget" },
+	{ id = "n_cash", name = "CASH STACKS", rarity = 3, stat = "coins", img = "nug_cash", kind = "nugget" },
+	{ id = "n_gummy", name = "GUMMY BEARS", rarity = 3, stat = "xp", img = "nug_gummy", kind = "nugget" },
+	{ id = "n_diamond", name = "DIAMONDS", rarity = 4, stat = "coins", img = "nug_diamond", kind = "nugget" },
+	{ id = "n_duck", name = "TINY DUCKIES", rarity = 5, stat = "coins", img = "nug_tinyduck", kind = "nugget" },
+	{ id = "n_galaxy", name = "GALAXY ORBS", rarity = 6, stat = "coins", img = "nug_galaxy", kind = "nugget" },
+	{ id = "n_almond", name = "MYSTERY WATER", rarity = 3, stat = "luck", img = "nug_almond", kind = "nugget", world = "backrooms" },
+	{ id = "n_banana", name = "BANANINO BONKOLINO", rarity = 4, stat = "coins", img = "nug_bananino", kind = "nugget", world = "brainrot" },
 }
 -- how strong each stat is per point of rarity power
 Config.RelicStatScale = { coins = 1, golem = 1.5, gems = 0.4, luck = 0.3, xp = 1 }
 Config.RelicStatName = { coins = "COINS", golem = "GOLEM DMG", gems = "GEMS", luck = "LUCK", xp = "XP" }
 Config.RelicSlots = 3
+Config.RelicMaxStars = 5
+-- a duplicate of a maxed relic turns into gems instead: this many x 2^(rarity-1), scaled like gem prices
+Config.RelicRefundGems = 8
 Config.RelicCollectionBonus = 0.03 -- +3% coins per different relic you own
 -- crates: luck pushes the odds toward rarer relics
 Config.Crates = {
-	{ id = "miner", name = "MINER CRATE", currency = "coins", icon = "crate_miner", luck = 1, desc = "Costs coins. Deeper zones = luckier." },
-	{ id = "gem", name = "GEM CRATE", currency = "gems", cost = 120, icon = "crate_gem", luck = 3, desc = "Luckier. Price grows with ascensions." },
-	{ id = "cosmic", name = "COSMIC CRATE", currency = "robux", icon = "crate_cosmic", luck = 12, desc = "The luckiest crate. Store only." },
+	-- coins: costMult x (cost of your next dig). luck grows +12% per zone for coin crates.
+	{ id = "miner", name = "MINER CRATE", currency = "coins", costMult = 0.2, icon = "crate_miner", luck = 1, desc = "Cheap. Deeper zones = luckier." },
+	{ id = "golden", name = "GOLDEN CRATE", currency = "coins", costMult = 1.5, icon = "crate_golden", luck = 4, unlockZone = 6, desc = "Pricey but much luckier." },
+	{ id = "gem", name = "GEM CRATE", currency = "gems", cost = 120, icon = "crate_gem", luck = 3, desc = "Free crates you earn open this one." },
+	{ id = "void", name = "VOID CRATE", currency = "gems", cost = 1500, icon = "crate_void", luck = 12, unlockZone = 10, desc = "Lots of gems, lots of luck." },
+	{ id = "stardust", name = "STARDUST CRATE", currency = "stardust", cost = 8, icon = "crate_stardust", luck = 30, unlockAsc = 1, desc = "Ascended miners only. Divine odds!" },
+	{ id = "backrooms", name = "BACKROOMS CRATE", currency = "coins", costMult = 0.5, icon = "crate_backrooms", luck = 3, world = "backrooms", desc = "Only in THE BACKROOMS. Exclusive loot!" },
+	{ id = "brainrot", name = "BRAINROT CRATE", currency = "coins", costMult = 0.5, icon = "crate_brainrot", luck = 3, world = "brainrot", desc = "Only in BRAINROT BAY. Exclusive loot!" },
+	{ id = "cosmic", name = "COSMIC CRATE", currency = "robux", product = "cosmiccrate", icon = "crate_cosmic", luck = 15, desc = "Store crate: great Mythic & Secret odds." },
+	{ id = "vault", name = "MYTHIC VAULT", currency = "robux", product = "vault", icon = "crate_vault", luck = 60, desc = "The best odds in the game. Divine hunters!" },
 }
-Config.CrateCoinFraction = 0.2 -- miner crate costs this fraction of your next dig
 Config.CrateZoneLuck = 0.12 -- +12% miner-crate luck per zone
 
 ---------------------------------------------------------------- v0.9 DAILY QUESTS
@@ -488,6 +546,7 @@ Config.DefaultSettings = {
 	shake = true,
 	relicLook = true,
 	lowFx = false,
+	skipCrate = false,
 }
 
 -- LUCKY STARS fly across the board every so often. Click one for a random event.
@@ -522,25 +581,61 @@ Config.Sounds = {
 }
 
 -- Background music, one original chiptune loop per zone (tools/make_music.py)
+-- calm, relaxing loops (tools/make_ambient.py): one per zone + one per world
 Config.Music = {
-	"rbxassetid://122861897501005",
-	"rbxassetid://110975926378290",
-	"rbxassetid://80600623259436",
-	"rbxassetid://110892204918672",
-	"rbxassetid://121647967485663",
-	"rbxassetid://129379625270292",
-	"rbxassetid://115398150761856",
-	"rbxassetid://78075442798541",
-	"rbxassetid://74008907704178",
-	"rbxassetid://97597658097006",
-	"rbxassetid://118659636405307",
-	"rbxassetid://136953105868660",
-	"rbxassetid://77465685468332",
-	"rbxassetid://74015479108445",
-	"rbxassetid://124313346194340",
+	"rbxassetid://102983802510365",
+	"rbxassetid://82149542031552",
+	"rbxassetid://79006166144697",
+	"rbxassetid://95778301521880",
+	"rbxassetid://97731846176308",
+	"rbxassetid://95604119096644",
+	"rbxassetid://77889762638643",
+	"rbxassetid://133094995292366",
+	"rbxassetid://129894904236403",
+	"rbxassetid://135213750580012",
+	"rbxassetid://138580393592610",
+	"rbxassetid://82415418682242",
+	"rbxassetid://114303116832442",
+	"rbxassetid://96537532845573",
+	"rbxassetid://116874523379471",
 }
+Config.Music.world_backrooms = "rbxassetid://97337738688672"
+Config.Music.world_brainrot = "rbxassetid://81968860628808"
 
 -- Testing helpers (only apply inside Roblox Studio)
 Config.Studio = { GrantAllPasses = false, StartCoins = 0 }
+
+
+---------------------------------------------------------------- v0.10 WORLDS
+-- Special worlds you can visit any time once unlocked. Your zone progress waits for you.
+-- No golem there: you farm the world's bonus and its exclusive crate.
+Config.Worlds = {
+	{
+		id = "backrooms", name = "THE BACKROOMS", unlock = 5, mult = 1.5, crate = "backrooms",
+		sky = C(70, 60, 20), tint = C(255, 230, 120), music = "world_backrooms",
+		desc = "Endless yellow rooms. LIGHTS OUT every 30s: x3 coins in the dark! Pickaxes sometimes NOCLIP straight into a cart. Click THE ENTITY for gems.",
+	},
+	{
+		id = "brainrot", name = "BRAINROT BAY", unlock = 8, mult = 2, crate = "brainrot",
+		sky = C(60, 140, 220), tint = C(255, 150, 220), music = "world_brainrot",
+		desc = "Pure chaos. CHAOS CARTS shuffle their multipliers every 20s. Brainrot critters rain down: click them for coins!",
+	},
+}
+Config.WorldById = {}
+for _, w in Config.Worlds do
+	Config.WorldById[w.id] = w
+end
+Config.LightsOut = { period = 30, dark = 6, mult = 3 }
+Config.ChaosPeriod = 20
+
+---------------------------------------------------------------- v0.10 PLAYTIME GIFTS (per session)
+Config.PlaytimeGifts = {
+	{ minutes = 3, kind = "gems", amount = 10, text = "GEMS" },
+	{ minutes = 8, kind = "crate", amount = 1, text = "GEM CRATE" },
+	{ minutes = 15, kind = "boost", amount = 300, text = "2X COINS 5 MIN" },
+	{ minutes = 25, kind = "crate", amount = 2, text = "2 GEM CRATES" },
+	{ minutes = 40, kind = "gems", amount = 60, text = "BIG GEM PILE" },
+	{ minutes = 60, kind = "golden", amount = 1, text = "FREE GOLDEN CRATE" },
+}
 
 return Config

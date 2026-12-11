@@ -12,6 +12,7 @@ local Stats = require(Shared.Stats)
 local Mine = require(Shared.Mine)
 local Format = require(Shared.Format)
 local DataStoreService = game:GetService("DataStoreService")
+local PolicyService = game:GetService("PolicyService")
 local DataService = require(script.Parent.DataService)
 
 Players.CharacterAutoLoads = false
@@ -70,6 +71,9 @@ local ClaimQuest = func("ClaimQuest")
 local GetBoards = func("GetBoards")
 local SaveSettings = event("SaveSettings")
 local CrateEvent = event("Crate")
+local EnterWorld = func("EnterWorld")
+local ClaimGift = func("ClaimGift")
+local WorldEvent = event("WorldEvent")
 Remotes.Parent = ReplicatedStorage
 
 local spawnStar
@@ -102,8 +106,35 @@ local function refill(s, now)
 	s.burst = math.max(0, s.burst - rate * dt * 0.5)
 end
 
+---------------------------------------------------------------- worlds (v0.10)
+local function worldOf(s)
+	return s.data.world and Config.WorldById[s.data.world] or nil
+end
+
+local function lightsOut()
+	local lo = Config.LightsOut
+	return (os.time() % lo.period) < lo.dark + 1 -- +1s grace for clock skew
+end
+
+-- the multiplier of the cart a nugget actually landed in (CHAOS CARTS shuffle them)
+local function cartMultFor(s, st, cart)
+	local d = s.data
+	local k = cart
+	if d.world == "brainrot" then
+		k = Mine.chaosCart(cart, math.floor(os.time() / Config.ChaosPeriod))
+	end
+	return Stats.cartMult(k, d.carts[k], st.cartPerk, st.cartStar)
+end
+
 local function tempCoinMult(s, now)
 	local m = 1
+	local w = worldOf(s)
+	if w then
+		m *= w.mult
+		if w.id == "backrooms" and lightsOut() then
+			m *= Config.LightsOut.mult
+		end
+	end
 	if (s.powerups.lucky or 0) > now then
 		m *= 2
 	end
@@ -225,6 +256,12 @@ local function buildState(s)
 		quests = questState(d),
 		settings = d.settings,
 		lifeCoins = d.lifeCoins or 0,
+		world = d.world,
+		nuggetSkin = d.nuggetSkin,
+		playSeconds = now - (s.joinTime or now),
+		gifts = s.gifts,
+		starterBought = d.starterBought == true,
+		paidRandom = s.paidRandom ~= false,
 	}
 end
 
@@ -413,7 +450,7 @@ CollectEvent.OnServerEvent:Connect(function(player, list)
 				NotifyEvent:FireClient(player, string.upper(oreDef.name) .. " " .. string.rep("*", sa) .. "  +" .. Format.num(gems) .. " GEMS")
 			end
 		end
-		local cm = Stats.cartMult(cart, d.carts[cart], st.cartPerk, st.cartStar)
+		local cm = cartMultFor(s, st, cart)
 		local coins = math.max(1, math.floor(p.value * cm * st.coinMult * tempCoinMult(s, now) * comboMult))
 		addCoins(s, coins)
 		d.totalMined += 1
@@ -453,7 +490,7 @@ LandEvent.OnServerEvent:Connect(function(player, cart, ids)
 	if n == 0 then
 		return
 	end
-	local cm = Stats.cartMult(cart, d.carts[cart], st.cartPerk, st.cartStar)
+	local cm = cartMultFor(s, st, cart)
 	local coins = math.max(1, math.floor(total * cm * st.haulMult * st.coinMult * tempCoinMult(s, now)))
 	addCoins(s, coins)
 	d.stats.hauls += 1
@@ -561,8 +598,7 @@ end
 
 -- coins worth `minutes` of the player's current income (never tiny)
 local function incomeCoins(s, minutes)
-	local nxt = Config.Zones[s.data.zone + 1]
-	return math.floor(math.max(300, (s.data.cpm or 0) * minutes, nxt and nxt.digCost * 0.02 * minutes or 0))
+	return Stats.incomeCoins(s.data, minutes)
 end
 
 local function startEvent(s, id)
@@ -639,6 +675,24 @@ EventClick.OnServerInvoke = function(player, n)
 			return { done = true, coins = c, clicks = ev.clicks }
 		end
 		return { clicks = ev.clicks }
+	elseif ev.id == "entity" then
+		s.event = nil
+		local gems = addGems(s, 5 + math.floor(s.data.zone / 2))
+		s.dirty = true
+		return { done = true, gems = gems }
+	elseif ev.id == "rain" then
+		if now - ev.last < 0.08 or ev.clicks >= 3 then
+			return { clicks = ev.clicks }
+		end
+		ev.last = now
+		ev.clicks += 1
+		local c = incomeCoins(s, 1)
+		addCoins(s, c)
+		s.dirty = true
+		if ev.clicks >= 3 then
+			s.event = nil
+		end
+		return { coins = c, clicks = ev.clicks, done = ev.clicks >= 3 }
 	end
 	return nil
 end
@@ -781,6 +835,9 @@ DigFn.OnServerInvoke = function(player)
 		return false, "Not ready"
 	end
 	local d = s.data
+	if d.world then
+		return false, "LEAVE THE WORLD TO DIG DEEPER"
+	end
 	local nxt = Config.Zones[d.zone + 1]
 	if not nxt then
 		return false, "DEEPEST ZONE REACHED"
@@ -1175,8 +1232,20 @@ local function onPlayerAdded(player)
 		nextStar = os.clock() + 40,
 		starCount = 0,
 		goldenUntil = 0,
+		joinTime = os.clock(),
+		gifts = {},
+		nextWorldEvent = os.clock() + 25,
 	}
 	sessions[player] = s
+	task.spawn(function()
+		local ok, info = pcall(function()
+			return PolicyService:GetPolicyInfoForPlayerAsync(player)
+		end)
+		if ok and type(info) == "table" and info.ArePaidRandomItemsRestricted then
+			s.paidRandom = false
+			s.dirty = true
+		end
+	end)
 
 	for _, p in Config.GamePasses do
 		if IS_STUDIO and Config.Studio.GrantAllPasses then
@@ -1277,6 +1346,19 @@ task.spawn(function()
 			if now >= s.nextStar then
 				spawnStar(s, now)
 			end
+			local w = s.data.world
+			if w and now >= s.nextWorldEvent and not (s.event and now < s.event.expires) then
+				s.starCount += 1
+				if w == "backrooms" then
+					s.event = { n = s.starCount, id = "entity", expires = now + 8, clicks = 0, last = 0 }
+					WorldEvent:FireClient(s.player, "entity", s.starCount, 7)
+					s.nextWorldEvent = now + rng:NextNumber(35, 55)
+				elseif w == "brainrot" then
+					s.event = { n = s.starCount, id = "rain", expires = now + 11, clicks = 0, last = 0 }
+					WorldEvent:FireClient(s.player, "rain", s.starCount, 10)
+					s.nextWorldEvent = now + rng:NextNumber(30, 45)
+				end
+			end
 		end
 		if now - lastCpm >= 30 then
 			local minutes = (now - lastCpm) / 60
@@ -1334,6 +1416,16 @@ local productHandlers = {
 	end,
 	keys5 = function(s)
 		s.data.keys = (s.data.keys or 0) + 5
+	end,
+	vault = function(s)
+		openCrateFor(s, "vault", 1, true)
+	end,
+	starter = function(s)
+		local d = s.data
+		d.starterBought = true
+		d.gems += math.floor(250 * (1 + ((d.bestZone or 1) - 1) / 2) * 3 ^ math.min(30, d.ascensions or 0))
+		s.megaUntil = math.max(os.clock(), s.megaUntil) + 1800
+		openCrateFor(s, "cosmic", 3, true)
 	end,
 	coins = function(s)
 		addCoins(s, incomeCoins(s, 10))
@@ -1432,8 +1524,9 @@ end
 ---------------------------------------------------------------- relic crates (v0.9)
 local RARE_ANNOUNCE = 5 -- mythic and up gets shouted to the whole server
 
--- opens `count` crates of kind `crateId`. paid=true skips the price (robux / keys).
-openCrateFor = function(s, crateId, count, paid)
+-- opens `count` crates of kind `crateId` (already paid for).
+-- duplicates add stars; a duplicate of a maxed relic turns into gems.
+openCrateFor = function(s, crateId, count)
 	local d = s.data
 	local crate = Stats.crateById(crateId)
 	if not crate then
@@ -1441,17 +1534,30 @@ openCrateFor = function(s, crateId, count, paid)
 	end
 	local luck = Stats.crateLuck(crate, d, s.passes)
 	local results = {}
+	local cap = Config.RelicMaxStars + 1
 	for _ = 1, count do
-		local id, rarity = Stats.rollRelic(luck, rng:NextNumber(), rng:NextNumber())
-		d.relics[id] = (d.relics[id] or 0) + 1
+		local id, rarity = Stats.rollRelic(luck, rng:NextNumber(), rng:NextNumber(), crate.world)
+		local rel = Stats.relicById[id]
+		local before = d.relics[id] or 0
+		local res = { id = id, rarity = rarity }
+		if before >= cap then
+			res.refund = addGems(s, Stats.refundGems(rarity, d))
+			res.count = before
+		else
+			d.relics[id] = before + 1
+			res.count = before + 1
+		end
 		d.stats.crates = (d.stats.crates or 0) + 1
-		table.insert(results, { id = id, count = d.relics[id] })
-		-- auto-equip into a free slot
-		if #d.relicEquip < Stats.relicSlots(d, s.passes) and not table.find(d.relicEquip, id) then
+		table.insert(results, res)
+		-- auto-equip: free pickaxe slot, or the first nugget skin
+		if rel.kind == "nugget" then
+			if not d.nuggetSkin then
+				d.nuggetSkin = id
+			end
+		elseif #d.relicEquip < Stats.relicSlots(d, s.passes) and not table.find(d.relicEquip, id) then
 			table.insert(d.relicEquip, id)
 		end
 		if rarity >= RARE_ANNOUNCE then
-			local rel = Stats.relicById[id]
 			for _, other in sessions do
 				NotifyEvent:FireClient(other.player, s.player.DisplayName .. " FOUND " .. Config.Rarities[rarity].name .. " " .. rel.name .. "!")
 			end
@@ -1468,7 +1574,7 @@ OpenCrate.OnServerInvoke = function(player, crateId)
 		return false, "Not ready"
 	end
 	local now = os.clock()
-	if now - (s.lastCrate or -1e9) < 0.7 then
+	if now - (s.lastCrate or -1e9) < 0.6 then
 		return false, "SLOW DOWN"
 	end
 	local d = s.data
@@ -1476,26 +1582,27 @@ OpenCrate.OnServerInvoke = function(player, crateId)
 	if not crate or crate.currency == "robux" then
 		return false, "BUY IT IN THE STORE"
 	end
+	local okOpen, why = Stats.crateOpen(crate, d)
+	if not okOpen then
+		return false, why
+	end
 	local want = s.passes.tripleopen and 3 or 1
-	if crate.currency == "gems" and (d.keys or 0) > 0 then
+	if crate.id == "gem" and (d.keys or 0) > 0 then
 		local n = math.min(want, d.keys)
 		d.keys -= n
 		s.lastCrate = now
-		return openCrateFor(s, crateId, n, true)
+		return openCrateFor(s, crateId, n)
 	end
 	local cost, cur = Stats.crateCost(crate, d)
-	local have = cur == "coins" and d.coins or d.gems
+	local field = cur == "coins" and "coins" or (cur == "gems" and "gems" or "stardust")
+	local have = d[field] or 0
 	local n = math.min(want, math.floor(have / cost))
 	if n < 1 then
-		return false, "MISSING " .. Format.num(cost - have) .. (cur == "coins" and " COINS" or " GEMS")
+		return false, "MISSING " .. Format.num(cost - have) .. " " .. string.upper(cur)
 	end
-	if cur == "coins" then
-		d.coins -= cost * n
-	else
-		d.gems -= cost * n
-	end
+	d[field] -= cost * n
 	s.lastCrate = now
-	return openCrateFor(s, crateId, n, false)
+	return openCrateFor(s, crateId, n)
 end
 
 EquipRelic.OnServerInvoke = function(player, id)
@@ -1506,6 +1613,11 @@ EquipRelic.OnServerInvoke = function(player, id)
 	local d = s.data
 	if (d.relics[id] or 0) <= 0 then
 		return false, "YOU DON'T OWN THAT"
+	end
+	if Stats.relicById[id].kind == "nugget" then
+		d.nuggetSkin = (d.nuggetSkin ~= id) and id or nil
+		s.dirty = true
+		return true
 	end
 	local i = table.find(d.relicEquip, id)
 	if i then
@@ -1659,4 +1771,62 @@ GetBoards.OnServerInvoke = function(player)
 		out[def.id] = { top = b.top, mine = s and boardValue(def.id, s.data) or 0 }
 	end
 	return out
+end
+
+---------------------------------------------------------------- worlds + playtime gifts (v0.10)
+EnterWorld.OnServerInvoke = function(player, id)
+	local s = sessions[player]
+	if not s then
+		return false, "Not ready"
+	end
+	local d = s.data
+	if id == nil or id == "" then
+		d.world = nil
+		s.event = nil
+		s.dirty = true
+		return true
+	end
+	local w = type(id) == "string" and Config.WorldById[id]
+	if not w then
+		return false, "UNKNOWN WORLD"
+	end
+	if (d.bestZone or 1) < w.unlock then
+		return false, "REACH ZONE " .. w.unlock .. " TO UNLOCK"
+	end
+	d.world = w.id
+	s.event = nil
+	s.nextWorldEvent = os.clock() + 12
+	s.dirty = true
+	return true
+end
+
+ClaimGift.OnServerInvoke = function(player, i)
+	local s = sessions[player]
+	local g = type(i) == "number" and Config.PlaytimeGifts[i]
+	if not s or not g then
+		return false, "Not ready"
+	end
+	if s.gifts[i] then
+		return false, "ALREADY CLAIMED"
+	end
+	if os.clock() - s.joinTime < g.minutes * 60 then
+		return false, "NOT YET"
+	end
+	s.gifts[i] = true
+	local d = s.data
+	local msg
+	if g.kind == "gems" then
+		msg = "+" .. Format.num(addGems(s, g.amount * (1 + math.floor((d.bestZone or 1) / 3)))) .. " GEMS"
+	elseif g.kind == "crate" then
+		d.keys = (d.keys or 0) + g.amount
+		msg = "+" .. g.amount .. " GEM CRATE" .. (g.amount > 1 and "S" or "")
+	elseif g.kind == "boost" then
+		s.megaUntil = math.max(os.clock(), s.megaUntil) + g.amount
+		msg = "2X COINS FOR " .. math.floor(g.amount / 60) .. " MIN!"
+	elseif g.kind == "golden" then
+		openCrateFor(s, "golden", 1)
+		msg = "GOLDEN CRATE OPENED!"
+	end
+	s.dirty = true
+	return true, msg
 end

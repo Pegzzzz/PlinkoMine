@@ -1,6 +1,15 @@
-# Plinko Miner (v0.9)
+# Plinko Miner (v0.10)
 
 A 2D neon pixel-art Roblox game. Drop pickaxes into a classic plinko triangle of round ore orbs. Each ore a pickaxe touches drops a nugget (ores never break), and nuggets fall into 13 minecarts that multiply them. Corner carts are rare but start higher and grow the most per upgrade. Upgrade MORE ORE! to turn plain rocks into ore, SHINY SNIFFER for fancier ores, and each cart on its own. Bonk the golem guarding each zone to dig deeper (15 zones, from PEBBLE PIT to THE END?), rebirth for gems, buy permanent perks, and do it again. Menus are foldable sections on both sides of the board.
+
+New in v0.10:
+- **Worlds**: THE BACKROOMS (unlock at zone 5: x1.5 coins, LIGHTS OUT every 30s for x3 coins in the dark, NOCLIP pickaxes that phase straight through, click THE ENTITY for gems) and BRAINROT BAY (zone 8: x2 coins, CHAOS CARTS shuffle every 20s, brainrot critters rain down and pay coins when clicked). Each has its own backdrop, music and an exclusive crate with world-only relics and nugget skins.
+- **Crates**: 9 kinds now (Miner, Golden, Gem, Void, Stardust, 2 world crates, Cosmic and Mythic Vault), a new DIVINE rarity above Secret, and **nugget skins** (gold bars, pizza, cash stacks, tiny duckies, galaxy orbs...) that change how every nugget looks.
+- **Fair crate reveal**: one reel per item (what lands is exactly what you get), click anywhere to skip, OPEN AGAIN button. Duplicates upgrade the relic (+40% per star); a duplicate of a maxed relic turns into gems. Quick-open mode and auto-open use a small loot feed instead of a popup.
+- **Cleaner right menu**: GROW / LOOT / FREE / SHOP / TOP tabs, and every section says what it does.
+- **Playtime gifts** (6 free rewards per session), a one-time **STARTER PACK**, and the store shows exactly what each coin/gem pack gives you right now.
+- **Calm music**: all 15 zones rescored as relaxing harp / aquatic / music-box / ocarina loops (tools/make_ambient.py).
+- Paid random items (crates) are hidden for players whose region does not allow them (PolicyService), and crate odds are always shown.
 
 New in v0.9:
 - **Relic pickaxes**: 16 unique collectible pickaxes (BANANA BONKER, PIZZA PICK, GALAXY BRAIN, SIR QUACKS-A-LOT...) in 6 rarities from COMMON to SECRET. Open MINER crates (coins, luckier in deeper zones), GEM crates or COSMIC crates (store). Equip 3 (5 with the pass) for big coin / golem / gem / luck / XP bonuses. Duplicates add stars (+40% each, max 5). Every relic you own adds +3% coins. Your first equipped relic becomes the look of your falling pickaxes. Spinning reel reveal, server-wide shout for MYTHIC and SECRET finds.

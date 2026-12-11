@@ -29,20 +29,30 @@ UI.__index = UI
 
 -- Every foldable section. side = which column it lives in.
 local SECTIONS = {
-	{ id = "shop", name = "UPGRADES", icon = "icon_coin", side = "left", color = C(40, 214, 90) },
-	{ id = "carts", name = "MINECARTS", icon = "icon_carts", side = "left", color = C(255, 160, 40) },
-	{ id = "dig", name = "DIG DEEPER", icon = "icon_dig", side = "left", color = C(255, 90, 160) },
-	{ id = "rebirth", name = "REBIRTH", icon = "icon_rebirth", side = "right", color = C(170, 80, 255) },
-	{ id = "relics", name = "RELICS & CRATES", icon = "crate_gem", side = "right", color = C(255, 120, 230) },
-	{ id = "quests", name = "DAILY QUESTS", icon = "icon_quest", side = "right", color = C(255, 200, 90) },
-	{ id = "ascend", name = "ASCEND", icon = "icon_ascend", side = "right", color = C(255, 240, 140) },
-	{ id = "skills", name = "SKILLS", icon = "icon_skills", side = "right", color = C(40, 150, 255) },
-	{ id = "dex", name = "ORE-DEX", icon = "icon_dex", side = "right", color = C(60, 160, 255) },
-	{ id = "goals", name = "GOALS", icon = "icon_goals", side = "right", color = C(255, 222, 40) },
-	{ id = "daily", name = "DAILY GIFT", icon = "icon_daily", side = "right", color = C(255, 70, 220) },
-	{ id = "trails", name = "TRAILS", icon = "icon_trails", side = "right", color = C(110, 240, 255) },
-	{ id = "leaders", name = "LEADERBOARDS", icon = "icon_trophy", side = "right", color = C(255, 210, 60) },
-	{ id = "store", name = "STORE", icon = "icon_store", side = "right", color = C(255, 140, 30) },
+	{ id = "shop", name = "UPGRADES", desc = "Spend coins to mine faster", icon = "icon_coin", side = "left", color = C(40, 214, 90) },
+	{ id = "carts", name = "MINECARTS", desc = "Bigger cart multipliers", icon = "icon_carts", side = "left", color = C(255, 160, 40) },
+	{ id = "dig", name = "DIG DEEPER", desc = "Beat the golem, reach new zones", icon = "icon_dig", side = "left", color = C(255, 90, 160) },
+	{ id = "worlds", name = "WORLDS", desc = "Special worlds with exclusive loot", icon = "bg_world_backrooms", side = "left", color = C(255, 230, 120) },
+	-- right side: grouped into tabs
+	{ id = "rebirth", name = "REBIRTH", desc = "Start over for gems + permanent perks", tab = "grow", icon = "icon_rebirth", side = "right", color = C(170, 80, 255) },
+	{ id = "skills", name = "SKILLS", desc = "Equip and level up active skills", tab = "grow", icon = "icon_skills", side = "right", color = C(40, 150, 255) },
+	{ id = "ascend", name = "ASCEND", desc = "Endgame: stardust + constellations", tab = "grow", icon = "icon_ascend", side = "right", color = C(255, 240, 140) },
+	{ id = "relics", name = "RELICS & CRATES", desc = "Open crates, equip relic pickaxes", tab = "loot", icon = "crate_gem", side = "right", color = C(255, 120, 230) },
+	{ id = "dex", name = "ORE-DEX", desc = "Mine every ore for star rewards", tab = "loot", icon = "icon_dex", side = "right", color = C(60, 160, 255) },
+	{ id = "trails", name = "TRAILS", desc = "Pickaxe trails (+3% coins each)", tab = "loot", icon = "icon_trails", side = "right", color = C(110, 240, 255) },
+	{ id = "gifts", name = "PLAYTIME GIFTS", desc = "Free rewards just for playing", tab = "free", icon = "icon_gift", side = "right", color = C(120, 255, 120) },
+	{ id = "quests", name = "DAILY QUESTS", desc = "3 quests a day: gems + free crates", tab = "free", icon = "icon_quest", side = "right", color = C(255, 200, 90) },
+	{ id = "daily", name = "DAILY GIFT", desc = "Log in every day for a streak", tab = "free", icon = "icon_daily", side = "right", color = C(255, 70, 220) },
+	{ id = "goals", name = "GOALS", desc = "Achievements that pay gems", tab = "free", icon = "icon_goals", side = "right", color = C(255, 222, 40) },
+	{ id = "store", name = "STORE", desc = "Game passes and boosts", tab = "shop", icon = "icon_store", side = "right", color = C(255, 140, 30) },
+	{ id = "leaders", name = "LEADERBOARDS", desc = "The best miners on Roblox", tab = "top", icon = "icon_trophy", side = "right", color = C(255, 210, 60) },
+}
+local RIGHT_TABS = {
+	{ id = "grow", name = "GROW", icon = "icon_rebirth", color = C(170, 80, 255) },
+	{ id = "loot", name = "LOOT", icon = "crate_gem", color = C(255, 120, 230) },
+	{ id = "free", name = "FREE", icon = "icon_gift", color = C(120, 255, 120) },
+	{ id = "shop", name = "SHOP", icon = "icon_store", color = C(255, 140, 30) },
+	{ id = "top", name = "TOP", icon = "icon_trophy", color = C(255, 210, 60) },
 }
 
 function UI.new(app)
@@ -128,6 +138,7 @@ function UI.new(app)
 	self:buildToast(root)
 	self:buildPopup(root)
 	self:buildCrateReveal()
+	self:buildLootFeed()
 	self:buildSettings()
 	return self
 end
@@ -392,7 +403,8 @@ function UI:buildColumns(root)
 		return s
 	end
 	self.leftCol = column(LEFT_X, 126, DESIGN_H - 126 - 6)
-	self.rightCol = column(RIGHT_X, 210, DESIGN_H - 210 - 6)
+	self.rightCol = column(RIGHT_X, 254, DESIGN_H - 254 - 6)
+	self:buildTabs(root)
 	for i, sec in SECTIONS do
 		self:buildSection(sec, i)
 	end
@@ -410,8 +422,58 @@ function UI:buildColumns(root)
 	self:buildRelics()
 	self:buildQuests()
 	self:buildBoards()
+	self:buildWorlds()
+	self:buildGifts()
 	for id in self.sections do
 		self:paintSection(id)
+	end
+	self:setTab("grow")
+end
+
+-- tab bar above the right column: only that tab's sections are shown
+function UI:buildTabs(root)
+	self.tabs = {}
+	local bar = make("Frame", { Position = UDim2.fromOffset(RIGHT_X, 208), Size = UDim2.fromOffset(COL_W, 42), BackgroundTransparency = 1, Parent = root })
+	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 4), Parent = bar })
+	for _, t in RIGHT_TABS do
+		local btn = make("TextButton", { Size = UDim2.new(1 / #RIGHT_TABS, -4, 1, 0), Text = "", AutoButtonColor = false, BackgroundColor3 = Colors.panel, Parent = bar })
+		Style.corner(btn, 8)
+		local stroke = Style.stroke(btn, 2.5, t.color)
+		Style.image({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 2), Size = UDim2.fromOffset(22, 22), Parent = btn }, t.icon, t.color)
+		label({ Position = UDim2.fromOffset(0, 24), Size = UDim2.new(1, 0, 0, 16), Text = t.name, TextSize = 8, TextColor3 = t.color, Parent = btn })
+		local dot = make("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 3, 0, -3), Size = UDim2.fromOffset(14, 14), BackgroundColor3 = Colors.red, Visible = false, ZIndex = 3, Parent = btn })
+		Style.corner(dot, 7)
+		Style.stroke(dot, 1.5)
+		btn.Activated:Connect(function()
+			self:setTab(t.id)
+		end)
+		self.tabs[t.id] = { btn = btn, stroke = stroke, dot = dot, def = t }
+	end
+end
+
+function UI:setTab(id, noAuto)
+	self.tab = id
+	local anyOpen = false
+	local first
+	for _, sec in SECTIONS do
+		if sec.side == "right" then
+			local on = sec.tab == id
+			self.sections[sec.id].holder.Visible = on
+			if on then
+				first = first or sec.id
+				anyOpen = anyOpen or self.openSet[sec.id] == true
+			end
+		end
+	end
+	for tid, t in self.tabs do
+		t.btn.BackgroundColor3 = tid == id and Style.darken(t.def.color, 0.45) or Colors.panel
+		t.stroke.Thickness = tid == id and 3.5 or 2
+	end
+	self.rightCol.CanvasPosition = Vector2.new(0, 0)
+	if not anyOpen and first and not noAuto then
+		self:show(first)
+	else
+		self:refresh()
 	end
 end
 
@@ -424,7 +486,8 @@ function UI:buildSection(sec, order)
 	local stroke = make("UIStroke", { Thickness = 3, Color = sec.color, Transparency = 0.15, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = header })
 	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(C(255, 255, 255), C(170, 160, 200)), Parent = header })
 	Style.image({ Position = UDim2.fromOffset(8, 7), Size = UDim2.fromOffset(32, 32), Parent = header }, sec.icon, sec.color)
-	label({ Position = UDim2.fromOffset(48, 0), Size = UDim2.new(1, -100, 1, 0), Text = sec.name, TextSize = 13, TextColor3 = sec.color, TextXAlignment = Enum.TextXAlignment.Left, Parent = header })
+	label({ Position = UDim2.fromOffset(48, 4), Size = UDim2.new(1, -100, 0, 22), Text = sec.name, TextSize = 13, TextColor3 = sec.color, TextXAlignment = Enum.TextXAlignment.Left, Parent = header })
+	fit(label({ Position = UDim2.fromOffset(48, 26), Size = UDim2.new(1, -100, 0, 14), Text = sec.desc or "", TextSize = 8, TextColor3 = Colors.textDim, TextXAlignment = Enum.TextXAlignment.Left, Parent = header }), 10)
 	local arrow = label({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(24, 24), Text = "+", TextSize = 18, Parent = header })
 	local badge = make("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -42, 0.5, 0), Size = UDim2.fromOffset(24, 24), BackgroundColor3 = Colors.red, Visible = false, Parent = header })
 	Style.corner(badge, 12)
@@ -467,6 +530,9 @@ function UI:show(id)
 	local sec = self.sections[id]
 	if not sec then
 		return
+	end
+	if sec.def.tab and self.tab ~= sec.def.tab then
+		self:setTab(sec.def.tab, true)
 	end
 	local was = self.openSet[id]
 	self.openSet[id] = true
@@ -1076,7 +1142,7 @@ function UI:buildStore()
 		local row = rowFrame(p, 54, order)
 		Style.image({ Position = UDim2.fromOffset(8, 10), Size = UDim2.fromOffset(34, 34), Parent = row }, item.icon or "icon_store", Colors.gold)
 		fit(label({ Position = UDim2.fromOffset(50, 7), Size = UDim2.new(1, -150, 0, 18), Text = item.name, TextSize = 10, TextColor3 = isPass and Colors.gold or Colors.gem, TextXAlignment = Enum.TextXAlignment.Left, Parent = row }), 14)
-		fit(label({ Position = UDim2.fromOffset(50, 27), Size = UDim2.new(1, -150, 0, 14), Text = item.desc, TextSize = 8, TextColor3 = Colors.textDim, TextXAlignment = Enum.TextXAlignment.Left, Parent = row }), 11)
+		local desc = fit(label({ Position = UDim2.fromOffset(50, 27), Size = UDim2.new(1, -150, 0, 14), Text = item.desc, TextSize = 8, TextColor3 = Colors.textDim, TextXAlignment = Enum.TextXAlignment.Left, Parent = row }), 11)
 		local btn, recolor = Style.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(90, 38), Text = item.id == 0 and "SOON" or ("R$ " .. tostring(item.price or "")), TextSize = 10, Color = item.id == 0 and Colors.grey or Colors.green, Parent = row }, function()
 			if item.id == 0 then
 				return
@@ -1087,7 +1153,7 @@ function UI:buildStore()
 				MarketplaceService:PromptProductPurchase(Players.LocalPlayer, item.id)
 			end
 		end)
-		table.insert(self.storeRows, { item = item, isPass = isPass, btn = btn, recolor = recolor })
+		table.insert(self.storeRows, { item = item, isPass = isPass, btn = btn, recolor = recolor, row = row, desc = desc })
 	end
 	label({ Size = UDim2.new(1, -4, 0, 20), Text = "GAME PASSES", TextSize = 10, LayoutOrder = 0, Parent = p })
 	for _, gp in Config.GamePasses do
@@ -1100,12 +1166,36 @@ function UI:buildStore()
 	end
 end
 
+-- products that give random items (hidden where paid random items aren't allowed)
+local RANDOM_PRODUCTS = { cosmiccrate = true, cosmiccrate5 = true, vault = true, keys5 = true, starter = true }
+
 function UI:refreshStore()
-	local passes = self.app.state.passes or {}
+	local st = self.app.state
+	local passes = st.passes or {}
+	local gemScale = (1 + ((st.bestZone or 1) - 1) / 2) * 3 ^ math.min(30, st.ascensions or 0)
 	for _, r in self.storeRows do
-		if r.isPass and passes[r.item.key] then
+		local key = r.item.key
+		if r.isPass and passes[key] then
 			r.btn.Text = "OWNED"
 			r.recolor(Colors.grey)
+		end
+		if not r.isPass then
+			r.row.Visible = not (RANDOM_PRODUCTS[key] and st.paidRandom == false) and not (key == "starter" and st.starterBought)
+			-- show exactly what you get right now
+			if key == "coins" then
+				r.desc.Text = "GET " .. Format.num(Stats.incomeCoins(st, 10)) .. " COINS (10 MIN OF INCOME)"
+			elseif key == "coinsbig" then
+				r.desc.Text = "GET " .. Format.num(Stats.incomeCoins(st, 60)) .. " COINS (1 HOUR OF INCOME)"
+			elseif key == "gems" then
+				r.desc.Text = "GET " .. Format.num(math.floor(25 * gemScale)) .. " GEMS (GROWS AS YOU GO)"
+			elseif key == "gemsbig" then
+				r.desc.Text = "GET " .. Format.num(math.floor(250 * gemScale)) .. " GEMS (BEST GEM DEAL)"
+			elseif key == "skipzone" then
+				local nz = Config.Zones[(st.zone or 1) + 1]
+				r.desc.Text = nz and ("JUMP TO ZONE " .. (st.zone + 1) .. ": " .. nz.name) or "YOU ARE AT THE DEEPEST ZONE"
+			elseif key == "starter" then
+				r.desc.Text = "ONE TIME! 3 COSMIC CRATES + " .. Format.num(math.floor(250 * gemScale)) .. " GEMS + 2X COINS 30 MIN"
+			end
 		end
 	end
 end
@@ -1210,6 +1300,8 @@ local REFRESH = {
 	relics = "refreshRelics",
 	quests = "refreshQuests",
 	leaders = "refreshBoards",
+	worlds = "refreshWorlds",
+	gifts = "refreshGifts",
 }
 
 function UI:refresh()
@@ -1270,6 +1362,7 @@ function UI:refresh()
 	badges.daily = st.dailyReady == true
 	badges.relics = (st.keys or 0) > 0
 	badges.quests = self:claimableQuests() > 0
+	badges.gifts = self:claimableGifts() > 0
 	badges.ascend = st.zone >= Config.Ascend.minZone
 	for _, c in Config.Constellations do
 		local lvl = (st.constellations or {})[c.id] or 0
@@ -1293,6 +1386,17 @@ function UI:refresh()
 	end
 	for id, sec in self.sections do
 		sec.badge.Visible = badges[id] == true and not self.openSet[id]
+	end
+	if self.tabs then
+		for tid, t in self.tabs do
+			local on = false
+			for _, sec in SECTIONS do
+				if sec.tab == tid and badges[sec.id] then
+					on = true
+				end
+			end
+			t.dot.Visible = on and self.tab ~= tid
+		end
 	end
 
 	self:refreshGoal()

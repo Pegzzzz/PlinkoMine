@@ -1137,10 +1137,236 @@ def make_v9_sprites():
     g.save("icon_quest")
 
 
+# ------------------------------------------------------------------ v0.10: nugget skins, divine + world relics, crates, critters
+def nug(name, draw, size=16):
+    g = Grid(size, size)
+    draw(g)
+    outline(g)
+    g.save("nug_" + name)
+
+
+def make_v10_sprites():
+    import math
+    # ---- nugget skins (drawn small: they fly around a lot)
+    def goldbar(g):
+        poly(g, [(2, 10), (5, 5), (13, 5), (14, 10)], (255, 200, 40))
+        poly(g, [(5, 5), (13, 5), (12, 7), (6, 7)], (255, 245, 160))
+        rect(g, 2, 10, 14, 12, (200, 140, 20))
+    nug("goldbar", goldbar)
+
+    def candy(g):
+        disc(g, 8, 8, 4.5, (255, 80, 160))
+        poly(g, [(3, 8), (0, 5), (0, 11)], (255, 200, 230))
+        poly(g, [(13, 8), (16, 5), (16, 11)], (255, 200, 230))
+        for k in range(-4, 5, 2):
+            g.set(8 + k, 8 - abs(k) // 2, (255, 255, 255))
+    nug("candy", candy)
+
+    def cash(g):
+        for i, c in enumerate(((40, 160, 60), (60, 190, 80), (90, 220, 110))):
+            rect(g, 2, 9 - i * 2, 13, 12 - i * 2, c)
+        rect(g, 6, 6, 9, 7, (230, 255, 230))
+        g.set(7, 5, (230, 255, 230)); g.set(7, 8, (230, 255, 230))
+    nug("cash", cash)
+
+    def gummy(g):
+        disc(g, 8, 5, 3, (255, 120, 40))
+        disc(g, 5.5, 3, 1.3, (255, 120, 40)); disc(g, 10.5, 3, 1.3, (255, 120, 40))
+        disc(g, 8, 10.5, 3.8, (255, 120, 40))
+        disc(g, 4.5, 13, 1.5, (255, 120, 40)); disc(g, 11.5, 13, 1.5, (255, 120, 40))
+        g.set(7, 5, (90, 30, 0)); g.set(9, 5, (90, 30, 0))
+        g.set(7, 9, (255, 200, 150)); g.set(8, 9, (255, 200, 150))
+    nug("gummy", gummy)
+
+    def diamond(g):
+        poly(g, [(2, 6), (5, 2), (11, 2), (14, 6), (8, 14)], (120, 240, 255))
+        poly(g, [(2, 6), (14, 6), (8, 14)], (60, 180, 230))
+        poly(g, [(5, 2), (8, 6), (11, 2)], (230, 255, 255))
+    nug("diamond", diamond)
+
+    def tinyduck(g):
+        disc(g, 7, 10, 4.5, (255, 220, 40))
+        disc(g, 9, 5, 3.2, (255, 230, 60))
+        poly(g, [(11, 5), (15, 6), (11, 7)], (255, 130, 20))
+        g.set(10, 4, (20, 20, 30))
+        g.set(5, 9, (255, 250, 180)); g.set(6, 9, (255, 250, 180))
+    nug("tinyduck", tinyduck)
+
+    def galaxy(g):
+        disc(g, 8, 8, 6, (60, 20, 120))
+        disc(g, 8, 8, 3.5, (140, 60, 220))
+        disc(g, 8, 8, 1.6, (255, 200, 255))
+        for (x, y) in ((4, 5), (12, 6), (5, 11), (11, 12), (8, 3)):
+            g.set(x, y, (255, 255, 255))
+    nug("galaxy", galaxy)
+
+    def almond(g):  # bottle of mysterious water (backrooms)
+        rect(g, 5, 5, 10, 14, (200, 230, 255))
+        rect(g, 6, 2, 9, 4, (200, 230, 255))
+        rect(g, 6, 1, 9, 1, (60, 120, 220))
+        rect(g, 5, 8, 10, 11, (240, 230, 190))
+        rect(g, 6, 9, 9, 10, (180, 150, 90))
+        rect(g, 6, 12, 9, 13, (150, 200, 255))
+    nug("almond", almond)
+
+    def bananino(g):  # banana in sneakers (brainrot bay)
+        for y in range(g.h):
+            for x in range(g.w):
+                px, py = x + 0.5, y + 0.5
+                if (px - 8) ** 2 / 30 + (py - 8) ** 2 / 9 <= 1 and (px - 8) ** 2 / 30 + (py - 5.5) ** 2 / 9 > 1:
+                    g.set(x, y, (255, 225, 60))
+        g.set(6, 8, (20, 20, 30)); g.set(9, 8, (20, 20, 30))
+        rect(g, 4, 12, 6, 13, (255, 60, 60)); rect(g, 10, 12, 12, 13, (60, 140, 255))
+        g.set(4, 13, (255, 255, 255)); g.set(10, 13, (255, 255, 255))
+        rect(g, 5, 10, 5, 11, (120, 80, 30)); rect(g, 11, 10, 11, 11, (120, 80, 30))
+    nug("bananino", bananino)
+
+    def pizzaslice(g):
+        poly(g, [(2, 3), (14, 3), (8, 14)], (255, 200, 70))
+        rect(g, 2, 2, 14, 4, (200, 120, 40))
+        disc(g, 7, 7, 1.3, (210, 40, 40)); disc(g, 10, 6.5, 1.2, (210, 40, 40)); disc(g, 8.5, 10, 1.1, (210, 40, 40))
+    nug("pizza", pizzaslice)
+
+    # ---- divine relics
+    def toaster(g):
+        handle(g, (255, 240, 200))
+        rect(g, 7, 2, 18, 11, (220, 225, 235))
+        rect(g, 7, 2, 18, 3, (255, 255, 255))
+        rect(g, 9, 0, 11, 2, (200, 140, 60)); rect(g, 14, 0, 16, 2, (200, 140, 60))
+        rect(g, 9, 5, 16, 6, (60, 60, 70))
+        for (x, y) in ((5, 1), (19, 4), (6, 13), (19, 12)):
+            g.set(x, y, (255, 255, 160))
+        disc(g, 12.5, 9, 1.1, (255, 80, 80))
+    relic("toaster", toaster)
+
+    def spoon(g):
+        handle(g, (200, 220, 255), n=10)
+        for y in range(g.h):
+            for x in range(g.w):
+                px, py = x + 0.5, y + 0.5
+                if ((px - 14) ** 2 + (py - 6) ** 2) <= 22:
+                    g.set(x, y, (180, 120, 255) if (px - 14) - (py - 6) < 1 else (240, 200, 255))
+        for (x, y) in ((13, 4), (15, 7), (12, 7), (16, 4)):
+            g.set(x, y, (255, 255, 255))
+        for (x, y) in ((8, 2), (19, 11), (3, 6), (18, 15)):
+            g.set(x, y, (120, 255, 255))
+    relic("spoon", spoon)
+
+    # ---- backrooms exclusives
+    def exitsign(g):
+        handle(g, (90, 90, 100))
+        rect(g, 6, 2, 19, 10, (30, 140, 60))
+        rect(g, 7, 3, 18, 9, (60, 220, 100))
+        for (x0, w) in ((8, 2), (11, 2), (14, 1), (16, 2)):
+            rect(g, x0, 4, x0 + w - 1, 8, (240, 255, 240))
+    relic("exitsign", exitsign)
+
+    def lamp(g):  # buzzing fluorescent tube
+        handle(g, (200, 190, 120))
+        poly(g, [(5, 3), (8, 0), (19, 11), (16, 14)], (250, 250, 200))
+        poly(g, [(6, 3), (8, 1), (18, 11), (16, 13)], (255, 255, 240))
+        for (x, y) in ((4, 0), (20, 9), (13, 2), (19, 15)):
+            g.set(x, y, (255, 255, 120))
+    relic("lamp", lamp)
+
+    # ---- brainrot exclusives
+    def croc(g):  # crocodile-headed pickaxe
+        handle(g, (130, 90, 50))
+        poly(g, [(4, 5), (10, 1), (19, 2), (19, 6), (12, 7), (8, 10)], (70, 170, 70))
+        poly(g, [(10, 1), (19, 2), (19, 3), (11, 3)], (120, 220, 110))
+        for x in range(12, 19, 2):
+            g.set(x, 4, (255, 255, 255))
+        disc(g, 9, 3, 1.3, (255, 255, 255)); g.set(9, 3, (20, 20, 30))
+        rect(g, 14, 9, 17, 11, (255, 60, 60)); rect(g, 14, 11, 17, 11, (255, 255, 255))
+    relic("croc", croc)
+
+    def sneaker(g):
+        handle(g, (130, 90, 50))
+        poly(g, [(5, 7), (8, 2), (13, 2), (14, 6), (19, 8), (19, 11), (5, 11)], (255, 70, 70))
+        rect(g, 5, 10, 19, 12, (255, 255, 255))
+        poly(g, [(8, 2), (13, 2), (12, 4), (9, 4)], (255, 160, 160))
+        for x in (9, 11, 13):
+            g.set(x, 6, (255, 255, 255))
+    relic("sneaker", sneaker)
+
+    # ---- crates
+    def crate(name, wood, band, glow):
+        g = Grid(16, 16)
+        rect(g, 1, 3, 14, 14, wood)
+        rect(g, 1, 3, 14, 5, shade(wood, 1.25))
+        rect(g, 1, 3, 1, 14, band); rect(g, 14, 3, 14, 14, band)
+        rect(g, 1, 8, 14, 8, band)
+        rect(g, 6, 7, 9, 10, glow)
+        g.set(7, 8, (255, 255, 255))
+        for x in range(2, 14, 3):
+            g.set(x, 12, shade(wood, 0.7))
+        outline(g)
+        g.save("crate_" + name)
+    crate("golden", (230, 170, 30), (255, 245, 170), (255, 90, 60))
+    crate("void", (30, 10, 50), (200, 60, 255), (255, 255, 255))
+    crate("stardust", (40, 50, 110), (255, 240, 160), (255, 255, 200))
+    crate("vault", (20, 20, 24), (255, 200, 40), (60, 255, 200))
+    crate("backrooms", (210, 190, 90), (120, 100, 40), (250, 250, 200))
+    crate("brainrot", (80, 200, 255), (255, 120, 200), (255, 230, 60))
+
+    # ---- brainrot critters (falling clickables)
+    def critter(name, draw):
+        g = Grid(20, 20)
+        draw(g)
+        outline(g)
+        g.save("critter_" + name)
+
+    def c_banana(g):
+        for y in range(g.h):
+            for x in range(g.w):
+                px, py = x + 0.5, y + 0.5
+                if (px - 10) ** 2 / 64 + (py - 9) ** 2 / 20 <= 1 and (px - 10) ** 2 / 64 + (py - 5.5) ** 2 / 20 > 1:
+                    g.set(x, y, (255, 225, 60))
+        disc(g, 7.5, 9, 1.6, (255, 255, 255)); g.set(7, 9, (20, 20, 30))
+        disc(g, 12.5, 9, 1.6, (255, 255, 255)); g.set(12, 9, (20, 20, 30))
+        rect(g, 8, 11, 12, 11, (150, 60, 40))
+        rect(g, 6, 13, 6, 16, (120, 80, 30)); rect(g, 13, 13, 13, 16, (120, 80, 30))
+        rect(g, 3, 16, 7, 18, (255, 60, 60)); rect(g, 12, 16, 16, 18, (60, 140, 255))
+        rect(g, 3, 18, 7, 18, (255, 255, 255)); rect(g, 12, 18, 16, 18, (255, 255, 255))
+    critter("banana", c_banana)
+
+    def c_rock(g):  # a cool rock with sunglasses and sneakers
+        disc(g, 10, 9, 7, (150, 145, 160))
+        disc(g, 8, 6, 3, (190, 185, 200))
+        rect(g, 4, 7, 16, 9, (20, 20, 30))
+        rect(g, 5, 7, 8, 8, (80, 200, 255)); rect(g, 12, 7, 15, 8, (80, 200, 255))
+        rect(g, 8, 12, 12, 12, (60, 40, 40))
+        rect(g, 4, 16, 8, 18, (60, 220, 100)); rect(g, 12, 16, 16, 18, (60, 220, 100))
+        rect(g, 4, 18, 8, 18, (255, 255, 255)); rect(g, 12, 18, 16, 18, (255, 255, 255))
+    critter("rock", c_rock)
+
+    def c_cup(g):  # coffee cup with a tutu
+        rect(g, 5, 4, 14, 13, (255, 255, 255))
+        rect(g, 5, 4, 14, 5, (120, 70, 40))
+        disc(g, 16, 8.5, 2.2, (255, 255, 255)); disc(g, 16, 8.5, 1, T)
+        disc(g, 8, 8, 1.2, (20, 20, 30)); disc(g, 11.5, 8, 1.2, (20, 20, 30))
+        rect(g, 9, 10, 10, 10, (255, 120, 150))
+        poly(g, [(2, 15), (17, 15), (14, 12), (5, 12)], (255, 150, 220))
+        rect(g, 8, 15, 8, 19, (255, 220, 200)); rect(g, 11, 15, 11, 19, (255, 220, 200))
+    critter("cup", c_cup)
+
+    # ---- backrooms entity
+    g = Grid(16, 24)
+    disc(g, 8, 5, 4, (20, 18, 24))
+    rect(g, 4, 8, 11, 22, (20, 18, 24))
+    rect(g, 2, 9, 3, 19, (20, 18, 24)); rect(g, 12, 9, 13, 19, (20, 18, 24))
+    rect(g, 4, 22, 6, 23, (20, 18, 24)); rect(g, 9, 22, 11, 23, (20, 18, 24))
+    g.set(6, 5, (255, 255, 255)); g.set(10, 5, (255, 255, 255))
+    rect(g, 6, 8, 10, 8, (255, 255, 255))
+    outline(g, (240, 230, 160))
+    g.save("entity")
+
+
 if __name__ == "__main__":
     make_v6_icons()
     make_v8_sprites()
     make_v9_sprites()
+    make_v10_sprites()
     make_blocks()
     make_glow()
     make_chest()

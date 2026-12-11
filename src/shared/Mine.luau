@@ -142,6 +142,23 @@ function Mine.nuggetValue(oreIdx, pickTier, zone)
 	return Config.Ores[idx].value * z.mult, idx
 end
 
+-- BRAINROT BAY "chaos carts": which cart's multiplier physical cart k uses in this epoch
+local permCache = { epoch = nil, perm = nil }
+function Mine.chaosCart(k, epoch)
+	if permCache.epoch ~= epoch then
+		local perm = {}
+		for i = 1, B.Carts do
+			perm[i] = i
+		end
+		for i = B.Carts, 2, -1 do
+			local j = 1 + math.floor(Mine.hash(epoch, i, 99) * i)
+			perm[i], perm[j] = perm[j], perm[i]
+		end
+		permCache.epoch, permCache.perm = epoch, perm
+	end
+	return permCache.perm[k] or k
+end
+
 -- The block a chest pops up on (changes every chest)
 function Mine.chestPeg(seed, n)
 	local tries = 0

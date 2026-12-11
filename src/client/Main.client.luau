@@ -208,7 +208,7 @@ function App:openCrate(id, quiet)
 	if crate.currency == "robux" then
 		local pr
 		for _, p in Config.Products do
-			if p.key == "cosmiccrate" then
+			if p.key == crate.product then
 				pr = p
 			end
 		end
@@ -224,6 +224,28 @@ function App:openCrate(id, quiet)
 		fail(res)
 	end
 	return ok
+end
+
+function App:enterWorld(id)
+	local ok, res = Remotes.EnterWorld:InvokeServer(id or "")
+	if ok then
+		self:sound("levelup", 0)
+		self.board:flash()
+		self.ui:showBanner(id and ("ENTERED " .. Config.WorldById[id].name) or "BACK TO THE MINE!", Colors.neon)
+	else
+		fail(res)
+	end
+end
+
+function App:claimGift(i)
+	local ok, res = Remotes.ClaimGift:InvokeServer(i)
+	if ok then
+		self:sound("levelup", 0)
+		self.board:celebrate(Colors.gold, 30)
+		self.ui:showBanner(res or "GIFT!", Colors.gold)
+	else
+		fail(res)
+	end
 end
 
 function App:equipRelic(id)
@@ -271,6 +293,7 @@ function App:applyState(st)
 	local now = os.clock()
 	local old = self.state
 	self.state = st
+	self.stateClock = now
 	self.stats = Stats.derive(st, st.passes)
 	for _, id in Config.PowerupOrder do
 		local rem = st.powerups[id]
@@ -303,8 +326,8 @@ function App:applyState(st)
 	self.board:setFeverProgress(st.fever or 0, st.feverLeft or 0)
 	self.expiry.fever = now + (st.feverLeft or 0)
 	self.expiry.golden = now + (st.goldenLeft or 0)
-	self.board:setZone(st.zone)
-	self.board:setGolem(st.digging, st.golemHp or 0, st.golemMax or 1)
+	self.board:setZone(st.zone, st.world)
+	self.board:setGolem(st.digging and not st.world, st.golemHp or 0, st.golemMax or 1)
 	self.board:refreshOres(old ~= nil)
 	self.board:refreshCarts()
 	self.ui:refresh()
@@ -566,9 +589,10 @@ function App:eventClick(n)
 	end
 	if res.done then
 		self:sound("jackpot", 0)
+		local world = self.state.world
 		if res.gems then
-			self.ui:showBanner("GOBLIN CAUGHT! +" .. res.gems .. " GEMS", Colors.gem)
-		elseif res.coins then
+			self.ui:showBanner((world == "backrooms" and "THE ENTITY FLED! +" or "GOBLIN CAUGHT! +") .. Format.num(res.gems) .. " GEMS", Colors.gem)
+		elseif res.coins and world ~= "brainrot" then
 			self.ui:showBanner("PINATA POPPED! +" .. Format.num(res.coins), Colors.gold)
 		end
 	end
@@ -715,6 +739,14 @@ Remotes.Chest.OnClientEvent:Connect(function(n, peg, life)
 end)
 Remotes.Star.OnClientEvent:Connect(function(n, life)
 	App.board:showStar(n, life)
+end)
+
+Remotes.WorldEvent.OnClientEvent:Connect(function(kind, n, life)
+	if kind == "entity" then
+		App.board:showEntity(n, life)
+	elseif kind == "rain" then
+		App.board:showRain(n, life)
+	end
 end)
 
 Remotes.Crate.OnClientEvent:Connect(function(crateId, results)

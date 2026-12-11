@@ -49,6 +49,35 @@ local STAT_COLOR = { coins = Colors.gold, gems = Colors.gem, golem = C(255, 120,
 
 return function(UI)
 	---------------------------------------------------------------- RELICS
+	local function relicCell(self, parent, rel, order)
+		local rar = Config.Rarities[rel.rarity]
+		local cell = make("TextButton", { Text = "", AutoButtonColor = false, BackgroundColor3 = Colors.slot, LayoutOrder = order, Parent = parent })
+		Style.corner(cell, 8)
+		local stroke = Style.stroke(cell, 2.5, rar.color)
+		make("UIGradient", { Rotation = 90, Color = ColorSequence.new(C(255, 255, 255), C(150, 140, 190)), Parent = cell })
+		local img = Style.image({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 4), Size = UDim2.fromOffset(44, 44), Parent = cell }, rel.img, rar.color)
+		local name = fit(label({ Position = UDim2.fromOffset(2, 48), Size = UDim2.new(1, -4, 0, 14), Text = rel.name, TextSize = 7, TextColor3 = rar.color, TextWrapped = true, Parent = cell }), 9)
+		local stars = fit(label({ Position = UDim2.fromOffset(2, 63), Size = UDim2.new(1, -4, 0, 12), Text = "", TextSize = 7, TextColor3 = Colors.gold, Parent = cell }), 9)
+		local bonus = fit(label({ Position = UDim2.fromOffset(2, 76), Size = UDim2.new(1, -4, 0, 14), Text = "", TextSize = 7, TextColor3 = STAT_COLOR[rel.stat], Parent = cell }), 9)
+		local tag = make("Frame", { Position = UDim2.fromOffset(-4, -4), Size = UDim2.fromOffset(22, 18), BackgroundColor3 = Colors.green, Visible = false, ZIndex = 3, Parent = cell })
+		Style.corner(tag, 6)
+		Style.stroke(tag, 2)
+		label({ Size = UDim2.fromScale(1, 1), Text = "E", TextSize = 9, ZIndex = 4, Parent = tag })
+		if rel.world then
+			local wt = make("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 4, 0, -4), Size = UDim2.fromOffset(30, 14), BackgroundColor3 = Config.WorldById[rel.world].tint, ZIndex = 3, Parent = cell })
+			Style.corner(wt, 5)
+			label({ Size = UDim2.fromScale(1, 1), Text = "WORLD", TextSize = 5, ZIndex = 4, Parent = wt })
+		end
+		cell.Activated:Connect(function()
+			if ((self.app.state.relics or {})[rel.id] or 0) > 0 then
+				self.app:equipRelic(rel.id)
+			else
+				self.app.ui:toast("NOT FOUND YET - " .. (rel.world and ("ONLY IN " .. Config.WorldById[rel.world].name) or "OPEN CRATES!"), Colors.grey)
+			end
+		end)
+		self.relicCells[rel.id] = { cell = cell, img = img, name = name, stars = stars, bonus = bonus, tag = tag, stroke = stroke }
+	end
+
 	function UI:buildRelics()
 		local p = self:page("relics")
 		self.relicCells = {}
@@ -61,55 +90,49 @@ return function(UI)
 		for i, cr in Config.Crates do
 			local row = rowFrame(p, 62, i)
 			Style.image({ Position = UDim2.fromOffset(6, 7), Size = UDim2.fromOffset(48, 48), Parent = row }, cr.icon, Colors.gold)
-			fit(label({ Position = UDim2.fromOffset(60, 4), Size = UDim2.new(1, -164, 0, 18), Text = cr.name, TextSize = 11, TextColor3 = cr.currency == "robux" and Colors.gem or Colors.text, TextXAlignment = Enum.TextXAlignment.Left, Parent = row }), 14)
+			fit(label({ Position = UDim2.fromOffset(60, 4), Size = UDim2.new(1, -164, 0, 18), Text = cr.name, TextSize = 11, TextColor3 = cr.currency == "robux" and Colors.gem or (cr.world and Config.WorldById[cr.world].tint or Colors.text), TextXAlignment = Enum.TextXAlignment.Left, Parent = row }), 14)
 			local odds = fit(label({ Position = UDim2.fromOffset(60, 22), Size = UDim2.new(1, -164, 0, 14), Text = "", TextSize = 8, TextColor3 = Colors.textDim, TextXAlignment = Enum.TextXAlignment.Left, RichText = true, Parent = row }), 10)
 			local desc = fit(label({ Position = UDim2.fromOffset(60, 38), Size = UDim2.new(1, -164, 0, 14), Text = cr.desc, TextSize = 8, TextColor3 = Colors.textDim, TextXAlignment = Enum.TextXAlignment.Left, Parent = row }), 10)
 			local btn, recolor = Style.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -6, 0.5, 0), Size = UDim2.fromOffset(96, 44), Text = "OPEN", TextSize = 9, Parent = row }, function()
 				self.app:openCrate(cr.id)
 			end)
-			self.crateRows[cr.id] = { odds = odds, desc = desc, btn = btn, recolor = recolor }
+			self.crateRows[cr.id] = { row = row, odds = odds, desc = desc, btn = btn, recolor = recolor }
 		end
 
-		-- auto open (game pass)
-		local autoRow = make("Frame", { Size = UDim2.new(1, -4, 0, 34), BackgroundTransparency = 1, LayoutOrder = 10, Parent = p })
-		self.autoOpenBtn, self.autoOpenRecolor = Style.button({ Size = UDim2.new(1, 0, 1, 0), Text = "AUTO OPEN: OFF", TextSize = 9, Color = Colors.grey, Parent = autoRow }, function()
+		-- auto open (game pass) + skip animation
+		local autoRow = make("Frame", { Size = UDim2.new(1, -4, 0, 34), BackgroundTransparency = 1, LayoutOrder = 20, Parent = p })
+		self.autoOpenBtn, self.autoOpenRecolor = Style.button({ Size = UDim2.new(0.62, -2, 1, 0), Text = "AUTO OPEN: OFF", TextSize = 8, Color = Colors.grey, Parent = autoRow }, function()
 			local passes = self.app.state.passes or {}
 			if not passes.autoopen then
 				self:show("store")
 				self.app.ui:toast("AUTO OPEN IS A GAME PASS", Colors.orange)
 				return
 			end
-			local cycle = { [""] = "miner", miner = "gem", gem = "" }
-			local nxt = cycle[self.app.autoOpen or ""]
+			-- cycle through the crates you can open right now (not robux)
+			local list = { "" }
+			for _, cr in Config.Crates do
+				if cr.currency ~= "robux" and Stats.crateOpen(cr, self.app.state) then
+					table.insert(list, cr.id)
+				end
+			end
+			local cur = table.find(list, self.app.autoOpen or "") or 1
+			local nxt = list[cur % #list + 1]
 			self.app.autoOpen = nxt ~= "" and nxt or nil
 			self:refreshRelics()
 		end)
+		self.skipAnimBtn, self.skipAnimRecolor = Style.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.new(0.38, -2, 1, 0), Text = "", TextSize = 8, Color = Colors.grey, Parent = autoRow }, function()
+			self.app:setSetting("skipCrate", not self.app.settings.skipCrate)
+			self:refreshRelics()
+		end)
 
-		fit(label({ Size = UDim2.new(1, -4, 0, 20), Text = "YOUR RELIC PICKAXES (TAP TO EQUIP)", TextSize = 10, TextColor3 = Colors.gem, LayoutOrder = 11, Parent = p }), 13)
-		local grid = make("Frame", { Size = UDim2.new(1, -4, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = 12, Parent = p })
-		make("UIGridLayout", { CellSize = UDim2.fromOffset(74, 96), CellPadding = UDim2.fromOffset(4, 4), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center, Parent = grid })
+		fit(label({ Size = UDim2.new(1, -4, 0, 20), Text = "RELIC PICKAXES (TAP TO EQUIP)", TextSize = 10, TextColor3 = Colors.gem, LayoutOrder = 21, Parent = p }), 13)
+		local grid = make("Frame", { Size = UDim2.new(1, -4, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = 22, Parent = p })
+		make("UIGridLayout", { CellSize = UDim2.fromOffset(74, 94), CellPadding = UDim2.fromOffset(4, 6), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center, Parent = grid })
+		fit(label({ Size = UDim2.new(1, -4, 0, 30), Text = "NUGGET SKINS (1 EQUIPPED): CHANGE HOW EVERY NUGGET LOOKS", TextSize = 9, TextColor3 = Colors.gold, TextWrapped = true, LayoutOrder = 23, Parent = p }), 12)
+		local grid2 = make("Frame", { Size = UDim2.new(1, -4, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = 24, Parent = p })
+		make("UIGridLayout", { CellSize = UDim2.fromOffset(74, 94), CellPadding = UDim2.fromOffset(4, 6), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center, Parent = grid2 })
 		for i, rel in Config.Relics do
-			local rar = Config.Rarities[rel.rarity]
-			local cell = make("TextButton", { Text = "", AutoButtonColor = false, BackgroundColor3 = Colors.slot, LayoutOrder = i, Parent = grid })
-			Style.corner(cell, 8)
-			local stroke = Style.stroke(cell, 2.5, rar.color)
-			make("UIGradient", { Rotation = 90, Color = ColorSequence.new(C(255, 255, 255), C(150, 140, 190)), Parent = cell })
-			local img = Style.image({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 4), Size = UDim2.fromOffset(46, 46), Parent = cell }, rel.img, rar.color)
-			local name = fit(label({ Position = UDim2.fromOffset(2, 50), Size = UDim2.new(1, -4, 0, 14), Text = rel.name, TextSize = 7, TextColor3 = rar.color, TextWrapped = true, Parent = cell }), 9)
-			local stars = fit(label({ Position = UDim2.fromOffset(2, 64), Size = UDim2.new(1, -4, 0, 12), Text = "", TextSize = 7, TextColor3 = Colors.gold, Parent = cell }), 9)
-			local bonus = fit(label({ Position = UDim2.fromOffset(2, 77), Size = UDim2.new(1, -4, 0, 14), Text = "", TextSize = 7, TextColor3 = STAT_COLOR[rel.stat], Parent = cell }), 9)
-			local tag = make("Frame", { Position = UDim2.fromOffset(-4, -4), Size = UDim2.fromOffset(22, 18), BackgroundColor3 = Colors.green, Visible = false, ZIndex = 3, Parent = cell })
-			Style.corner(tag, 6)
-			Style.stroke(tag, 2)
-			label({ Size = UDim2.fromScale(1, 1), Text = "E", TextSize = 9, ZIndex = 4, Parent = tag })
-			cell.Activated:Connect(function()
-				if ((self.app.state.relics or {})[rel.id] or 0) > 0 then
-					self.app:equipRelic(rel.id)
-				else
-					self.app.ui:toast("NOT FOUND YET - OPEN CRATES!", Colors.grey)
-				end
-			end)
-			self.relicCells[rel.id] = { cell = cell, img = img, name = name, stars = stars, bonus = bonus, tag = tag, stroke = stroke }
+			relicCell(self, rel.kind == "nugget" and grid2 or grid, rel, rel.rarity * 100 + i)
 		end
 	end
 
@@ -120,7 +143,14 @@ return function(UI)
 		local equip = st.relicEquip or {}
 		local slots = Stats.relicSlots(st, st.passes)
 		local uniq = Stats.relicUnique(st)
-		self.relicInfo.Text = "FOUND " .. uniq .. "/" .. #Config.Relics .. "   EQUIPPED " .. math.min(#equip, slots) .. "/" .. slots .. "   FREE CRATES: " .. (st.keys or 0)
+		local used = 0
+		for _, id in equip do
+			local r = Stats.relicById[id]
+			if r and r.kind ~= "nugget" then
+				used += 1
+			end
+		end
+		self.relicInfo.Text = "FOUND " .. uniq .. "/" .. #Config.Relics .. "   EQUIPPED " .. math.min(used, slots) .. "/" .. slots .. "   FREE CRATES: " .. (st.keys or 0)
 		local t = Stats.relicTotals(st, st.passes)
 		local parts = {}
 		for _, k in { "coins", "golem", "gems", "luck", "xp" } do
@@ -133,24 +163,39 @@ return function(UI)
 
 		for _, cr in Config.Crates do
 			local r = self.crateRows[cr.id]
-			local odds = Stats.rarityOdds(Stats.crateLuck(cr, st, st.passes))
-			local function pct(i)
-				local v = odds[i] * 100
-				return v >= 1 and string.format("%.1f%%", v) or string.format("%.2f%%", v)
+			local visible = true
+			if cr.world and st.world ~= cr.world then
+				visible = false -- world crates only show inside their world
 			end
-			r.odds.Text = string.format("<font color='#FFBE28'>LEG %s</font>  <font color='#FF3C78'>MYTH %s</font>  <font color='#3CFFC8'>SECRET %s</font>", pct(4), pct(5), pct(6))
-			if cr.currency == "robux" then
-				local pr = product("cosmiccrate")
-				r.btn.Text = (pr and pr.id ~= 0) and ("R$ " .. pr.price) or "SOON"
-				r.recolor((pr and pr.id ~= 0) and Colors.gem or Colors.grey)
-			elseif cr.currency == "gems" and (st.keys or 0) > 0 then
-				r.btn.Text = "FREE! (" .. st.keys .. ")"
-				r.recolor(Colors.green)
-			else
-				local cost, cur = Stats.crateCost(cr, st)
-				local have = cur == "coins" and st.coins or st.gems
-				r.btn.Text = Format.num(cost) .. (cur == "coins" and " COINS" or " GEMS")
-				r.recolor(have >= cost and (cur == "coins" and Colors.green or Colors.gem) or Colors.grey)
+			if cr.currency == "robux" and st.paidRandom == false then
+				visible = false -- paid random items are not allowed for this player
+			end
+			r.row.Visible = visible
+			r.row.LayoutOrder = (cr.world and 0 or 1) + table.find(Config.Crates, cr) -- world crate first while there
+			if visible then
+				local odds = Stats.rarityOdds(Stats.crateLuck(cr, st, st.passes))
+				local function pct(i)
+					local v = odds[i] * 100
+					return v >= 1 and string.format("%.1f%%", v) or (v >= 0.01 and string.format("%.2f%%", v) or string.format("%.3f%%", v))
+				end
+				r.odds.Text = string.format("<font color='#FFBE28'>LEG %s</font> <font color='#FF3C78'>MYTH %s</font> <font color='#3CFFC8'>SEC %s</font> <font color='#FFFAC8'>DIV %s</font>", pct(4), pct(5), pct(6), pct(7))
+				local can, why = Stats.crateOpen(cr, st)
+				if cr.currency == "robux" then
+					local pr = product(cr.product)
+					r.btn.Text = (pr and pr.id ~= 0) and ("R$ " .. pr.price) or "SOON"
+					r.recolor((pr and pr.id ~= 0) and Colors.gem or Colors.grey)
+				elseif not can then
+					r.btn.Text = why
+					r.recolor(Colors.grey)
+				elseif cr.id == "gem" and (st.keys or 0) > 0 then
+					r.btn.Text = "FREE! (" .. st.keys .. ")"
+					r.recolor(Colors.green)
+				else
+					local cost, cur = Stats.crateCost(cr, st)
+					local have = (cur == "coins" and st.coins) or (cur == "gems" and st.gems) or (st.stardust or 0)
+					r.btn.Text = Format.num(cost) .. " " .. string.upper(cur == "stardust" and "dust" or cur)
+					r.recolor(have >= cost and Colors.green or Colors.grey)
+				end
 			end
 		end
 
@@ -159,12 +204,14 @@ return function(UI)
 			self.autoOpenBtn.Text = "AUTO OPEN (GAME PASS)"
 			self.autoOpenRecolor(Colors.grey)
 		elseif app.autoOpen then
-			self.autoOpenBtn.Text = "AUTO OPEN: " .. string.upper(app.autoOpen) .. " CRATE"
+			self.autoOpenBtn.Text = "AUTO: " .. Stats.crateById(app.autoOpen).name
 			self.autoOpenRecolor(Colors.green)
 		else
 			self.autoOpenBtn.Text = "AUTO OPEN: OFF"
 			self.autoOpenRecolor(Colors.blue)
 		end
+		self.skipAnimBtn.Text = app.settings.skipCrate and "QUICK OPEN: ON" or "QUICK OPEN: OFF"
+		self.skipAnimRecolor(app.settings.skipCrate and Colors.green or Colors.grey)
 
 		for _, rel in Config.Relics do
 			local c = self.relicCells[rel.id]
@@ -175,7 +222,7 @@ return function(UI)
 				c.img.ImageTransparency = 0
 				c.name.Text = rel.name
 				local s = Stats.relicStars(n)
-				c.stars.Text = s > 0 and string.rep("*", s) or rar.name
+				c.stars.Text = s >= Config.RelicMaxStars and "MAX *****" or (s > 0 and string.rep("*", s) or rar.name)
 				c.bonus.Text = "+" .. Format.num(math.floor(Stats.relicBonus(rel.id, n) * 100)) .. "% " .. Config.RelicStatName[rel.stat]
 			else
 				c.img.ImageColor3 = C(0, 0, 0)
@@ -184,37 +231,143 @@ return function(UI)
 				c.stars.Text = rar.name
 				c.bonus.Text = ""
 			end
-			local on = table.find(equip, rel.id) ~= nil
+			local on
+			if rel.kind == "nugget" then
+				on = st.nuggetSkin == rel.id
+			else
+				on = table.find(equip, rel.id) ~= nil
+			end
 			c.tag.Visible = on
 			c.cell.BackgroundColor3 = on and C(30, 70, 50) or Colors.slot
 		end
 	end
 
-	---------------------------------------------------------------- crate reveal
+	---------------------------------------------------------------- loot feed (quick / auto opening)
+	function UI:buildLootFeed()
+		local feed = make("Frame", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -8, 1, -96), Size = UDim2.fromOffset(190, 260), BackgroundTransparency = 1, ZIndex = 30, Parent = self.boardFrame })
+		make("UIListLayout", { VerticalAlignment = Enum.VerticalAlignment.Bottom, SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 3), Parent = feed })
+		self.lootFeed = feed
+		self.lootOrder = 0
+	end
+
+	function UI:pushLoot(r)
+		local rel = Stats.relicById[r.id]
+		local rar = Config.Rarities[rel.rarity]
+		self.lootOrder += 1
+		local row = make("Frame", { Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = Style.darken(rar.color, 0.65), BackgroundTransparency = 0.1, LayoutOrder = self.lootOrder, ZIndex = 30, Parent = self.lootFeed })
+		Style.corner(row, 6)
+		Style.stroke(row, 2, rar.color)
+		Style.image({ Position = UDim2.fromOffset(3, 1), Size = UDim2.fromOffset(28, 28), ZIndex = 31, Parent = row }, rel.img, rar.color)
+		local status = r.refund and ("+" .. Format.num(r.refund) .. " GEMS") or (r.count == 1 and "NEW!" or ("STAR " .. Stats.relicStars(r.count) .. "!"))
+		fit(label({ Position = UDim2.fromOffset(34, 1), Size = UDim2.new(1, -38, 0, 15), Text = rel.name, TextSize = 8, TextColor3 = rar.color, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 31, Parent = row }), 10)
+		fit(label({ Position = UDim2.fromOffset(34, 15), Size = UDim2.new(1, -38, 0, 13), Text = rar.name .. "  " .. status, TextSize = 7, TextColor3 = r.count == 1 and Colors.xp or Colors.gold, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 31, Parent = row }), 9)
+		local kids = {}
+		for _, ch in self.lootFeed:GetChildren() do
+			if ch:IsA("Frame") then
+				table.insert(kids, ch)
+			end
+		end
+		table.sort(kids, function(a, b)
+			return a.LayoutOrder < b.LayoutOrder
+		end)
+		while #kids > 7 do
+			table.remove(kids, 1):Destroy()
+		end
+		task.delay(5, function()
+			if row.Parent then
+				row:Destroy()
+			end
+		end)
+	end
+
+	---------------------------------------------------------------- crate reveal: one reel per item, click to skip
+	local CELL = 84
 	function UI:buildCrateReveal()
 		local shade = make("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C(0, 0, 0), BackgroundTransparency = 0.4, Text = "", AutoButtonColor = false, Visible = false, ZIndex = 40, Parent = self.gui })
-		local box = Style.panel({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(560, 330), ZIndex = 41, Edge = Colors.gold, Parent = shade })
+		local box = Style.panel({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(640, 300), ZIndex = 41, Edge = Colors.gold, Parent = shade })
 		local sc = make("UIScale", { Parent = box })
-		local title = label({ Position = UDim2.fromOffset(0, 12), Size = UDim2.new(1, 0, 0, 28), Text = "", TextSize = 18, TextColor3 = Colors.gold, ZIndex = 42, Parent = box })
-		local window = make("Frame", { Position = UDim2.fromOffset(20, 48), Size = UDim2.new(1, -40, 0, 110), BackgroundColor3 = C(10, 6, 24), ClipsDescendants = true, ZIndex = 42, Parent = box })
-		Style.corner(window, 10)
-		local reel = make("Frame", { Size = UDim2.new(0, 0, 1, 0), BackgroundTransparency = 1, ZIndex = 43, Parent = window })
-		local marker = make("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.new(0, 4, 1, 0), BackgroundColor3 = Colors.gold, ZIndex = 46, Parent = window })
-		Style.stroke(marker, 1.5)
-		local results = make("Frame", { Position = UDim2.fromOffset(20, 166), Size = UDim2.new(1, -40, 0, 100), BackgroundTransparency = 1, ZIndex = 42, Parent = box })
-		make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0, 8), Parent = results })
-		local btn = Style.button({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -12), Size = UDim2.fromOffset(200, 44), Text = "NICE!", TextSize = 12, ZIndex = 42, Parent = box }, function()
+		local title = label({ Position = UDim2.fromOffset(0, 10), Size = UDim2.new(1, 0, 0, 28), Text = "", TextSize = 18, TextColor3 = Colors.gold, ZIndex = 42, Parent = box })
+		local hint = label({ Position = UDim2.fromOffset(0, 36), Size = UDim2.new(1, 0, 0, 14), Text = "CLICK ANYWHERE TO SKIP", TextSize = 8, TextColor3 = Colors.textDim, ZIndex = 42, Parent = box })
+		local rows = make("Frame", { Position = UDim2.fromOffset(16, 54), Size = UDim2.new(1, -32, 1, -112), BackgroundTransparency = 1, ZIndex = 42, Parent = box })
+		make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = rows })
+		local okBtn = Style.button({ AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(0.5, -6, 1, -10), Size = UDim2.fromOffset(170, 42), Text = "NICE!", TextSize = 12, ZIndex = 42, Parent = box }, function()
 			self:hideCrateReveal()
 		end)
-		self.crate = { shade = shade, box = box, sc = sc, title = title, window = window, reel = reel, results = results, btn = btn, stroke = box:FindFirstChildOfClass("UIStroke") }
+		local againBtn = Style.button({ AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0.5, 6, 1, -10), Size = UDim2.fromOffset(170, 42), Text = "OPEN AGAIN", TextSize = 11, Color = Colors.blue, ZIndex = 42, Parent = box }, function()
+			local id = self.crate.lastId
+			self:hideCrateReveal()
+			if id then
+				self.app:openCrate(id)
+			end
+		end)
+		shade.Activated:Connect(function()
+			if self.crate.spinning then
+				self:finishReels()
+			end
+		end)
+		self.crate = { shade = shade, box = box, sc = sc, title = title, hint = hint, rows = rows, okBtn = okBtn, againBtn = againBtn, reels = {} }
 	end
 
 	function UI:hideCrateReveal()
 		self.crate.shade.Visible = false
+		self.crate.spinning = false
 		self.crateBusy = false
 	end
 
-	local CELL = 96
+	function UI:finishReels()
+		local cr = self.crate
+		if not cr.spinning then
+			return
+		end
+		cr.spinning = false
+		self.crateSeq = (self.crateSeq or 0) + 1
+		for _, rl in cr.reels do
+			if rl.tween then
+				rl.tween:Cancel()
+			end
+			rl.strip.Position = UDim2.fromOffset(rl.endX, 0)
+		end
+		self:revealResults()
+	end
+
+	function UI:revealResults()
+		local cr = self.crate
+		local app = self.app
+		local best = 1
+		for _, rl in cr.reels do
+			local r = rl.result
+			local rel = Stats.relicById[r.id]
+			local rar = Config.Rarities[rel.rarity]
+			best = math.max(best, rel.rarity)
+			rl.name.Text = rel.name
+			rl.name.TextColor3 = rar.color
+			if r.refund then
+				rl.status.Text = "MAXED: +" .. Format.num(r.refund) .. " GEMS"
+				rl.status.TextColor3 = Colors.gem
+			elseif r.count == 1 then
+				rl.status.Text = rar.name .. "  NEW!"
+				rl.status.TextColor3 = Colors.xp
+			else
+				local s = Stats.relicStars(r.count)
+				rl.status.Text = "UPGRADED! " .. string.rep("*", s) .. "  +" .. math.floor(40 * s) .. "%"
+				rl.status.TextColor3 = Colors.gold
+			end
+			rl.window.BackgroundColor3 = Style.darken(rar.color, 0.7)
+		end
+		local topRar = Config.Rarities[best]
+		cr.title.Text = topRar.name .. "!"
+		cr.title.TextColor3 = topRar.color
+		cr.hint.Visible = false
+		cr.okBtn.Visible = true
+		cr.againBtn.Visible = cr.lastId ~= nil and Stats.crateById(cr.lastId).currency ~= "robux"
+		if best >= 4 then
+			app:sound("jackpot", 0)
+			app.board:celebrate(topRar.color, 60)
+		else
+			app:sound("levelup", 0)
+		end
+	end
+
 	function UI:showCrateReveal(crateId, list)
 		local cr = self.crate
 		if not cr then
@@ -222,98 +375,200 @@ return function(UI)
 		end
 		local app = self.app
 		local crate = Stats.crateById(crateId)
+		-- quick mode / auto opening: no popup, just the loot feed
+		if app.autoOpen or app.settings.skipCrate then
+			for _, r in list do
+				self:pushLoot(r)
+				local rel = Stats.relicById[r.id]
+				if rel.rarity >= 4 then
+					self:showBanner(Config.Rarities[rel.rarity].name .. ": " .. rel.name .. "!", Config.Rarities[rel.rarity].color)
+					app:sound("jackpot", 0)
+				end
+			end
+			self:refresh()
+			return
+		end
 		self.crateBusy = true
 		self.crateSeq = (self.crateSeq or 0) + 1
 		local seq = self.crateSeq
-		local quick = app.autoOpen ~= nil
+		cr.lastId = crateId
 		cr.title.Text = (crate and crate.name or "CRATE") .. (#list > 1 and (" x" .. #list) or "")
 		cr.title.TextColor3 = Colors.gold
-		cr.btn.Visible = false
-		for _, ch in cr.reel:GetChildren() do
-			ch:Destroy()
-		end
-		for _, ch in cr.results:GetChildren() do
+		cr.hint.Visible = true
+		cr.okBtn.Visible = false
+		cr.againBtn.Visible = false
+		for _, ch in cr.rows:GetChildren() do
 			if not ch:IsA("UIListLayout") then
 				ch:Destroy()
 			end
 		end
-		-- fill the reel with random relics weighted like the crate, the winner at slot TARGET
-		local best = list[1]
-		for _, r in list do
-			if Stats.relicById[r.id].rarity > Stats.relicById[best.id].rarity then
-				best = r
-			end
-		end
-		local TARGET = quick and 14 or 34
+		cr.reels = {}
+		local n = math.min(#list, 5)
+		local rowH = n == 1 and 104 or (n <= 3 and 82 or 62)
+		cr.box.Size = UDim2.fromOffset(640, 54 + n * (rowH + 6) + 62)
 		local luck = crate and Stats.crateLuck(crate, app.state, app.state.passes) or 1
 		local rnd = Random.new()
-		for i = 1, TARGET + 4 do
-			local id = i == TARGET and best.id or Stats.rollRelic(luck, rnd:NextNumber(), rnd:NextNumber())
-			local rel = Stats.relicById[id]
-			local rar = Config.Rarities[rel.rarity]
-			local f = make("Frame", { Position = UDim2.fromOffset((i - 1) * CELL + 4, 6), Size = UDim2.fromOffset(CELL - 8, 98), BackgroundColor3 = Style.darken(rar.color, 0.6), ZIndex = 44, Parent = cr.reel })
-			Style.corner(f, 8)
-			Style.stroke(f, 2.5, rar.color)
-			Style.image({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(70, 70), ZIndex = 45, Parent = f }, rel.img, rar.color)
+		local cell = math.floor(rowH * 0.9)
+		local winW = 440
+		for i = 1, n do
+			local r = list[i]
+			local row = make("Frame", { Size = UDim2.new(1, 0, 0, rowH), BackgroundTransparency = 1, LayoutOrder = i, ZIndex = 42, Parent = cr.rows })
+			local window = make("Frame", { Size = UDim2.fromOffset(winW, rowH), BackgroundColor3 = C(10, 6, 24), ClipsDescendants = true, ZIndex = 42, Parent = row })
+			Style.corner(window, 8)
+			local strip = make("Frame", { Size = UDim2.new(0, 0, 1, 0), BackgroundTransparency = 1, ZIndex = 43, Parent = window })
+			local marker = make("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.new(0, 3, 1, 0), BackgroundColor3 = Colors.gold, ZIndex = 46, Parent = window })
+			Style.stroke(marker, 1)
+			local TARGET = 22 + i * 3
+			for k = 1, TARGET + 3 do
+				local id = k == TARGET and r.id or Stats.rollRelic(luck, rnd:NextNumber(), rnd:NextNumber(), crate and crate.world)
+				local rel = Stats.relicById[id]
+				local rar = Config.Rarities[rel.rarity]
+				local f = make("Frame", { Position = UDim2.fromOffset((k - 1) * cell + 3, 3), Size = UDim2.fromOffset(cell - 6, rowH - 6), BackgroundColor3 = Style.darken(rar.color, 0.6), ZIndex = 44, Parent = strip })
+				Style.corner(f, 6)
+				Style.stroke(f, 2, rar.color)
+				Style.image({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(cell * 0.7, cell * 0.7), ZIndex = 45, Parent = f }, rel.img, rar.color)
+			end
+			local name = fit(label({ Position = UDim2.fromOffset(winW + 10, rowH / 2 - 20), Size = UDim2.new(1, -winW - 12, 0, 20), Text = "...", TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 42, Parent = row }), 13)
+			local status = fit(label({ Position = UDim2.fromOffset(winW + 10, rowH / 2 + 2), Size = UDim2.new(1, -winW - 12, 0, 16), Text = "", TextSize = 8, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 42, Parent = row }), 11)
+			local jitter = (rnd:NextNumber() - 0.5) * cell * 0.5
+			local endX = -((TARGET - 0.5) * cell - winW / 2) + jitter
+			table.insert(cr.reels, { result = r, strip = strip, window = window, endX = endX, name = name, status = status })
 		end
-		local w = cr.window.AbsoluteSize.X > 0 and (cr.window.AbsoluteSize.X / (self.root:FindFirstChildOfClass("UIScale").Scale)) or 520
-		cr.reel.Position = UDim2.fromOffset(0, 0)
-		local jitter = (rnd:NextNumber() - 0.5) * (CELL * 0.6)
-		local endX = -((TARGET - 0.5) * CELL - w / 2) + jitter
+		if #list > n then
+			cr.title.Text ..= "  (+" .. (#list - n) .. " MORE IN YOUR COLLECTION)"
+		end
 		cr.shade.Visible = true
+		cr.spinning = true
 		cr.sc.Scale = 0.6
 		TweenService:Create(cr.sc, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
-		local dur = quick and 1.1 or 3
-		TweenService:Create(cr.reel, TweenInfo.new(dur, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(endX, 0) }):Play()
-		-- tick sounds while spinning
+		local longest = 0
+		for i, rl in cr.reels do
+			local dur = 2.2 + i * 0.45
+			longest = math.max(longest, dur)
+			rl.tween = TweenService:Create(rl.strip, TweenInfo.new(dur, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(rl.endX, 0) })
+			rl.tween:Play()
+		end
+		-- ticks while the first reel spins
 		task.spawn(function()
 			local last = 0
 			local t0 = os.clock()
-			while os.clock() - t0 < dur and self.crateSeq == seq do
-				local x = -cr.reel.Position.X.Offset
-				local idx = math.floor((x + w / 2) / CELL)
+			local first = cr.reels[1]
+			while os.clock() - t0 < longest and self.crateSeq == seq do
+				local idx = math.floor(-first.strip.Position.X.Offset / cell)
 				if idx ~= last then
 					last = idx
 					app:sound("hit", 0, 1.4)
 				end
-				task.wait(0.02)
+				task.wait(0.03)
 			end
 		end)
-		task.delay(dur + 0.1, function()
-			if self.crateSeq ~= seq then
-				return
+		task.delay(longest + 0.05, function()
+			if self.crateSeq == seq and cr.spinning then
+				cr.spinning = false
+				self:revealResults()
 			end
-			local topRar = Config.Rarities[Stats.relicById[best.id].rarity]
-			cr.title.Text = topRar.name .. "!"
-			cr.title.TextColor3 = topRar.color
-			if Stats.relicById[best.id].rarity >= 4 then
-				app:sound("jackpot", 0)
-				app.board:celebrate(topRar.color, 60)
+		end)
+	end
+
+	---------------------------------------------------------------- WORLDS
+	function UI:buildWorlds()
+		local p = self:page("worlds")
+		self.worldRows = {}
+		self.worldBack, self.worldBackRecolor = Style.button({ Size = UDim2.new(1, -4, 0, 36), Text = "BACK TO THE MINE", TextSize = 10, Color = Colors.orange, LayoutOrder = 0, Parent = p }, function()
+			self.app:enterWorld(nil)
+		end)
+		for i, w in Config.Worlds do
+			local row = rowFrame(p, 150, i)
+			local pic = Style.image({ Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(88, 97), ScaleType = Enum.ScaleType.Crop, Parent = row }, "bg_world_" .. w.id, w.sky)
+			Style.corner(pic, 6)
+			Style.stroke(pic, 2, w.tint)
+			fit(label({ Position = UDim2.fromOffset(102, 4), Size = UDim2.new(1, -108, 0, 18), Text = w.name, TextSize = 12, TextColor3 = w.tint, TextXAlignment = Enum.TextXAlignment.Left, Parent = row }), 15)
+			fit(label({ Position = UDim2.fromOffset(102, 22), Size = UDim2.new(1, -108, 0, 14), Text = "x" .. w.mult .. " COINS  +  EXCLUSIVE CRATE", TextSize = 8, TextColor3 = Colors.gold, TextXAlignment = Enum.TextXAlignment.Left, Parent = row }), 10)
+			fit(label({ Position = UDim2.fromOffset(102, 38), Size = UDim2.new(1, -108, 0, 64), Text = w.desc, TextSize = 8, TextColor3 = Colors.textDim, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Parent = row }), 10)
+			local btn, recolor = Style.button({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -6), Size = UDim2.new(1, -16, 0, 36), Text = "ENTER", TextSize = 11, Parent = row }, function()
+				self.app:enterWorld(w.id)
+			end)
+			self.worldRows[w.id] = { btn = btn, recolor = recolor }
+		end
+		fit(label({ Size = UDim2.new(1, -4, 0, 30), Text = "YOUR ZONE PROGRESS WAITS FOR YOU. NO GOLEMS IN WORLDS: COME BACK TO DIG DEEPER.", TextSize = 8, TextColor3 = Colors.textDim, TextWrapped = true, LayoutOrder = 9, Parent = p }), 10)
+	end
+
+	function UI:refreshWorlds()
+		local st = self.app.state
+		self.worldBack.Visible = st.world ~= nil
+		for _, w in Config.Worlds do
+			local r = self.worldRows[w.id]
+			if st.world == w.id then
+				r.btn.Text = "YOU ARE HERE"
+				r.recolor(Colors.blue)
+			elseif (st.bestZone or 1) < w.unlock then
+				r.btn.Text = "LOCKED: REACH ZONE " .. w.unlock
+				r.recolor(Colors.grey)
 			else
-				app:sound("levelup", 0)
+				r.btn.Text = "ENTER " .. w.name
+				r.recolor(Colors.green)
 			end
-			for _, r in list do
-				local rel = Stats.relicById[r.id]
-				local rar = Config.Rarities[rel.rarity]
-				local card = make("Frame", { Size = UDim2.fromOffset(#list > 3 and 84 or 140, 98), BackgroundColor3 = Style.darken(rar.color, 0.55), ZIndex = 43, Parent = cr.results })
-				Style.corner(card, 8)
-				Style.stroke(card, 2.5, rar.color)
-				Style.image({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 2), Size = UDim2.fromOffset(52, 52), ZIndex = 44, Parent = card }, rel.img, rar.color)
-				fit(label({ Position = UDim2.fromOffset(3, 54), Size = UDim2.new(1, -6, 0, 18), Text = rel.name, TextSize = 9, TextColor3 = rar.color, TextWrapped = true, ZIndex = 44, Parent = card }), 11)
-				local s = Stats.relicStars(r.count)
-				fit(label({ Position = UDim2.fromOffset(3, 74), Size = UDim2.new(1, -6, 0, 18), Text = r.count == 1 and "NEW!" or ("STAR UP! " .. string.rep("*", s)), TextSize = 9, TextColor3 = r.count == 1 and Colors.xp or Colors.gold, ZIndex = 44, Parent = card }), 11)
-				local cs = make("UIScale", { Scale = 0.3, Parent = card })
-				TweenService:Create(cs, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+		end
+	end
+
+	---------------------------------------------------------------- PLAYTIME GIFTS
+	function UI:buildGifts()
+		local p = self:page("gifts")
+		self.giftCells = {}
+		local grid = make("Frame", { Size = UDim2.new(1, -4, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = 1, Parent = p })
+		make("UIGridLayout", { CellSize = UDim2.fromOffset(98, 92), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center, Parent = grid })
+		for i, g in Config.PlaytimeGifts do
+			local cell = make("TextButton", { Text = "", AutoButtonColor = false, BackgroundColor3 = Colors.slot, LayoutOrder = i, Parent = grid })
+			Style.corner(cell, 8)
+			local stroke = Style.stroke(cell, 2.5, Colors.gold)
+			local icon = g.kind == "gems" and "icon_gem" or (g.kind == "boost" and "icon_x2" or (g.kind == "golden" and "crate_golden" or "crate_gem"))
+			Style.image({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 4), Size = UDim2.fromOffset(38, 38), Parent = cell }, icon, Colors.gold)
+			fit(label({ Position = UDim2.fromOffset(3, 44), Size = UDim2.new(1, -6, 0, 18), Text = g.text, TextSize = 8, TextWrapped = true, Parent = cell }), 10)
+			local timer = fit(label({ Position = UDim2.fromOffset(3, 66), Size = UDim2.new(1, -6, 0, 20), Text = "", TextSize = 9, TextColor3 = Colors.gold, Parent = cell }), 12)
+			cell.Activated:Connect(function()
+				self.app:claimGift(i)
+			end)
+			self.giftCells[i] = { cell = cell, timer = timer, stroke = stroke }
+		end
+		fit(label({ Size = UDim2.new(1, -4, 0, 22), Text = "FREE GIFTS FOR PLAYING! THEY RESET EVERY TIME YOU JOIN.", TextSize = 8, TextColor3 = Colors.textDim, TextWrapped = true, LayoutOrder = 2, Parent = p }), 10)
+	end
+
+	function UI:giftState(i)
+		local st = self.app.state
+		local g = Config.PlaytimeGifts[i]
+		local played = (st.playSeconds or 0) + (os.clock() - (self.app.stateClock or os.clock()))
+		local claimed = (st.gifts or {})[i] == true
+		return claimed, played >= g.minutes * 60, g.minutes * 60 - played
+	end
+
+	function UI:claimableGifts()
+		local n = 0
+		for i in Config.PlaytimeGifts do
+			local claimed, ready = self:giftState(i)
+			if ready and not claimed then
+				n += 1
 			end
-			cr.btn.Visible = true
-			if quick then
-				task.delay(1.2, function()
-					if self.crateSeq == seq then
-						self:hideCrateReveal()
-					end
-				end)
+		end
+		return n
+	end
+
+	function UI:refreshGifts()
+		for i, c in self.giftCells do
+			local claimed, ready, left = self:giftState(i)
+			if claimed then
+				c.timer.Text = "CLAIMED"
+				c.timer.TextColor3 = Colors.textDim
+				c.cell.BackgroundColor3 = Colors.panelDark
+			elseif ready then
+				c.timer.Text = "CLAIM!"
+				c.timer.TextColor3 = Colors.xp
+				c.cell.BackgroundColor3 = C(30, 80, 40)
+			else
+				c.timer.Text = Format.time(left)
+				c.timer.TextColor3 = Colors.gold
+				c.cell.BackgroundColor3 = Colors.slot
 			end
-		end)
+		end
 	end
 
 	---------------------------------------------------------------- QUESTS
@@ -456,11 +711,12 @@ return function(UI)
 		{ key = "shake", name = "SCREEN SHAKE" },
 		{ key = "lowFx", name = "LOW EFFECTS (FASTER)" },
 		{ key = "relicLook", name = "PICKAXES LOOK LIKE MY RELIC" },
+		{ key = "skipCrate", name = "QUICK CRATE OPENING" },
 	}
 
 	function UI:buildSettings()
 		local shade = make("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C(0, 0, 0), BackgroundTransparency = 0.45, Text = "", AutoButtonColor = false, Visible = false, ZIndex = 35, Parent = self.gui })
-		local box = Style.panel({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(440, 470), ZIndex = 36, Edge = Colors.neon, Parent = shade })
+		local box = Style.panel({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(440, 504), ZIndex = 36, Edge = Colors.neon, Parent = shade })
 		local sc = make("UIScale", { Parent = box })
 		label({ Position = UDim2.fromOffset(0, 10), Size = UDim2.new(1, 0, 0, 28), Text = "SETTINGS", TextSize = 18, TextColor3 = Colors.neon, ZIndex = 37, Parent = box })
 		local y = 48

@@ -346,6 +346,82 @@ def zone(i, sky, tint, amb):
     return s.finish()
 
 
+def world_backrooms():
+    """Endless yellow office rooms: wallpaper stripes, ceiling lights, damp carpet."""
+    s = Scene(7001)
+    s.sky([(196, 178, 96), (214, 196, 110), (190, 170, 90), (150, 130, 70)])
+    wall = (206, 188, 104)
+    # wallpaper: thin vertical stripes + a faint diamond pattern
+    for x in range(0, W, 6):
+        s.rect(x, 22, x + 1, H - 30, (186, 168, 88))
+    for y in range(30, H - 34, 12):
+        for x in range(3, W, 12):
+            s.px(x, y, (226, 210, 130))
+    # ceiling with fluorescent panels
+    s.rect(0, 0, W, 22, (222, 214, 170))
+    for x in range(8, W, 40):
+        s.rect(x, 6, x + 22, 12, (255, 255, 235))
+        s.glow(x + 11, 16, 26, (255, 255, 200), 0.35)
+    # doorways into more rooms (darker, receding)
+    for x, w in ((14, 26), (70, 30), (128, 26)):
+        s.rect(x, 62, x + w, H - 30, (150, 132, 66))
+        s.rect(x + 4, 70, x + w - 4, H - 30, (122, 106, 52))
+        s.rect(x + 8, 78, x + w - 8, H - 30, (96, 84, 42))
+    # an EXIT sign that is probably lying
+    s.rect(100, 40, 118, 47, (30, 140, 60))
+    s.rect(102, 42, 116, 45, (120, 255, 150))
+    # carpet
+    s.rect(0, H - 30, W, H, (150, 140, 80))
+    for _ in range(140):
+        s.px(s.rng.uniform(0, W), s.rng.uniform(H - 30, H), (130, 120, 66))
+    # a damp stain
+    s.disc(40, H - 14, 9, (128, 118, 62))
+    return s.finish()
+
+
+def world_brainrot():
+    """Brainrot Bay: pastel beach, wobbly palm trees, a silly sun, meme islands."""
+    s = Scene(7002)
+    s.sky([(120, 200, 255), (170, 220, 255), (255, 200, 230), (255, 170, 210)])
+    # sun with sunglasses
+    s.glow(130, 38, 34, (255, 240, 150), 0.6)
+    s.disc(130, 38, 14, (255, 225, 80))
+    s.rect(119, 34, 141, 38, (30, 30, 40))
+    s.rect(121, 35, 128, 37, (80, 200, 255)); s.rect(132, 35, 139, 37, (80, 200, 255))
+    s.rect(125, 44, 135, 45, (200, 90, 60))
+    # clouds
+    for cx, cy in ((30, 30), (70, 20), (95, 55)):
+        for k in range(3):
+            s.disc(cx + k * 7, cy, 6 + (k == 1) * 2, (255, 255, 255))
+    # sea
+    s.rect(0, 110, W, 150, (60, 170, 240))
+    for y in range(114, 150, 6):
+        for x in range(int(s.rng.uniform(0, 10)), W, 16):
+            s.rect(x, y, x + 6, y, (170, 230, 255))
+    # floating islands with goofy shapes
+    for cx, cy, r in ((40, 112, 22), (128, 112, 17)):
+        for y in range(int(cy - r * 0.45), int(cy) + 1):
+            half = r * max(0.0, 1 - ((cy - y) / (r * 0.45)) ** 2) ** 0.5
+            s.rect(int(cx - half), y, int(cx + half), y + 1, (240, 215, 140) if y > cy - 3 else (110, 200, 90))
+    # palm trees
+    for x0, lean in ((36, 1), (126, -1)):
+        for i in range(30):
+            s.rect(x0 + lean * i // 6, 102 - i, x0 + 3 + lean * i // 6, 103 - i, (150, 100, 50))
+        top = (x0 + lean * 5, 70)
+        for a in range(6):
+            ang = a * math.pi / 3
+            for t in range(12):
+                s.disc(top[0] + math.cos(ang) * t, top[1] + math.sin(ang) * t * 0.5 + t * 0.2, 1.6, (60, 190, 80))
+    # sand
+    s.rect(0, 150, W, H, (250, 220, 150))
+    for _ in range(120):
+        s.px(s.rng.uniform(0, W), s.rng.uniform(150, H), (230, 196, 120))
+    # a pair of tiny sneakers abandoned on the beach
+    s.rect(60, 165, 66, 168, (255, 60, 60)); s.rect(70, 166, 76, 169, (60, 140, 255))
+    s.sparkles(40, (255, 255, 255), 100)
+    return s.finish(centre_dim=0.2)
+
+
 def main():
     import re
     cfg = open(os.path.join(os.path.dirname(__file__), "..", "src", "shared", "Config.luau")).read()
@@ -354,7 +430,9 @@ def main():
         v = list(map(int, z))
         img = zone(i, tuple(v[3:6]), tuple(v[0:3]), tuple(v[6:9]))
         img.save(os.path.join(OUT, f"zone_{i}.png"))
-    print("wrote", len(zones), "backdrops")
+    world_backrooms().save(os.path.join(OUT, "world_backrooms.png"))
+    world_brainrot().save(os.path.join(OUT, "world_brainrot.png"))
+    print("wrote", len(zones), "backdrops + 2 worlds")
 
 
 if __name__ == "__main__":

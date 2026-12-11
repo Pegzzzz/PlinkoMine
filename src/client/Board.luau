@@ -339,9 +339,11 @@ end
 function Board:refreshCarts()
 	local st = self.app.state
 	local perk = self.app.stats.cartPerk or 0
+	local epoch = self.worldId == "brainrot" and math.floor(workspace:GetServerTimeNow() / Config.ChaosPeriod) or nil
 	for k, cart in self.carts do
-		local lvl = (st.carts or {})[k] or 0
-		local m = Stats.cartMult(k, lvl, perk, self.app.stats.cartStar)
+		local src = epoch and Mine.chaosCart(k, epoch) or k
+		local lvl = (st.carts or {})[src] or 0
+		local m = Stats.cartMult(src, lvl, perk, self.app.stats.cartStar)
 		cart.mult = m
 		cart.label.Text = "x" .. (m >= 100 and Format.num(m) or string.format("%.3g", m))
 		local mc = Board.multColor(m)
@@ -652,14 +654,23 @@ function Board:openChest(b)
 end
 
 ---------------------------------------------------------------- zone look
-function Board:setZone(zone)
-	if zone == self.zone then
+function Board:setZone(zone, worldId)
+	if zone == self.zone and worldId == self.worldId then
 		return
 	end
 	local first = self.zone == 0
 	self.zone = zone
+	self.worldId = worldId
 	local z = Mine.zone(zone)
-	Style.setImage(self.backdrop, "bg_zone_" .. zone, z.sky)
+	local w = worldId and Config.WorldById[worldId]
+	if w then
+		z = { sky = w.sky, tint = w.tint, amb = w.tint }
+	end
+	Style.setImage(self.backdrop, w and ("bg_world_" .. w.id) or ("bg_zone_" .. zone), z.sky)
+	if self.darkOverlay then
+		self.darkOverlay.BackgroundTransparency = 1
+	end
+	self.chaosEpoch = nil
 	for _, bl in self.blobs do
 		local h, sat = z.tint:ToHSV()
 		bl.f.ImageColor3 = Color3.fromHSV((h + bl.hueOff) % 1, math.max(0.5, sat), 1)
@@ -674,7 +685,10 @@ function Board:setZone(zone)
 		self:flash()
 	end
 	if self.app.onZoneLook then
-		self.app:onZoneLook(zone)
+		self.app:onZoneLook(w and ("world_" .. w.id) or zone)
+	end
+	if w and not first then
+		self:floatText(CX, H * 0.35, "WELCOME TO " .. w.name .. "!", z.tint, 22)
 	end
 end
 
@@ -828,6 +842,11 @@ function Board:spawnPick(x, kind, y)
 		ids = {},
 		skin = Stats.skinById[self.app.state.skin or "classic"] or Config.Skins[1],
 	}
+	if self.worldId == "backrooms" and b.kind == "normal" and self.rng:NextNumber() < 0.07 then
+		b.kind = "drill"
+		b.noclip = true
+		self:floatText(b.x, b.y + 30, "NOCLIP!", C(255, 240, 150), 11)
+	end
 	if b.kind == "drill" or b.kind == "star" then
 		b.energy = math.huge
 	end
@@ -862,6 +881,7 @@ function Board:spawnPick(x, kind, y)
 	else
 		glow.BackgroundTransparency = 1
 	end
+	f.ImageTransparency = b.noclip and 0.55 or 0
 	b.frame = f
 	table.insert(self.picks, b)
 	return b
@@ -896,10 +916,20 @@ function Board:spawnNugget(peg, id, vx)
 	f.Visible = true
 	local idx = peg.canMine and peg.ore or 1
 	local col = Config.Ores[idx].color
-	if Style.imageId("nugget") then
-		f.ImageColor3 = col
+	local skinId = self.app.state.nuggetSkin
+	local skin = skinId and Stats.relicById[skinId]
+	if skin then
+		Style.setImage(f, skin.img, col)
+		f.ImageColor3 = C(255, 255, 255)
+		f.Size = UDim2.fromOffset(B.NuggetSize * 1.35, B.NuggetSize * 1.35)
 	else
-		f.BackgroundColor3 = col
+		Style.setImage(f, "nugget", col)
+		f.Size = UDim2.fromOffset(B.NuggetSize, B.NuggetSize)
+		if Style.imageId("nugget") then
+			f.ImageColor3 = col
+		else
+			f.BackgroundColor3 = col
+		end
 	end
 	f.Glow.ImageColor3 = col
 	f.Glow.ImageTransparency = idx == 1 and 1 or 0.5
@@ -1798,7 +1828,139 @@ function Board:showPinata(n, dur)
 	self:floatText(CX, 270, "WHACK THE PINATA!", C(255, 150, 220), 15)
 end
 
+-- THE BACKROOMS: a shadow that drifts along the bottom. Click it before it fades.
+function Board:showEntity(n, life)
+	self:endCritter()
+	local en = { n = n, t = 0, life = life or 7, kind = "entity", dir = self.rng:NextNumber() < 0.5 and 1 or -1 }
+	en.btn, en.sc = self:clickable("entity", 64, C(240, 230, 160), function()
+		if self.critter ~= en then
+			return
+		end
+		local x, y = en.btn.Position.X.Offset, en.btn.Position.Y.Offset
+		self:endCritter()
+		self:burst(x, y, C(240, 230, 160), 40)
+		self:ring(x, y, Style.Colors.gem, 180)
+		task.spawn(function()
+			self.app:eventClick(n)
+		end)
+	end)
+	en.btn.Size = UDim2.fromOffset(48, 72)
+	self.critter = en
+	self:floatText(CX, B.CartTop - 110, "THE ENTITY IS HERE... CLICK IT!", C(240, 230, 160), 14)
+end
+
+-- BRAINROT BAY: three silly critters bounce down. Each click pays coins.
+function Board:showRain(n, life)
+	for _, r in self.rain or {} do
+		r.btn:Destroy()
+	end
+	self.rain = {}
+	local names = { "critter_banana", "critter_rock", "critter_cup" }
+	for i = 1, 3 do
+		local r = { n = n, t = 0, life = life or 10, x = 90 + (i - 1) * (W - 180) / 2, y = -40 - i * 50, vx = (self.rng:NextNumber() - 0.5) * 120, vy = 0 }
+		r.btn, r.sc = self:clickable(names[i], 60, Color3.fromHSV(self.rng:NextNumber(), 0.6, 1), function()
+			if r.dead then
+				return
+			end
+			r.dead = true
+			local x, y = r.x, r.y
+			r.btn:Destroy()
+			self.overClickable = false
+			self:burst(x, y, GOLD, 30)
+			self:ring(x, y, GOLD, 160)
+			self.app:sound("jackpot", 0.1)
+			task.spawn(function()
+				local res = self.app:eventClick(n)
+				if res and res.coins then
+					self:floatText(x, y - 30, "+" .. Format.num(res.coins), GOLD, 18)
+				end
+			end)
+		end)
+		table.insert(self.rain, r)
+	end
+	self:floatText(CX, 140, "BRAINROT RAIN! CLICK THEM!", C(255, 150, 220), 16)
+end
+
+function Board:updateWorld(dt)
+	-- falling critters
+	if self.rain then
+		local alive = 0
+		for _, r in self.rain do
+			if not r.dead then
+				r.t += dt
+				if r.t > r.life then
+					r.dead = true
+					r.btn:Destroy()
+				else
+					alive += 1
+					r.vy = math.min(r.vy + 300 * dt, 260)
+					r.x += r.vx * dt
+					r.y += r.vy * dt
+					if r.x < 40 or r.x > W - 40 then
+						r.vx = -r.vx
+						r.x = math.clamp(r.x, 40, W - 40)
+					end
+					if r.y > B.CartTop - 40 then
+						r.y = B.CartTop - 40
+						r.vy = -math.abs(r.vy) * 0.85 - 120
+					end
+					r.btn.Position = UDim2.fromOffset(r.x, r.y)
+					r.btn.Rotation = math.sin(r.t * 6) * 18
+					r.sc.Scale = 1 + 0.08 * math.sin(r.t * 12)
+				end
+			end
+		end
+		if alive == 0 then
+			self.rain = nil
+			self.overClickable = false
+		end
+	end
+	local wid = self.worldId
+	-- LIGHTS OUT
+	if not self.darkOverlay then
+		self.darkOverlay = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C(0, 0, 0), BackgroundTransparency = 1, ZIndex = 8, Active = false, Parent = self.world })
+	end
+	if wid == "backrooms" then
+		local lo = Config.LightsOut
+		local t = workspace:GetServerTimeNow() % lo.period
+		local dark = t < lo.dark
+		local a = 1
+		if dark then
+			a = 0.35
+			if t < 0.5 or (t > 1.0 and t < 1.2) then
+				a = self.rng:NextNumber() < 0.5 and 0.2 or 0.9 -- flicker
+			end
+		end
+		self.darkOverlay.BackgroundTransparency = a
+		if dark and not self.wasDark then
+			self:floatText(CX, H * 0.3, "LIGHTS OUT! x" .. lo.mult .. " COINS", C(255, 240, 150), 20)
+			self.app:sound("shatter", 0)
+		end
+		self.wasDark = dark
+	else
+		self.darkOverlay.BackgroundTransparency = 1
+		self.wasDark = false
+	end
+	-- CHAOS CARTS
+	if wid == "brainrot" then
+		local e = math.floor(workspace:GetServerTimeNow() / Config.ChaosPeriod)
+		if e ~= self.chaosEpoch then
+			local first = self.chaosEpoch == nil
+			self.chaosEpoch = e
+			self:refreshCarts()
+			if not first then
+				self:floatText(CX, B.CartTop - 90, "CHAOS CARTS! SHUFFLE!", C(255, 150, 220), 18)
+				for k in self.carts do
+					self:bumpCart(k, 0.5)
+				end
+				self.shake = math.max(self.shake, 6)
+			end
+		end
+	end
+end
+
 function Board:updateEvents(dt)
+	self:updateWorld(dt)
 	local st = self.star
 	if st then
 		st.t += dt
@@ -1826,7 +1988,12 @@ function Board:updateEvents(dt)
 	if c.t >= c.life then
 		local kind = c.kind
 		self:endCritter()
-		self:floatText(CX, H * 0.45, kind == "goblin" and "THE GOBLIN GOT AWAY!" or "THE PINATA FLEW OFF!", C(200, 200, 220), 13)
+		self:floatText(CX, H * 0.45, kind == "goblin" and "THE GOBLIN GOT AWAY!" or (kind == "entity" and "IT VANISHED..." or "THE PINATA FLEW OFF!"), C(200, 200, 220), 13)
+	elseif c.kind == "entity" then
+		local p = c.t / c.life
+		local x = c.dir > 0 and (60 + p * (W - 120)) or (W - 60 - p * (W - 120))
+		c.btn.Position = UDim2.fromOffset(x, B.CartTop - 70 + math.sin(c.t * 2) * 6)
+		c.btn.ImageTransparency = 0.15 + 0.35 * (0.5 + 0.5 * math.sin(c.t * 7))
 	elseif c.kind == "goblin" then
 		-- zig-zags along the bottom, hopping
 		local p = c.t / c.life

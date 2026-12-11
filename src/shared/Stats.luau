@@ -373,7 +373,7 @@ for _, r in Config.Relics do
 end
 
 function Stats.relicStars(count)
-	return math.clamp((count or 0) - 1, 0, 5)
+	return math.clamp((count or 0) - 1, 0, Config.RelicMaxStars)
 end
 
 function Stats.relicBonus(id, count)
@@ -405,15 +405,19 @@ function Stats.relicTotals(data, passes)
 	local owned = data.relics or {}
 	local slots = Stats.relicSlots(data, passes)
 	local seen = {}
-	for i, id in data.relicEquip or {} do
-		if i > slots then
-			break
-		end
+	local used = 0
+	for _, id in data.relicEquip or {} do
 		local r = Stats.relicById[id]
-		if r and not seen[id] and (owned[id] or 0) > 0 then
+		if r and r.kind ~= "nugget" and not seen[id] and (owned[id] or 0) > 0 and used < slots then
 			seen[id] = true
+			used += 1
 			t[r.stat] += Stats.relicBonus(id, owned[id])
 		end
+	end
+	local nk = data.nuggetSkin
+	local nr = nk and Stats.relicById[nk]
+	if nr and nr.kind == "nugget" and (owned[nk] or 0) > 0 then
+		t[nr.stat] += Stats.relicBonus(nk, owned[nk])
 	end
 	return t
 end
@@ -443,8 +447,9 @@ function Stats.rarityOdds(luck)
 	return w
 end
 
--- r in [0,1) -> relic id
-function Stats.rollRelic(luck, r, r2)
+-- r in [0,1) -> relic id. world crates mix in (and favour) their exclusives;
+-- normal crates never give world exclusives.
+function Stats.rollRelic(luck, r, r2, world)
 	local odds = Stats.rarityOdds(luck)
 	local rarity = #odds
 	local acc = 0
@@ -455,13 +460,27 @@ function Stats.rollRelic(luck, r, r2)
 			break
 		end
 	end
-	local pool = {}
-	for _, rel in Config.Relics do
-		if rel.rarity == rarity then
-			table.insert(pool, rel.id)
+	for rar = rarity, 1, -1 do
+		local pool, total = {}, 0
+		for _, rel in Config.Relics do
+			if rel.rarity == rar and (rel.world == nil or rel.world == world) then
+				local w = (world and rel.world == world) and 4 or 1
+				table.insert(pool, { id = rel.id, w = w })
+				total += w
+			end
+		end
+		if total > 0 then
+			local x = r2 * total
+			for _, e in pool do
+				x -= e.w
+				if x <= 0 then
+					return e.id, rar
+				end
+			end
+			return pool[#pool].id, rar
 		end
 	end
-	return pool[math.clamp(math.floor(r2 * #pool) + 1, 1, #pool)], rarity
+	return Config.Relics[1].id, 1
 end
 
 function Stats.crateById(id)
@@ -475,19 +494,48 @@ end
 
 -- returns cost, currency
 function Stats.crateCost(crate, data)
+	local asc = math.min(30, data.ascensions or 0)
 	if crate.currency == "coins" then
 		local z = math.min((data.zone or 1) + 1, #Config.Zones)
-		return math.max(100, math.floor(Config.Zones[z].digCost * Config.CrateCoinFraction)), "coins"
+		return math.max(100, math.floor(Config.Zones[z].digCost * (crate.costMult or 0.2))), "coins"
 	elseif crate.currency == "gems" then
-		return math.floor(crate.cost * 3 ^ math.min(30, data.ascensions or 0)), "gems"
+		return math.floor(crate.cost * 3 ^ asc), "gems"
+	elseif crate.currency == "stardust" then
+		return math.floor(crate.cost * 2.2 ^ math.max(0, asc - 1)), "stardust"
 	end
 	return 0, "robux"
+end
+
+-- can this player open this crate right now? (false, reason)
+function Stats.crateOpen(crate, data)
+	if crate.unlockZone and (data.bestZone or 1) < crate.unlockZone then
+		return false, "REACH ZONE " .. crate.unlockZone
+	end
+	if crate.unlockAsc and (data.ascensions or 0) < crate.unlockAsc then
+		return false, "ASCEND FIRST"
+	end
+	if crate.world and data.world ~= crate.world then
+		return false, "ONLY IN " .. Config.WorldById[crate.world].name
+	end
+	return true
+end
+
+-- gems you get for a duplicate of a maxed relic
+function Stats.refundGems(rarity, data)
+	return math.floor(Config.RelicRefundGems * 2 ^ (rarity - 1) * 3 ^ math.min(30, data.ascensions or 0))
+end
+
+-- coins worth `minutes` of income (store coin bags, cash rain...). Never tiny: at least
+-- a slice of your next dig, so a bag always matters where you are.
+function Stats.incomeCoins(data, minutes)
+	local nxt = Config.Zones[(data.zone or 1) + 1] or Config.Zones[#Config.Zones]
+	return math.floor(math.max(300, (data.cpm or 0) * minutes, nxt.digCost * 0.02 * minutes))
 end
 
 function Stats.crateLuck(crate, data, passes)
 	passes = passes or {}
 	local l = crate.luck
-	if crate.currency == "coins" then
+	if crate.currency == "coins" and not crate.world then
 		l *= 1 + Config.CrateZoneLuck * ((data.zone or 1) - 1)
 	end
 	return l * (passes.lucky and 1.5 or 1)
