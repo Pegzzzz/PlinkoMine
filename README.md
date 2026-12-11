@@ -54,9 +54,9 @@ Install [Rojo](https://rojo.space) (the VS Code extension plus the Studio plugin
 | `src/client/Board.luau` | Plinko and mining physics, pixel rendering, particles, screen shake |
 | `src/client/UI.luau` | Shop, rebirth, store, skills and drop controls |
 
-## Turning on monetization
-Every pass and product is listed in `Config.GamePasses` / `Config.Products` with its price. Items with id `0` show as "SOON".
-Either create them on the Creator Dashboard and paste their IDs in, or give the Open Cloud API key the **game-pass** and **developer-product** read/write permissions so they can be created automatically.
+## Monetization
+
+All 10 game passes and 13 developer products are created on Roblox and wired into `Config.GamePasses` / `Config.Products` (their ids are in `src/shared/Config.luau`). Prices and icons can be changed on the Creator Dashboard; if you add a new item, create it there and put its id in Config.
 
 ## Testing helpers
 In `Config.Studio`: `GrantAllPasses = true` gives you every pass in Studio, and `StartCoins = 1e6` gives you coins in Studio.

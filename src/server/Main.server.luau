@@ -1342,10 +1342,12 @@ local productHandlers = {
 		addCoins(s, incomeCoins(s, 60))
 	end,
 	gems = function(s)
-		s.data.gems += 25
+		local d = s.data
+		d.gems += math.floor(25 * (1 + ((d.bestZone or 1) - 1) / 2) * 3 ^ math.min(30, d.ascensions or 0))
 	end,
 	gemsbig = function(s)
-		s.data.gems += 200
+		local d = s.data
+		d.gems += math.floor(250 * (1 + ((d.bestZone or 1) - 1) / 2) * 3 ^ math.min(30, d.ascensions or 0))
 	end,
 	skipgolem = function(s)
 		if not skipGolem(s) then
