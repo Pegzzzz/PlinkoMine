@@ -8,7 +8,7 @@ local C = Color3.fromRGB
 
 local Config = {}
 
-Config.Version = "0.6.0"
+Config.Version = "0.7.0"
 Config.DataStoreName = "PlinkoMine_v3"
 
 -- Board geometry (design pixels; the UI scales it to the screen).
@@ -35,6 +35,21 @@ Config.Board = {
 
 -- Uploaded sprite ids ("rbxassetid://123"). Empty = drawn with coloured squares instead.
 Config.Images = {
+	bg_zone_1 = "rbxassetid://106704345293155",
+	bg_zone_2 = "rbxassetid://139425404950339",
+	bg_zone_3 = "rbxassetid://119556739904453",
+	bg_zone_4 = "rbxassetid://104447428250875",
+	bg_zone_5 = "rbxassetid://123906973092397",
+	bg_zone_6 = "rbxassetid://71422638532071",
+	bg_zone_7 = "rbxassetid://103601408339067",
+	bg_zone_8 = "rbxassetid://80731533391356",
+	bg_zone_9 = "rbxassetid://104854852490508",
+	bg_zone_10 = "rbxassetid://97927992588110",
+	bg_zone_11 = "rbxassetid://94551760772257",
+	bg_zone_12 = "rbxassetid://102614100152029",
+	bg_zone_13 = "rbxassetid://122753391689925",
+	bg_zone_14 = "rbxassetid://92562955121944",
+	bg_zone_15 = "rbxassetid://91680381406243",
 	cart_cosmic = "rbxassetid://90757627147027",
 	cart_rainbow = "rbxassetid://122532988054603",
 	icon_fever = "rbxassetid://73068948175429",
@@ -340,8 +355,8 @@ Config.Products = {
 
 -- Optional sound asset ids, e.g. "rbxassetid://12345". Empty = silent.
 Config.Sounds = {
-	drop = "rbxassetid://124500626202292",
-	hit = "rbxassetid://111681740856618",
+	drop = "rbxassetid://97417073417324",
+	hit = "rbxassetid://113041114166295",
 	zone = "rbxassetid://94206846198327",
 	golem = "rbxassetid://114769261392274",
 	jackpot = "rbxassetid://115874470010021",
@@ -349,11 +364,30 @@ Config.Sounds = {
 	shatter = "rbxassetid://126169160978037",
 	levelup = "rbxassetid://119818950624123",
 	rainbow = "rbxassetid://93889795578865",
-	nugget = "rbxassetid://105441880329158",
+	nugget = "rbxassetid://91255647316196",
 	fever = "rbxassetid://105020708541260",
 	chest = "rbxassetid://77113337133801",
 	skill = "rbxassetid://125459139067328",
 	boom = "rbxassetid://91506261923833",
+}
+
+-- Background music, one original chiptune loop per zone (tools/make_music.py)
+Config.Music = {
+	"rbxassetid://122861897501005",
+	"rbxassetid://110975926378290",
+	"rbxassetid://80600623259436",
+	"rbxassetid://110892204918672",
+	"rbxassetid://121647967485663",
+	"rbxassetid://129379625270292",
+	"rbxassetid://115398150761856",
+	"rbxassetid://78075442798541",
+	"rbxassetid://74008907704178",
+	"rbxassetid://97597658097006",
+	"rbxassetid://118659636405307",
+	"rbxassetid://136953105868660",
+	"rbxassetid://77465685468332",
+	"rbxassetid://74015479108445",
+	"rbxassetid://124313346194340",
 }
 
 -- Testing helpers (only apply inside Roblox Studio)

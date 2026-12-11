@@ -19,11 +19,22 @@ local W, H = B.W, B.H
 local PR = B.PickRadius
 local PEGR = B.PegRadius
 local HALF = PEGR
+local NR = B.NuggetSize / 2
 local LANE = Mine.LANE
 local GS = B.BossSize
 local CX = Mine.CX
 local LAST_ROW_Y = B.Top + (B.Rows - 1) * B.RowGap
 local MAX_PARTICLES = 380
+local ROW_PITCH = {}
+do
+	local penta = { 0, 2, 4, 7, 9 }
+	for r = 0, 11 do
+		-- top rows high, bottom rows low
+		local k = math.floor((11 - r) * 8 / 11 + 0.5)
+		local semis = penta[k % 5 + 1] + 12 * (k // 5) - 7
+		ROW_PITCH[r + 1] = 2 ^ (semis / 12)
+	end
+end
 local MAX_RINGS = 40
 local DRILL_COLOR = C(90, 222, 255)
 local TNT_COLOR = C(255, 80, 60)
@@ -84,13 +95,22 @@ function Board.new(container, app)
 		Parent = world,
 	}, "bg_wall", C(30, 26, 24))
 	self.wall.BackgroundTransparency = 1
+	self.wall.Visible = not Style.imageId("bg_zone_1")
+	-- the zone's own pixel-art scene
+	self.backdrop = Style.image({ Size = UDim2.fromOffset(W, H), Parent = world }, "bg_zone_1", C(30, 20, 60))
 	self.shadeTop = make("Frame", { Size = UDim2.fromOffset(W, H), BackgroundColor3 = C(255, 255, 255), BackgroundTransparency = 0.2, Parent = world })
 	self.skyGradient = make("UIGradient", {
 		Rotation = 90,
 		Color = ColorSequence.new(C(60, 20, 120), C(10, 4, 30)),
-		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.6, 0.35), NumberSequenceKeypoint.new(1, 0.05) }),
+		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.75), NumberSequenceKeypoint.new(0.5, 0.6), NumberSequenceKeypoint.new(1, 0.85) }),
 		Parent = self.shadeTop,
 	})
+	-- big slow colour blobs drifting around (lava-lamp aurora)
+	self.blobs = {}
+	for k = 1, 4 do
+		local f = Style.glow({ AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(420, 420), ImageTransparency = 0.82, Parent = world }, C(255, 255, 255))
+		table.insert(self.blobs, { f = f, ph = k * 1.7, sp = 0.13 + k * 0.04, hueOff = k * 0.17 })
+	end
 	-- big soft spotlight behind the triangle
 	self.spot = Style.glow({
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -379,6 +399,16 @@ function Board:buildPegs()
 		}, C(255, 255, 255))
 		local im = Style.image({ Size = UDim2.fromScale(1, 1), ZIndex = 1, Parent = holder }, "ore_stone", Config.Ores[1].color)
 		make("UICorner", { CornerRadius = UDim.new(1, 0), Parent = im })
+		-- googly eyes: ores watch the pickaxes, plain rocks are asleep
+		local eyes = {}
+		for k = -1, 1, 2 do
+			local white = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, k * 5, 0.5, -1), Size = UDim2.fromOffset(8, 9), BackgroundColor3 = C(255, 255, 255), ZIndex = 2, Parent = holder })
+			make("UICorner", { CornerRadius = UDim.new(1, 0), Parent = white })
+			make("UIStroke", { Thickness = 1, Color = C(20, 10, 30), Parent = white })
+			local pupil = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(4, 4), BackgroundColor3 = C(15, 8, 25), ZIndex = 3, Parent = white })
+			make("UICorner", { CornerRadius = UDim.new(1, 0), Parent = pupil })
+			table.insert(eyes, { white = white, pupil = pupil })
+		end
 		local hard = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C(0, 0, 0), BackgroundTransparency = 0.45, Visible = false, ZIndex = 2, Parent = holder })
 		make("UICorner", { CornerRadius = UDim.new(1, 0), Parent = hard })
 		local lock = Style.image({ AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(1.15, 1.15), Size = UDim2.fromOffset(14, 14), ZIndex = 3, Parent = hard }, "pick_wooden", C(200, 60, 60))
@@ -405,6 +435,10 @@ function Board:buildPegs()
 			flash = flash,
 			ore = 1,
 			canMine = true,
+			eyes = eyes,
+			blinkAt = self.rng:NextNumber() * 5,
+			wob = 0,
+			ph = self.rng:NextNumber() * 6.28,
 		}
 		self.pegs[i] = peg
 		self.pegRows[p.row] = self.pegRows[p.row] or {}
@@ -440,6 +474,74 @@ function Board:refreshOres(animate)
 			peg.ore = ore
 			peg.canMine = can
 			peg.painted = true
+			peg.awake = ore > 1
+			self:paintEyes(peg, peg.awake and 9 or 2)
+		end
+	end
+end
+
+function Board:paintEyes(peg, h)
+	if peg.eyeH == h then
+		return
+	end
+	peg.eyeH = h
+	for _, e in peg.eyes do
+		e.white.Size = UDim2.fromOffset(8, h)
+		e.pupil.Visible = h > 4
+		e.white.BackgroundColor3 = h > 2 and C(255, 255, 255) or C(30, 20, 40)
+	end
+end
+
+-- blinking, looking at the nearest pickaxe, wobbling when hit, gentle bobbing
+function Board:animatePegs(dt)
+	local t = self.time
+	local picks = self.picks
+	for _, peg in self.pegs do
+		local wob = peg.wob
+		if wob > 0 then
+			wob = math.max(0, wob - dt)
+			peg.wob = wob
+			peg.holder.Rotation = math.sin(t * 45) * 40 * wob
+		elseif peg.holder.Rotation ~= 0 then
+			peg.holder.Rotation = 0
+		end
+		peg.holder.Position = UDim2.fromOffset(peg.x, peg.y + math.sin(t * 2.2 + peg.ph) * 1.2)
+		if peg.awake then
+			if wob > 0.3 then
+				self:paintEyes(peg, 2)
+			elseif t >= peg.blinkAt then
+				self:paintEyes(peg, 1)
+				if t >= peg.blinkAt + 0.12 then
+					peg.blinkAt = t + 2 + self.rng:NextNumber() * 5
+				end
+			else
+				self:paintEyes(peg, 9)
+			end
+			local tx, ty, bd = nil, nil, 260 * 260
+			for _, b in picks do
+				local d = (b.x - peg.x) ^ 2 + (b.y - peg.y) ^ 2
+				if d < bd then
+					tx, ty, bd = b.x, b.y, d
+				end
+			end
+			local lx, ly
+			if tx then
+				local dx, dy = tx - peg.x, ty - peg.y
+				local d = math.max(1, math.sqrt(dx * dx + dy * dy))
+				lx, ly = dx / d, dy / d
+			else
+				lx, ly = math.sin(t * 0.7 + peg.ph), 0.4 * math.cos(t * 0.5 + peg.ph)
+			end
+			local off = UDim2.new(0.5, math.floor(lx * 2 + 0.5), 0.5, math.floor(ly * 2 + 0.5))
+			for _, e in peg.eyes do
+				e.pupil.Position = off
+			end
+		elseif t >= peg.blinkAt then
+			-- sleepy rocks snore a Z now and then
+			peg.blinkAt = t + 6 + self.rng:NextNumber() * 14
+			if self.rng:NextNumber() < 0.35 and #self.texts < 20 then
+				self:floatText(peg.x + 10, peg.y - 14, "z", C(200, 200, 255), 7)
+			end
 		end
 	end
 end
@@ -556,6 +658,11 @@ function Board:setZone(zone)
 	local first = self.zone == 0
 	self.zone = zone
 	local z = Mine.zone(zone)
+	Style.setImage(self.backdrop, "bg_zone_" .. zone, z.sky)
+	for _, bl in self.blobs do
+		local h, sat = z.tint:ToHSV()
+		bl.f.ImageColor3 = Color3.fromHSV((h + bl.hueOff) % 1, math.max(0.5, sat), 1)
+	end
 	self.world.BackgroundColor3 = z.sky
 	self.wall.ImageColor3 = z.tint
 	self.skyGradient.Color = ColorSequence.new(lighten(z.sky, 0.25), darken(z.sky, 0.7))
@@ -564,6 +671,9 @@ function Board:setZone(zone)
 	if not first then
 		self:celebrate(z.amb)
 		self:flash()
+	end
+	if self.app.onZoneLook then
+		self.app:onZoneLook(zone)
 	end
 end
 
@@ -693,7 +803,9 @@ function Board:getPickFrame()
 			Parent = f,
 		})
 		make("UICorner", { CornerRadius = UDim.new(1, 0), Parent = f.Glow })
+		make("UIScale", { Name = "Pop", Parent = f })
 	end
+	f.Pop.Scale = 0.4
 	f.Visible = true
 	return f
 end
@@ -770,6 +882,7 @@ function Board:spawnNugget(peg, id, vx)
 			Size = UDim2.fromOffset(B.NuggetSize, B.NuggetSize),
 			Parent = self.nuggetLayer,
 		}, "nugget", C(200, 200, 200))
+		Style.glow({ Name = "Glow", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(2.6, 2.6), ImageTransparency = 0.55, ZIndex = 0, Parent = f }, C(255, 255, 255))
 	end
 	f.Visible = true
 	local idx = peg.canMine and peg.ore or 1
@@ -779,15 +892,27 @@ function Board:spawnNugget(peg, id, vx)
 	else
 		f.BackgroundColor3 = col
 	end
-	-- nuggets on a lane boundary pick a side
-	local drift = vx or 0
-	local lane = (peg.x - Mine.LEFT) / LANE
-	if math.abs(lane - math.floor(lane + 0.5)) < 0.05 then
-		drift = (self.rng:NextNumber() < 0.5 and -1 or 1) * (25 + self.rng:NextNumber() * 15)
+	f.Glow.ImageColor3 = col
+	f.Glow.ImageTransparency = idx == 1 and 1 or 0.5
+	-- nuggets pop out under the ore and bounce down through the triangle like a plinko ball
+	local n = {
+		x = peg.x + (self.rng:NextNumber() - 0.5) * 6,
+		y = peg.y + PEGR + NR + 1,
+		vx = (vx or 0) + (self.rng:NextNumber() - 0.5) * 70,
+		vy = 40,
+		id = id,
+		frame = f,
+		life = 0,
+		rot = 0,
+		color = col,
+		ore = idx,
+	}
+	-- too many on screen: the extra ones skip the bouncing (keeps the frame rate up)
+	if #self.nuggets > 220 then
+		n.fast = true
 	end
-	local n = { x = peg.x, y = peg.y + HALF, vx = drift, vy = -60 - self.rng:NextNumber() * 40, id = id, frame = f, life = 0, rot = 0, color = col }
 	-- MAGNET skill: fly to the best cart within 2 lanes. MYTHRIL power: sometimes lean one lane richer.
-	local lane0 = Mine.cartAt(peg.x + drift * 0.3)
+	local lane0 = Mine.cartAt(peg.x)
 	local magnetSkill = self.app:active("magnet")
 	local reach = magnetSkill and 2 or 1
 	if magnetSkill or (Stats.hasTrait(self.app.stats.pickTier or 0, "magnet") and self.rng:NextNumber() < 0.25 * (self.app.stats.traitPower or 1)) then
@@ -857,6 +982,33 @@ local function collideWalls(o, r)
 	end
 end
 
+-- the (at most two) ores of a row that a body at x can touch
+function Board:rowPegs(row, x)
+	local list = self.pegRows[row]
+	if not list then
+		return nil
+	end
+	local n = #list
+	local c0 = math.floor((x - CX) / Mine.GAP + (n - 1) / 2)
+	return list[c0 + 1], list[c0 + 2]
+end
+
+-- something that hasn't moved for a moment gets a kick toward the middle
+local function unstick(o, h, rng)
+	o.chkT = (o.chkT or 0) + h
+	if o.chkT < 0.35 then
+		return
+	end
+	o.chkT = 0
+	local dx, dy = o.x - (o.chkX or -999), o.y - (o.chkY or -999)
+	o.chkX, o.chkY = o.x, o.y
+	if dx * dx + dy * dy < 36 then
+		o.vx = (o.x < CX and 1 or -1) * (150 + rng:NextNumber() * 80)
+		o.vy = -160
+		o.y -= 3
+	end
+end
+
 function Board:stepPick(b, h)
 	if b.dead then
 		return
@@ -883,15 +1035,17 @@ function Board:stepPick(b, h)
 	if b.y > B.Top - B.RowGap and b.y < B.CartTop then
 		local ri = math.floor((b.y - B.Top) / B.RowGap + 0.5)
 		for row = ri - 1, ri + 1 do
-			local list = self.pegRows[row]
-			if list then
-				for _, peg in list do
-					if self:pegActive(peg) then
-						self:pickVsPeg(b, peg)
-						if b.dead then
-							return
-						end
-					end
+			local p1, p2 = self:rowPegs(row, b.x)
+			if p1 and self:pegActive(p1) then
+				self:pickVsPeg(b, p1)
+				if b.dead then
+					return
+				end
+			end
+			if p2 and self:pegActive(p2) then
+				self:pickVsPeg(b, p2)
+				if b.dead then
+					return
 				end
 			end
 		end
@@ -900,9 +1054,12 @@ function Board:stepPick(b, h)
 		end
 	end
 
+	if b.kind ~= "drill" then
+		unstick(b, h, self.rng)
+	end
 	if b.y > B.CartTop then
 		self:landPick(b)
-	elseif b.life > 15 then
+	elseif b.life > 12 then
 		self:shatterPick(b)
 	end
 end
@@ -938,6 +1095,7 @@ function Board:pickVsPeg(b, peg)
 	end
 	b.vx += (self.rng:NextNumber() - 0.5) * 30
 	b.spin = (b.vx > 0 and 1 or -1) * (300 + self.rng:NextNumber() * 300)
+	b.frame.Pop.Scale = 1.35
 	if fresh then
 		self:hitPeg(b, peg)
 	end
@@ -1074,6 +1232,7 @@ function Board:mineBlock(peg, b)
 		table.insert(b.ids, id)
 	end
 	peg.scale.Scale = 1.3
+	peg.wob = 0.45
 	peg.flash.ImageTransparency = 0.15
 	local idx = peg.canMine and peg.ore or 1
 	local col = Config.Ores[idx].color
@@ -1088,7 +1247,8 @@ function Board:mineBlock(peg, b)
 		self.lastHardText = self.time
 		self:floatText(peg.x, peg.y - 18, "TOO HARD! GET A BETTER PICK", C(255, 90, 90), 12)
 	end
-	self.app:sound("hit", 0.15)
+	-- each row is a note of a pentatonic scale: a falling pickaxe plays a little tune
+	self.app:sound("hit", 0, ROW_PITCH[(peg.row or 0) + 1] or 1)
 end
 
 -- TNT / blast: knocks nuggets out of every block in range (and hurts the golem)
@@ -1154,13 +1314,35 @@ function Board:landPick(b)
 	end
 end
 
+function Board:nuggetVsPeg(c, peg)
+	if not peg or not self:pegActive(peg) then
+		return
+	end
+	local nx, ny = circleVsCircle(c, peg.x, peg.y, NR)
+	if not nx then
+		return
+	end
+	local vn = c.vx * nx + c.vy * ny
+	if vn < 0 then
+		c.vx -= 1.4 * vn * nx
+		c.vy -= 1.4 * vn * ny
+	end
+	if math.abs(nx) < 0.2 and ny < 0 then
+		c.vx += (self.rng:NextNumber() < 0.5 and -1 or 1) * (40 + self.rng:NextNumber() * 40)
+	end
+	c.vx += (self.rng:NextNumber() - 0.5) * 20
+	-- the ore it lands on wobbles a little
+	if (peg.wob or 0) < 0.2 then
+		peg.wob = 0.25
+	end
+end
+
 function Board:stepNugget(c, h)
 	if c.dead then
 		return
 	end
 	c.life += h
 	c.vy = math.min(c.vy + B.Gravity * h, 700)
-	c.vx *= 0.995
 	if c.target then
 		c.vx = math.clamp((c.target - c.x) * 5, -260, 260)
 		if c.magnet and c.life < 0.6 then
@@ -1169,8 +1351,33 @@ function Board:stepNugget(c, h)
 	end
 	c.x += c.vx * h
 	c.y += c.vy * h
-	c.rot += 240 * h
-	collideWalls(c, B.NuggetSize / 2)
+	c.rot += c.vx * 3 * h
+	collideWalls(c, NR)
+	-- bounce off the ores (magnet nuggets fly straight to their cart)
+	if not c.target and not c.fast and c.y > B.Top - B.RowGap and c.y < LAST_ROW_Y + B.RowGap then
+		local ri = math.floor((c.y - B.Top) / B.RowGap + 0.5)
+		for row = ri - 1, ri + 1 do
+			local p1, p2 = self:rowPegs(row, c.x)
+			self:nuggetVsPeg(c, p1)
+			self:nuggetVsPeg(c, p2)
+		end
+		-- the golem is a wall for nuggets
+		if self.golem.alive then
+			local g = Mine.golemPos
+			local half = GS / 2
+			if math.abs(c.x - g.x) < half + NR and math.abs(c.y - g.y) < half + NR then
+				if c.y < g.y - half then
+					c.y = g.y - half - NR
+					c.vy = -math.abs(c.vy) * 0.3
+					c.vx += (c.x < g.x and -1 or 1) * 80
+				else
+					c.x = c.x < g.x and g.x - half - NR or g.x + half + NR
+					c.vx = (c.x < g.x and -1 or 1) * math.abs(c.vx) * 0.5
+				end
+			end
+		end
+		unstick(c, h, self.rng)
+	end
 	if c.y > B.CartTop then
 		c.dead = true
 		local cart = Mine.cartAt(c.x)
@@ -1181,7 +1388,7 @@ function Board:stepNugget(c, h)
 		for _ = 1, 3 do
 			self:particle(c.x, B.CartTop + 8, (self.rng:NextNumber() - 0.5) * 100, -80 - self.rng:NextNumber() * 80, c.color, 3, 0.4)
 		end
-	elseif c.life > 10 then
+	elseif c.life > 14 then
 		c.dead = true
 	end
 end
@@ -1492,10 +1699,15 @@ function Board:update(dt)
 		for _, b in self.picks do
 			self:stepPick(b, h)
 		end
+	end
+	local nsteps = math.max(1, math.ceil(steps / 2))
+	local hn = dt / nsteps
+	for _ = 1, nsteps do
 		for _, c in self.nuggets do
-			self:stepNugget(c, h)
+			self:stepNugget(c, hn)
 		end
 	end
+	self:animatePegs(dt)
 
 	-- block bounce-back
 	for _, peg in self.pegs do
@@ -1516,7 +1728,7 @@ function Board:update(dt)
 		end
 	end
 	local gs = self.golemV.scale.Scale
-	if gs < 1 then
+	if gs < 0.98 then
 		self.golemV.scale.Scale = math.min(1, gs + dt * 2.5)
 	end
 
@@ -1547,6 +1759,8 @@ function Board:update(dt)
 			b.rot += (b.spin or (b.vx * 2 + 220)) * dt
 			b.frame.Position = UDim2.fromOffset(b.x, b.y)
 			b.frame.Rotation = b.kind == "drill" and 135 or b.rot
+			local pop = b.frame.Pop
+			pop.Scale = 1 + (pop.Scale - 1) * math.exp(-dt * 12)
 			if trail then
 				self:emitTrail(b)
 			end
@@ -1568,7 +1782,7 @@ function Board:update(dt)
 			table.remove(self.nuggets, i)
 		else
 			c.frame.Position = UDim2.fromOffset(c.x, c.y)
-			c.frame.Rotation = math.floor(c.rot / 90) * 90
+			c.frame.Rotation = c.rot
 		end
 	end
 
@@ -1581,6 +1795,18 @@ function Board:update(dt)
 
 	self:updateAmbient(dt)
 	self:stepMeteors(dt)
+	for _, bl in self.blobs do
+		local a = self.time * bl.sp + bl.ph
+		bl.f.Position = UDim2.fromOffset(CX + math.cos(a) * W * 0.35, H * 0.5 + math.sin(a * 1.3) * H * 0.35)
+	end
+	-- golem breathes
+	if self.golem.alive and self.golemV.scale.Scale >= 1 then
+		self.golemV.scale.Scale = 1 + 0.035 * math.sin(self.time * 3)
+	end
+	-- carts rock gently
+	for k, cart in self.carts do
+		cart.holder.Rotation = math.sin(self.time * 2.5 + k) * 2.5
+	end
 
 	-- twinkling stars
 	for _, st in self.stars do

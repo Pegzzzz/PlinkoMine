@@ -5,6 +5,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local StarterGui = game:GetService("StarterGui")
 local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
 local TextChatService = game:GetService("TextChatService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -65,12 +66,22 @@ for name, id in Config.Sounds do
 	if id ~= "" then
 		local s = Instance.new("Sound")
 		s.SoundId = id
-		s.Volume = ({ hit = 0.22, nugget = 0.3, drop = 0.3, shatter = 0.3 })[name] or 0.5
+		s.Volume = ({ hit = 0.16, nugget = 0.1, drop = 0.16, shatter = 0.18, boom = 0.3, golem = 0.35 })[name] or 0.45
 		s.Parent = SoundService
 		sounds[name] = s
 	end
 end
 local lastSound = {}
+local soundGap = { hit = 0.07, nugget = 0.09, boom = 0.12 }
+
+-- background music: one loop per zone, crossfaded
+local MUSIC_VOLUME = 0.32
+local music = Instance.new("Sound")
+music.Name = "ZoneMusic"
+music.Looped = true
+music.Volume = 0
+music.Parent = SoundService
+local musicZone = nil
 
 ---------------------------------------------------------------- app
 local init
@@ -97,18 +108,48 @@ local App = {
 	drillHits = 0,
 }
 
-function App:sound(name, pitchVar)
+function App:sound(name, pitchVar, speed)
 	local s = sounds[name]
 	if not s or self.muted then
 		return
 	end
 	local now = os.clock()
-	if now - (lastSound[name] or 0) < 0.06 then
+	if now - (lastSound[name] or 0) < (soundGap[name] or 0.06) then
 		return
 	end
 	lastSound[name] = now
-	s.PlaybackSpeed = 1 + (math.random() - 0.5) * 2 * (pitchVar or 0)
+	s.PlaybackSpeed = speed or (1 + (math.random() - 0.5) * 2 * (pitchVar or 0))
 	SoundService:PlayLocalSound(s)
+end
+
+function App:onZoneLook(zone)
+	local id = (Config.Music or {})[zone]
+	if not id or zone == musicZone then
+		return
+	end
+	musicZone = zone
+	task.spawn(function()
+		if music.IsPlaying then
+			TweenService:Create(music, TweenInfo.new(0.8), { Volume = 0 }):Play()
+			task.wait(0.8)
+		end
+		if musicZone ~= zone then
+			return
+		end
+		music.SoundId = id
+		music.TimePosition = 0
+		music:Play()
+		TweenService:Create(music, TweenInfo.new(1.5), { Volume = self.muted and 0 or MUSIC_VOLUME }):Play()
+	end)
+end
+
+function App:setMuted(m)
+	self.muted = m
+	music.Volume = m and 0 or MUSIC_VOLUME
+	self.ui:toast(m and "SOUND OFF (M)" or "SOUND ON (M)", Style.Colors.text)
+	if self.ui.setMuteIcon then
+		self.ui:setMuteIcon(m)
+	end
 end
 
 function App:remaining(id)
@@ -587,8 +628,7 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	elseif input.KeyCode == Enum.KeyCode.R then
 		App:toggleAutoBuy()
 	elseif input.KeyCode == Enum.KeyCode.M then
-		App.muted = not App.muted
-		App.ui:toast(App.muted and "SOUND OFF (M)" or "SOUND ON (M)", Style.Colors.text)
+		App:setMuted(not App.muted)
 	elseif input.KeyCode == Enum.KeyCode.Escape or input.KeyCode == Enum.KeyCode.Q then
 		App.ui:close()
 	end

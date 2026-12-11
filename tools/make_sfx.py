@@ -85,9 +85,14 @@ def save(name, x, vol=0.35):
 
 N = lambda k: 440 * 2 ** ((k - 69) / 12)  # midi note -> Hz
 
-save("drop", tone(900, 300, 0.09, "tri"), 0.25)
-save("hit", mix(tone(1400, 1100, 0.05, "square", 0.25), tone(2800, 2600, 0.03, "sine") * 0.4), 0.22)
-save("nugget", seq([N(88), N(93)], 0.045, "square", 0.25), 0.2)
+# soft "bloop" when a pickaxe is dropped
+save("drop", tone(260, 520, 0.08, "sine") * np.exp(-np.linspace(0, 4, int(SR * 0.08))), 0.22)
+# marimba-like "tok" (the game pitches it per row, so a falling pickaxe plays a little tune)
+_x = t(0.22)
+save("hit", (np.sin(2 * np.pi * 659 * _x) + 0.35 * np.sin(2 * np.pi * 659 * 4 * _x) * np.exp(-_x * 40)) * np.exp(-_x * 18) * np.minimum(1, _x / 0.002), 0.3)
+# tiny glassy "tink" when a nugget lands in a cart
+_y = t(0.12)
+save("nugget", (np.sin(2 * np.pi * 1568 * _y) + 0.3 * np.sin(2 * np.pi * 3136 * _y)) * np.exp(-_y * 35), 0.2)
 save("buy", seq([N(76), N(83), N(88)], 0.05, "square", 0.5), 0.3)
 save("chest", seq([N(72), N(76), N(79), N(84), N(88)], 0.07, "square", 0.25), 0.35)
 save("skill", mix(tone(200, 1600, 0.35, "square", 0.3), tone(400, 3200, 0.35, "sine") * 0.4), 0.3)

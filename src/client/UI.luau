@@ -60,15 +60,24 @@ function UI.new(app)
 		bestCoins = 0,
 	}, UI)
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
+	-- full-screen background (behind the Roblox top bar too)
+	local bgGui = make("ScreenGui", {
+		Name = "PlinkoMinerBackground",
+		IgnoreGuiInset = true,
+		ResetOnSpawn = false,
+		DisplayOrder = -1,
+		Parent = playerGui,
+	})
+	-- the game itself sits below the Roblox top bar so its buttons never cover the coins
 	local gui = make("ScreenGui", {
 		Name = "PlinkoMinerUI",
-		IgnoreGuiInset = true,
+		IgnoreGuiInset = false,
 		ResetOnSpawn = false,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		Parent = playerGui,
 	})
 	self.gui = gui
-	local bg = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C(255, 255, 255), Parent = gui })
+	local bg = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C(255, 255, 255), Parent = bgGui })
 	self.bgGradient = make("UIGradient", {
 		Rotation = 90,
 		Color = ColorSequence.new(C(46, 16, 96), C(8, 4, 26)),
@@ -79,9 +88,13 @@ function UI.new(app)
 		ScaleType = Enum.ScaleType.Tile,
 		TileSize = UDim2.fromOffset(128, 128),
 		ImageTransparency = 0.9,
-		Parent = gui,
+		Parent = bgGui,
 	}, "bg_wall", C(18, 16, 20))
 	self.bgWall.BackgroundTransparency = 1
+	-- the zone scene, big and dimmed, behind everything
+	self.bgScene = Style.image({ Size = UDim2.fromScale(1, 1), ScaleType = Enum.ScaleType.Crop, ImageTransparency = 0.45, Parent = bgGui }, "bg_zone_1", C(20, 10, 40))
+	self.bgScene.BackgroundTransparency = 1
+	self.bgWall.Visible = not Style.imageId("bg_zone_1")
 
 	local root = make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -189,6 +202,11 @@ function UI:buildHud(root)
 	self.levelLabel = fit(label({ Size = UDim2.fromScale(1, 1), Text = "LV 1", TextSize = 9, ZIndex = 2, Parent = xpBack }), 13)
 end
 
+function UI:setMuteIcon(m)
+	self.muteBtn.Text = m and "MUTED" or "SOUND"
+	self.muteBtn.BackgroundColor3 = m and Colors.grey or Colors.blue
+end
+
 function UI:pulseCoins()
 	self.coinScale.Scale = 1.12
 	TweenService:Create(self.coinScale, TweenInfo.new(0.2, Enum.EasingStyle.Back), { Scale = 1 }):Play()
@@ -198,7 +216,11 @@ end
 function UI:buildRightTop(root)
 	local box = Style.panel({ Position = UDim2.fromOffset(RIGHT_X, 10), Size = UDim2.fromOffset(COL_W, 108), Parent = root })
 	self.zoneBox = box
-	self.zoneLabel = fit(label({ Position = UDim2.fromOffset(12, 8), Size = UDim2.new(1, -24, 0, 24), Text = "ZONE 1", TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, Parent = box }), 20)
+	self.zoneLabel = fit(label({ Position = UDim2.fromOffset(12, 8), Size = UDim2.new(1, -84, 0, 24), Text = "ZONE 1", TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, Parent = box }), 20)
+	-- sound on/off (also the M key)
+	self.muteBtn = Style.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.fromOffset(56, 24), Text = "SOUND", TextSize = 7, Color = Colors.blue, Parent = box }, function()
+		self.app:setMuted(not self.app.muted)
+	end)
 	self.pickLabel = fit(label({ Position = UDim2.fromOffset(12, 32), Size = UDim2.new(1, -24, 0, 16), Text = "", TextSize = 9, TextColor3 = Colors.textDim, TextXAlignment = Enum.TextXAlignment.Left, Parent = box }), 13)
 	-- next goal pill (tap to open the section that finishes it)
 	local pill = make("TextButton", { Position = UDim2.fromOffset(10, 54), Size = UDim2.new(1, -20, 0, 44), Text = "", AutoButtonColor = false, BackgroundColor3 = Colors.slot, Parent = box })
@@ -1051,7 +1073,8 @@ function UI:buildBanner(root)
 		ZIndex = 20,
 		Parent = root,
 	})
-	make("UIStroke", { Thickness = 3, Color = Colors.outline, Parent = self.banner })
+	self.bannerStroke = make("UIStroke", { Thickness = 3, Color = Colors.outline, Parent = self.banner })
+	self.banner.Visible = false
 	self.bannerScale = make("UIScale", { Parent = self.banner })
 	self.bannerTime = 0
 end
@@ -1061,6 +1084,8 @@ function UI:showBanner(text, color)
 	self.banner.TextColor3 = color or Colors.gold
 	self.banner.TextTransparency = 0
 	self.banner.TextStrokeTransparency = 0
+	self.bannerStroke.Transparency = 0
+	self.banner.Visible = true
 	self.banner.Rotation = math.random(-4, 4)
 	self.bannerTime = 2.2
 	self.bannerScale.Scale = 1.8
@@ -1162,6 +1187,11 @@ function UI:refresh()
 	self.zoneBox:FindFirstChildOfClass("UIStroke").Color = z.tint
 	self.boardEdge.Color = z.tint
 	self.bgGradient.Color = ColorSequence.new(Style.lighten(z.sky, 0.15), Style.darken(z.sky, 0.75))
+	if self.bgZone ~= st.zone then
+		self.bgZone = st.zone
+		Style.setImage(self.bgScene, "bg_zone_" .. st.zone, z.sky)
+		self.bgScene.BackgroundTransparency = 1
+	end
 	self.pickLabel.Text = "PICKAXE: " .. Stats.pickaxeTitle(st.pick)
 	self.hint.Visible = not app.stats.autoDrop
 
@@ -1230,6 +1260,10 @@ function UI:tick(clock)
 			local a = 1 - math.max(0, self.bannerTime) / 0.5
 			self.banner.TextTransparency = a
 			self.banner.TextStrokeTransparency = a
+			self.bannerStroke.Transparency = a
+		end
+		if self.bannerTime <= 0 then
+			self.banner.Visible = false
 		end
 	end
 	if self.toastTime > 0 then
