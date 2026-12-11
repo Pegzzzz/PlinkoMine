@@ -30,6 +30,12 @@ function Mine.hashInt(seed, r, c)
 	return hash(seed, r, c)
 end
 
+for _, ore in Config.Ores do
+	if ore.chest then
+		Mine.Chest = ore
+	end
+end
+
 local rowCache = {}
 local function weightsFor(r)
 	local cached = rowCache[r]
@@ -38,7 +44,7 @@ local function weightsFor(r)
 	end
 	local list, total = {}, 0
 	for _, ore in Config.Ores do
-		if r >= ore.from then
+		if r >= ore.from and not ore.chest then
 			local w = ore.weight * math.min(1, (r - ore.from + 1) / 8)
 			if ore.fade then
 				w *= 0.5 ^ ((r - ore.from) / ore.fade)
@@ -55,10 +61,33 @@ local function weightsFor(r)
 	return list, total
 end
 
+local BOSS = {
+	id = "boss",
+	name = "BOSS",
+	boss = true,
+	color = Config.Boss.color,
+	speck = Config.Boss.speck,
+	hp = 4 * Config.Boss.hpMult,
+	value = 2 * Config.Boss.valueMult,
+}
+Mine.Boss = BOSS
+
+function Mine.isBossCell(r, c)
+	return r > 0 and r % Config.Boss.every == 0 and c == Config.Boss.col
+end
+
 -- Returns the ore definition at (row, col) or nil for an empty (air) cell.
-function Mine.oreAt(seed, r, c)
+-- chestMult scales treasure chest odds (server and client pass the same value).
+function Mine.oreAt(seed, r, c, chestMult)
+	if Mine.isBossCell(r, c) then
+		return BOSS
+	end
 	if r >= 2 and Mine.hash(seed, r, c) < Config.AirChance then
 		return nil
+	end
+	-- treasure is rolled separately so upgrades can change its odds without reshuffling ores
+	if r >= 4 and Mine.hash(seed + 4242, r, c) < 0.012 * (chestMult or 1) then
+		return Mine.Chest
 	end
 	local list, total = weightsFor(r)
 	local x = Mine.hash(seed + 7777, r, c) * total

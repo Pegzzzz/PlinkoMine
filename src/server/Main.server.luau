@@ -1,4 +1,4 @@
--- Plinko Mine server: owns coins, upgrades, depth and purchases.
+-- Plinko Mine server: owns coins, upgrades, depth, levels, skins, goals and purchases.
 -- The client simulates the balls; the server checks every broken block.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -36,11 +36,16 @@ local RewardsEvent = event("Rewards")
 local StateEvent = event("State")
 local ResyncEvent = event("Resync")
 local NotifyEvent = event("Notify")
+local LevelUpEvent = event("LevelUp")
+local WelcomeEvent = event("Welcome")
 local GetInit = func("GetInit")
 local BuyUpgrade = func("BuyUpgrade")
 local UseSkill = func("UseSkill")
 local RebirthFn = func("Rebirth")
 local BuyPerk = func("BuyPerk")
+local UpgradeSkill = func("UpgradeSkill")
+local SkinFn = func("Skin")
+local ClaimGoal = func("ClaimGoal")
 Remotes.Parent = ReplicatedStorage
 
 ---------------------------------------------------------------- sessions
@@ -51,10 +56,14 @@ local function key(r, c)
 	return r * 100 + c
 end
 
+local function derive(s)
+	return Stats.derive(s.data, s.passes)
+end
+
 local function budgetRate(s)
-	local st = Stats.derive(s.data, s.passes)
-	-- upper bound of damage per second: fire 1.5 * power 2 * drill 4, ~14 hits/s per ball
-	return st.damage * 12 * (st.maxBalls + 9) * 14
+	local st = derive(s)
+	-- generous upper bound of damage per second: crit x3, blast, fire, power x2, drill, TNT
+	return st.damage * 60 * (st.maxBalls + 12) * 14
 end
 
 local function refill(s, now)
@@ -118,6 +127,15 @@ local function buildState(s)
 		cooldowns = cds,
 		totalMined = d.totalMined,
 		canSave = s.canSave,
+		level = d.level,
+		xp = d.xp,
+		xpNeed = Config.xpForLevel(d.level),
+		skins = d.skins,
+		skin = d.skin,
+		skillLevels = d.skillLevels,
+		stats = d.stats,
+		claimed = d.claimed,
+		cpm = d.cpm,
 	}
 end
 
@@ -132,14 +150,34 @@ local function updateLeaderstats(s)
 		return
 	end
 	ls.Depth.Value = s.data.depth
+	ls.Level.Value = s.data.level
 	ls.Rebirths.Value = s.data.rebirths
 	s.player:SetAttribute("Rebirths", s.data.rebirths)
+	s.player:SetAttribute("Level", s.data.level)
+end
+
+-- Grants every skin whose condition is met (not gem skins). Returns newly unlocked names.
+local function refreshSkins(s, announce)
+	local d = s.data
+	for _, skin in Config.Skins do
+		if not d.skins[skin.id] and skin.unlock.kind ~= "gems" and Stats.skinConditionMet(skin, d, s.passes) then
+			d.skins[skin.id] = true
+			s.dirty = true
+			if announce then
+				NotifyEvent:FireClient(s.player, "NEW SKIN: " .. skin.name)
+			end
+		end
+	end
+end
+
+local function chestMult(s)
+	return Stats.upgradeValue("treasure", s.data.upgrades.treasure)
 end
 
 local function rowCleared(s, r)
-	local seed = s.data.seed
+	local seed, cm = s.data.seed, chestMult(s)
 	for c = 1, B.Cols do
-		if Mine.oreAt(seed, r, c) and not s.broken[key(r, c)] then
+		if Mine.oreAt(seed, r, c, cm) and not s.broken[key(r, c)] then
 			return false
 		end
 	end
@@ -162,6 +200,7 @@ local function advance(s)
 		end
 		if d.depth > d.bestDepth then
 			d.bestDepth = d.depth
+			refreshSkins(s, true)
 		end
 		updateLeaderstats(s)
 	end
@@ -178,6 +217,32 @@ local function sendResync(s)
 	ResyncEvent:FireClient(s.player, s.data.depth, brokenList(s), s.data.seed)
 end
 
+local function addGems(s, amount)
+	local n = math.max(1, math.floor(amount * Stats.gemMult(s.data, s.passes) + 0.5))
+	s.data.gems += n
+	return n
+end
+
+local function addXp(s, amount)
+	local d = s.data
+	d.xp += amount
+	local leveled = false
+	while d.xp >= Config.xpForLevel(d.level) do
+		d.xp -= Config.xpForLevel(d.level)
+		d.level += 1
+		leveled = true
+		local gems = 0
+		if d.level % Config.Level.gemsEvery == 0 then
+			gems = addGems(s, Config.Level.gemsAmount + d.level // 10)
+		end
+		LevelUpEvent:FireClient(s.player, d.level, gems)
+	end
+	if leveled then
+		refreshSkins(s, true)
+		updateLeaderstats(s)
+	end
+end
+
 ---------------------------------------------------------------- mining
 BreakEvent.OnServerEvent:Connect(function(player, list)
 	local s = sessions[player]
@@ -187,10 +252,12 @@ BreakEvent.OnServerEvent:Connect(function(player, list)
 	local now = os.clock()
 	refill(s, now)
 	local d = s.data
-	local st = Stats.derive(d, s.passes)
+	local st = derive(s)
+	local cm = st.chestMult
 	local results = {}
 	local reject = false
 	local count = 0
+	local xp = 0
 	for _, item in list do
 		count += 1
 		if count > 80 then
@@ -211,7 +278,7 @@ BreakEvent.OnServerEvent:Connect(function(player, list)
 		if s.broken[k] then
 			continue
 		end
-		local ore = Mine.oreAt(d.seed, r, c)
+		local ore = Mine.oreAt(d.seed, r, c, cm)
 		if not ore then
 			continue
 		end
@@ -223,9 +290,18 @@ BreakEvent.OnServerEvent:Connect(function(player, list)
 		s.budget -= hp
 		s.broken[k] = true
 
-		local mult = st.coinMult * tempCoinMult(s, now)
+		-- combo
+		if now - s.lastBreak <= Config.Combo.window then
+			s.combo += 1
+		else
+			s.combo = 1
+		end
+		s.lastBreak = now
+		local comboMult = 1 + math.min(st.comboMax, (s.combo - 1) * Config.Combo.perBreak)
+
+		local mult = st.coinMult * tempCoinMult(s, now) * comboMult
 		if golden == true and st.specialPegs > 0 then
-			mult *= 2
+			mult *= st.goldenMult
 		end
 		local luck = 1
 		local roll = rng:NextNumber()
@@ -234,19 +310,33 @@ BreakEvent.OnServerEvent:Connect(function(player, list)
 		elseif roll < st.x5Chance + st.x2Chance then
 			luck = 2
 		end
+		if luck > 1 then
+			d.stats.lucky += 1
+		end
 		local coins = math.max(1, math.floor(Mine.value(ore, r) * mult * luck))
 		d.coins += coins
+		s.earned += coins
 		d.totalMined += 1
+		xp += Config.xpForBlock(r) * (ore.boss and 50 or 1)
 
-		local res = { r, c, coins, luck }
+		local res = { r, c, coins, luck, false, 0, comboMult }
 		if ore.chest then
+			d.stats.chests += 1
 			local id = Config.PowerupOrder[rng:NextInteger(1, #Config.PowerupOrder)]
-			s.powerups[id] = math.max(now, s.powerups[id] or 0) + Config.Powerups[id].duration
+			s.powerups[id] = math.max(now, s.powerups[id] or 0) + Config.Powerups[id].duration * st.durationMult
 			s.burst += budgetRate(s) * 2
 			res[5] = id
 		end
+		if ore.boss then
+			d.stats.bosses += 1
+			res[6] = addGems(s, Config.bossGems(r))
+			s.burst += budgetRate(s) * 2
+		end
 		table.insert(results, res)
 		advance(s)
+	end
+	if xp > 0 then
+		addXp(s, xp * st.xpMult)
 	end
 	if #results > 0 then
 		RewardsEvent:FireClient(player, results)
@@ -284,6 +374,11 @@ BuyUpgrade.OnServerInvoke = function(player, id, mode)
 		local lvl = d.upgrades[id] or 0
 		return false, (lvl >= u.max) and "MAXED" or "NOT ENOUGH COINS"
 	end
+	if id == "treasure" then
+		-- chest odds changed which cells hold chests: re-sync the mine
+		advance(s)
+		ResyncEvent:FireClient(player, d.depth, brokenList(s), d.seed)
+	end
 	push(s)
 	return true, bought
 end
@@ -309,6 +404,76 @@ BuyPerk.OnServerInvoke = function(player, id)
 	return true
 end
 
+UpgradeSkill.OnServerInvoke = function(player, id)
+	local s = sessions[player]
+	local def = Stats.skillById[id]
+	if not s or not def then
+		return false, "Not ready"
+	end
+	local d = s.data
+	local lvl = d.skillLevels[id] or 0
+	if lvl >= def.maxLevel then
+		return false, "MAXED"
+	end
+	local cost = Stats.skillUpgradeCost(id, lvl)
+	if d.gems < cost then
+		return false, "NOT ENOUGH GEMS"
+	end
+	d.gems -= cost
+	d.skillLevels[id] = lvl + 1
+	push(s)
+	return true
+end
+
+SkinFn.OnServerInvoke = function(player, id)
+	local s = sessions[player]
+	local skin = Stats.skinById[id]
+	if not s or not skin then
+		return false, "Not ready"
+	end
+	local d = s.data
+	if not d.skins[id] then
+		if skin.unlock.kind == "gems" then
+			if d.gems < skin.unlock.value then
+				return false, "NOT ENOUGH GEMS"
+			end
+			d.gems -= skin.unlock.value
+			d.skins[id] = true
+		elseif Stats.skinConditionMet(skin, d, s.passes) then
+			d.skins[id] = true
+		else
+			return false, "LOCKED: " .. Stats.skinRequirement(skin)
+		end
+	end
+	d.skin = id
+	push(s)
+	return true
+end
+
+ClaimGoal.OnServerInvoke = function(player, goalKey)
+	local s = sessions[player]
+	if not s or type(goalKey) ~= "string" then
+		return false, "Not ready"
+	end
+	local d = s.data
+	if d.claimed[goalKey] then
+		return false, "ALREADY CLAIMED"
+	end
+	for _, g in Stats.goals do
+		if g.key == goalKey then
+			if Stats.statValue(d, g.stat) < g.goal then
+				return false, "NOT DONE YET"
+			end
+			d.claimed[goalKey] = true
+			local gems = addGems(s, g.reward)
+			refreshSkins(s, true)
+			push(s)
+			return true, gems
+		end
+	end
+	return false, "UNKNOWN GOAL"
+end
+
 UseSkill.OnServerInvoke = function(player, id)
 	local s = sessions[player]
 	local def = Stats.skillById[id]
@@ -322,12 +487,13 @@ UseSkill.OnServerInvoke = function(player, id)
 	if (s.cooldowns[id] or 0) > now + 0.25 then
 		return false, "COOLING DOWN"
 	end
-	local st = Stats.derive(s.data, s.passes)
+	local st = derive(s)
 	local cd = def.cooldown * st.cooldownMult
 	s.cooldowns[id] = now + cd
 	if id == "goldrush" then
-		s.rushUntil = now + (def.duration or 15)
+		s.rushUntil = now + Stats.skillPower("goldrush", s.data.skillLevels.goldrush) * st.durationMult
 	end
+	s.data.stats.skills += 1
 	s.burst += budgetRate(s) * 4
 	s.dirty = true
 	return true, cd
@@ -342,16 +508,18 @@ RebirthFn.OnServerInvoke = function(player)
 	if d.depth < Config.Rebirth.minDepth then
 		return false, "REACH DEPTH " .. Config.Rebirth.minDepth
 	end
-	local gems = Config.rebirthGems(d.depth)
-	d.gems += gems
+	local gems = addGems(s, Config.rebirthGems(d.depth))
 	d.rebirths += 1
 	d.coins = Stats.headStartCoins(d.perks.headstart or 0)
 	for id in d.upgrades do
 		d.upgrades[id] = 0
 	end
-	d.depth = 0
+	d.depth = 5 * (d.perks.deepstart or 0)
 	d.seed = rng:NextInteger(1, 2 ^ 31 - 1)
 	s.broken = {}
+	s.combo = 0
+	advance(s)
+	refreshSkins(s, true)
 	updateLeaderstats(s)
 	push(s)
 	ResyncEvent:FireClient(player, d.depth, {}, d.seed)
@@ -361,6 +529,7 @@ end
 ---------------------------------------------------------------- join / leave
 local function snapshot(s)
 	s.data.broken = brokenList(s)
+	s.data.lastOnline = os.time()
 	return s.data
 end
 
@@ -381,15 +550,33 @@ local function applyPassAttributes(s)
 	s.player:SetAttribute("VIP", s.passes.vip == true)
 end
 
+local function grantOffline(s)
+	local d = s.data
+	if (d.lastOnline or 0) <= 0 or (d.cpm or 0) <= 0 then
+		return
+	end
+	local away = os.time() - d.lastOnline
+	if away < 120 then
+		return
+	end
+	local lvl = d.perks.offline or 0
+	local capped = math.min(away, (2 + lvl) * 3600)
+	local coins = math.floor(d.cpm * (capped / 60) * (0.2 + 0.05 * lvl))
+	if coins <= 0 then
+		return
+	end
+	d.coins += coins
+	WelcomeEvent:FireClient(s.player, coins, away, capped < away)
+end
+
 local function onPlayerAdded(player)
 	local ls = Instance.new("Folder")
 	ls.Name = "leaderstats"
-	local depthV = Instance.new("IntValue")
-	depthV.Name = "Depth"
-	depthV.Parent = ls
-	local rebV = Instance.new("IntValue")
-	rebV.Name = "Rebirths"
-	rebV.Parent = ls
+	for _, name in { "Depth", "Level", "Rebirths" } do
+		local v = Instance.new("IntValue")
+		v.Name = name
+		v.Parent = ls
+	end
 	ls.Parent = player
 
 	local data, canSave = DataService.load(player)
@@ -398,6 +585,9 @@ local function onPlayerAdded(player)
 	end
 	if IS_STUDIO and Config.Studio.StartCoins > 0 and data.coins < Config.Studio.StartCoins then
 		data.coins = Config.Studio.StartCoins
+	end
+	for _, u in Config.Upgrades do
+		data.upgrades[u.id] = data.upgrades[u.id] or 0
 	end
 
 	local s = {
@@ -416,6 +606,10 @@ local function onPlayerAdded(player)
 		megaUntil = 0,
 		passes = {},
 		dirty = true,
+		combo = 0,
+		lastBreak = 0,
+		earned = 0,
+		welcome = nil,
 	}
 	for _, k in data.broken or {} do
 		if type(k) == "number" and k >= key(data.depth, 0) then
@@ -424,7 +618,6 @@ local function onPlayerAdded(player)
 	end
 	sessions[player] = s
 	advance(s)
-	updateLeaderstats(s)
 
 	for _, p in Config.GamePasses do
 		if IS_STUDIO and Config.Studio.GrantAllPasses then
@@ -439,6 +632,8 @@ local function onPlayerAdded(player)
 		end
 	end
 	applyPassAttributes(s)
+	refreshSkins(s, false)
+	updateLeaderstats(s)
 	s.dirty = true
 
 	if not canSave then
@@ -484,12 +679,21 @@ GetInit.OnServerInvoke = function(player)
 		return nil
 	end
 	s.dirty = false
+	-- offline earnings are shown once the client is ready to display them
+	task.delay(1.5, function()
+		if sessions[player] == s and not s.welcomed then
+			s.welcomed = true
+			grantOffline(s)
+			s.dirty = true
+		end
+	end)
 	return { state = buildState(s), broken = brokenList(s) }
 end
 
--- state push + autosave loop
+-- state push, coins-per-minute tracking and autosave
 task.spawn(function()
 	local lastSave = os.clock()
+	local lastCpm = os.clock()
 	while true do
 		task.wait(0.2)
 		for _, s in sessions do
@@ -500,8 +704,20 @@ task.spawn(function()
 				sendResync(s)
 			end
 		end
-		if os.clock() - lastSave > 60 then
-			lastSave = os.clock()
+		local now = os.clock()
+		if now - lastCpm >= 30 then
+			local minutes = (now - lastCpm) / 60
+			lastCpm = now
+			for _, s in sessions do
+				local rate = s.earned / minutes
+				s.earned = 0
+				local d = s.data
+				-- moving average; never drop below 0
+				d.cpm = math.max(0, (d.cpm or 0) * 0.7 + rate * 0.3)
+			end
+		end
+		if now - lastSave > 60 then
+			lastSave = now
 			for _, s in sessions do
 				task.spawn(save, s)
 			end
@@ -516,6 +732,7 @@ MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, passI
 	if purchased and s and k then
 		s.passes[k] = true
 		applyPassAttributes(s)
+		refreshSkins(s, true)
 		push(s)
 		NotifyEvent:FireClient(player, "THANK YOU!")
 	end
@@ -524,10 +741,10 @@ end)
 local productHandlers = {
 	coins = function(s)
 		local lvl = s.data.upgrades.pickaxe or 0
-		s.data.coins += math.max(250, Stats.upgradeCost("pickaxe", lvl) * 4)
+		s.data.coins += math.max(250, Stats.upgradeCost("pickaxe", lvl) * 4, (s.data.cpm or 0) * 15)
 	end,
 	gems = function(s)
-		s.data.gems += 10
+		s.data.gems += 25
 	end,
 	cooldowns = function(s)
 		s.cooldowns = {}

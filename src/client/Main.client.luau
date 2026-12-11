@@ -10,6 +10,7 @@ local TextChatService = game:GetService("TextChatService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Stats = require(Shared.Stats)
+local Format = require(Shared.Format)
 local Style = require(script.Parent.Style)
 local UI = require(script.Parent.UI)
 local Board = require(script.Parent.Board)
@@ -42,6 +43,10 @@ TextChatService.OnIncomingMessage = function(message)
 			local prefix = ""
 			if p:GetAttribute("VIP") then
 				prefix ..= "<font color='#FFCE3C'>[VIP]</font> "
+			end
+			local lvl = p:GetAttribute("Level") or 0
+			if lvl > 0 then
+				prefix ..= "<font color='#AA96FF'>[" .. lvl .. "]</font> "
 			end
 			local reb = p:GetAttribute("Rebirths") or 0
 			if reb > 0 then
@@ -79,6 +84,7 @@ local App = {
 	state = init.state,
 	stats = Stats.derive(init.state, init.state.passes),
 	auto = false,
+	autoBuy = false,
 	buyMode = "one",
 	expiry = {},
 	cooldownEnd = {},
@@ -129,8 +135,16 @@ function App:applyState(st)
 	if not self.stats.autoDrop then
 		self.auto = false
 	end
+	if not self.stats.autoBuy then
+		self.autoBuy = false
+	end
+	if self.lastCoins and st.coins > self.lastCoins and self.ui then
+		self.ui:pulseCoins()
+	end
+	self.lastCoins = st.coins
 	if self.board then
 		self.board:layoutPegs()
+		self.board:setChestMult(self.stats.chestMult)
 	end
 	if self.ui then
 		self.ui:refresh()
@@ -154,6 +168,21 @@ function App:onDepth(depth)
 	if depth == Config.Rebirth.minDepth then
 		self.ui:showBanner("REBIRTH UNLOCKED!", Style.Colors.gem)
 	end
+end
+
+function App:onBossAhead(row)
+	self:sound("boss", 0)
+	self.ui:showBanner("BOSS AHEAD! DEPTH " .. row, Style.Colors.red)
+end
+
+function App:onBossDefeated()
+	self.board:celebrate(Style.Colors.red)
+	self.ui:showBanner("BOSS DEFEATED!", Style.Colors.gold)
+end
+
+function App:onZone(layer)
+	self.ui:showBanner("ENTERING " .. layer.name, layer.amb)
+	self.board:celebrate(layer.amb)
 end
 
 function App:onPowerup(id)
@@ -181,6 +210,62 @@ function App:buyUpgrade(id)
 		end
 	else
 		self.ui:showBanner(tostring(res or "CAN'T BUY"), Style.Colors.red)
+	end
+end
+
+function App:upgradeSkill(id)
+	local ok, res = Remotes.UpgradeSkill:InvokeServer(id)
+	if ok then
+		self:sound("buy", 0.05)
+		self.ui:showBanner(Stats.skillById[id].name .. " UPGRADED!", Stats.skillById[id].color)
+	else
+		self.ui:showBanner(tostring(res or "CAN'T BUY"), Style.Colors.red)
+	end
+end
+
+function App:chooseSkin(id)
+	local ok, res = Remotes.Skin:InvokeServer(id)
+	if ok then
+		self:sound("buy", 0.05)
+	else
+		self.ui:showBanner(tostring(res or "LOCKED"), Style.Colors.red)
+	end
+end
+
+function App:claimGoal(key)
+	local ok, res = Remotes.ClaimGoal:InvokeServer(key)
+	if ok then
+		self:sound("buy", 0)
+		self.ui:showBanner("+" .. tostring(res) .. " GEMS!", Style.Colors.gem)
+		self.board:celebrate(Style.Colors.gem)
+	else
+		self.ui:showBanner(tostring(res or "NOT YET"), Style.Colors.red)
+	end
+end
+
+function App:toggleAutoBuy()
+	if not self.stats.autoBuy then
+		self.ui:showBanner("UNLOCK AUTO BUY WITH GEMS (REBIRTH TAB)", Style.Colors.red)
+		return
+	end
+	self.autoBuy = not self.autoBuy
+	self.ui:refresh()
+end
+
+-- buys the cheapest affordable upgrade; called on a timer when auto buy is on
+function App:autoBuyStep()
+	local best, bestCost
+	for _, u in Config.Upgrades do
+		local lvl = self.state.upgrades[u.id] or 0
+		if lvl < u.max then
+			local cost = Stats.upgradeCost(u.id, lvl)
+			if not bestCost or cost < bestCost then
+				best, bestCost = u.id, cost
+			end
+		end
+	end
+	if best and self.state.coins >= bestCost then
+		Remotes.BuyUpgrade:InvokeServer(best, "one")
 	end
 end
 
@@ -221,7 +306,7 @@ function App:useSkill(id)
 		self.cooldownEnd[id] = os.clock() + res
 		self.skillTotal[id] = res
 		if id == "goldrush" then
-			self.expiry.rush = os.clock() + (def.duration or 15)
+			self.expiry.rush = os.clock() + Stats.skillPower("goldrush", (self.state.skillLevels or {}).goldrush) * self.stats.durationMult
 		end
 		self.board:useSkill(id)
 		self:sound("skill", 0)
@@ -270,6 +355,33 @@ Remotes.Notify.OnClientEvent:Connect(function(text)
 	App.ui:showBanner(text, Style.Colors.gold)
 end)
 
+Remotes.LevelUp.OnClientEvent:Connect(function(level, gems)
+	App:sound("levelup", 0)
+	App.board:celebrate(Color3.fromRGB(170, 150, 255))
+	local extra = (gems and gems > 0) and ("  +" .. gems .. " GEMS") or ""
+	App.ui:showBanner("LEVEL " .. level .. "!" .. extra, Color3.fromRGB(190, 170, 255))
+end)
+
+Remotes.Welcome.OnClientEvent:Connect(function(coins, away, capped)
+	local hours = math.floor(away / 3600)
+	local mins = math.floor((away % 3600) / 60)
+	local awayText = hours > 0 and (hours .. "h " .. mins .. "m") or (mins .. "m")
+	App.ui:showPopup(
+		"WELCOME BACK!",
+		"Your miners kept digging for " .. awayText .. (capped and " (max reached)" or "") .. ".\n+" .. Format.num(coins) .. " COINS",
+		"COLLECT"
+	)
+end)
+
+task.spawn(function()
+	while true do
+		task.wait(0.5)
+		if App.autoBuy then
+			pcall(App.autoBuyStep, App)
+		end
+	end
+end)
+
 -- send broken blocks to the server in small batches
 task.spawn(function()
 	while true do
@@ -294,6 +406,7 @@ local skillKeys = {
 	[Enum.KeyCode.Three] = 3,
 	[Enum.KeyCode.Four] = 4,
 }
+-- R = toggle auto buy
 UserInputService.InputBegan:Connect(function(input, processed)
 	if processed then
 		return
@@ -305,6 +418,8 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		App:manualDrop()
 	elseif input.KeyCode == Enum.KeyCode.E then
 		App:toggleAuto()
+	elseif input.KeyCode == Enum.KeyCode.R then
+		App:toggleAutoBuy()
 	end
 end)
 

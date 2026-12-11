@@ -1,4 +1,4 @@
-# Plinko Mine (v0.1)
+# Plinko Mine (v0.2)
 
 A 2D pixel-style Roblox game. Drop balls through a plinko board into a mine. The balls smash ore blocks, and the coins buy better pickaxes, more balls, magic pegs and luck. Dig deeper, rebirth for gems, buy permanent perks, and do it again.
 

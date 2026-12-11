@@ -38,6 +38,15 @@ function DataService.default()
 		broken = {},
 		totalMined = 0,
 		receipts = {},
+		level = 1,
+		xp = 0,
+		skins = { classic = true },
+		skin = "classic",
+		skillLevels = {},
+		stats = { chests = 0, bosses = 0, lucky = 0, skills = 0 },
+		claimed = {},
+		lastOnline = 0,
+		cpm = 0,
 	}
 end
 
@@ -45,7 +54,7 @@ local function reconcile(data, template)
 	for k, v in template do
 		if data[k] == nil then
 			data[k] = v
-		elseif type(v) == "table" and type(data[k]) == "table" and k ~= "broken" and k ~= "receipts" then
+		elseif type(v) == "table" and type(data[k]) == "table" and k ~= "broken" and k ~= "receipts" and k ~= "skins" and k ~= "claimed" then
 			reconcile(data[k], v)
 		end
 	end
