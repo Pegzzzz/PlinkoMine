@@ -88,14 +88,15 @@ function UI:buildBackground(gui)
 		})
 		table.insert(self.stars, { f = star, p = rng:NextNumber() * 6, s = 1 + rng:NextNumber() * 2 })
 	end
-	-- pixel hills at the bottom
-	for i = 0, 40 do
-		local h = 30 + math.floor((math.sin(i * 0.7) + 1) * 20 + (i % 3) * 8)
-		make("Frame", {
-			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.new(i / 40, 0, 1, 0),
-			Size = UDim2.new(1 / 40, 1, 0, h),
-			BackgroundColor3 = C(24, 16, 40),
+	local bgId = Config.Images.bg_cave
+	if bgId and bgId ~= "" then
+		make("ImageLabel", {
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			Image = bgId,
+			ScaleType = Enum.ScaleType.Crop,
+			ImageColor3 = C(150, 140, 190),
+			ImageTransparency = 0.15,
 			Parent = bg,
 		})
 	end
@@ -118,19 +119,29 @@ function UI:buildBoard(root)
 	})
 
 	self.depthLabel = label({
-		Position = UDim2.fromOffset(BOARD_X, 6),
-		Size = UDim2.fromOffset(frameW, 36),
+		Position = UDim2.fromOffset(BOARD_X, 0),
+		Size = UDim2.fromOffset(frameW, 32),
 		Text = "DEPTH 0",
-		TextSize = 34,
+		TextSize = 30,
 		Parent = root,
 	})
-	self.layerLabel = label({
-		Position = UDim2.fromOffset(BOARD_X, 40),
-		Size = UDim2.fromOffset(frameW, 18),
-		Text = "TOPSOIL",
-		TextSize = 14,
-		TextColor3 = Colors.textDim,
+	local barBack = make("Frame", {
+		Position = UDim2.fromOffset(BOARD_X + 20, 34),
+		Size = UDim2.fromOffset(frameW - 40, 20),
+		BackgroundColor3 = Colors.panelDark,
 		Parent = root,
+	})
+	Style.corner(barBack, 10)
+	Style.stroke(barBack, 2.5)
+	self.depthFill = make("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = Colors.green, Parent = barBack })
+	Style.corner(self.depthFill, 10)
+	Style.sheen(self.depthFill, 0.35)
+	self.layerLabel = label({
+		Size = UDim2.fromScale(1, 1),
+		Text = "TOPSOIL",
+		TextSize = 13,
+		ZIndex = 3,
+		Parent = barBack,
 	})
 end
 
@@ -217,7 +228,7 @@ function UI:buildRight(root)
 	self.xpLabel = label({ Size = UDim2.fromScale(1, 1), Text = "", TextSize = 11, ZIndex = 3, Parent = barBack })
 
 	-- tabs: two rows of three
-	local tabs = { "SHOP", "REBIRTH", "SKILLS", "SKINS", "GOALS", "STORE" }
+	local tabs = { "SHOP", "REBIRTH", "SKILLS", "TRAILS", "GOALS", "STORE" }
 	self.tabButtons = {}
 	self.pages = {}
 	local tabW = (RIGHT_W - 16) / 3
@@ -271,7 +282,7 @@ function UI:buildRight(root)
 	self:buildUpgrades(self.pages.SHOP.scroll)
 	self:buildRebirth(self.pages.REBIRTH.scroll)
 	self:buildSkillShop(self.pages.SKILLS.scroll)
-	self:buildSkins(self.pages.SKINS.scroll)
+	self:buildSkins(self.pages.TRAILS.scroll)
 	self:buildGoals(self.pages.GOALS.scroll)
 	self:buildStore(self.pages.STORE.scroll)
 	self:selectTab("SHOP")
@@ -301,6 +312,7 @@ function UI:makeRow(parent, order, color, letter, onBuy)
 		LayoutOrder = order,
 		Parent = parent,
 	})
+	Style.corner(f, 10)
 	Style.stroke(f, 2)
 	Style.icon({ Position = UDim2.fromOffset(10, 11), Size = UDim2.fromOffset(44, 44) }, color, letter).Parent = f
 	local title = label({
@@ -375,24 +387,33 @@ function UI:buildSkillShop(scroll)
 	end
 end
 
--- 3x scaled pixel preview of a ball skin
+-- Preview of a pickaxe trail: pickaxe icon with a few trail puffs behind it
 local function ballPreview(parent, skin, size)
-	local scale = size / 14
 	local f = make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 10),
+		Position = UDim2.new(0.5, 0, 0, 8),
 		Size = UDim2.fromOffset(size, size),
-		BackgroundColor3 = skin.body,
+		BackgroundColor3 = skin.trailColor,
+		BackgroundTransparency = 0.6,
 		Parent = parent,
 	})
-	Style.stroke(f, 3, skin.outline)
-	for _, d in skin.dots do
-		make("Frame", {
-			Position = UDim2.fromOffset(d[1] * scale, d[2] * scale),
-			Size = UDim2.fromOffset(d[3] * scale, d[4] * scale),
-			BackgroundColor3 = d[5],
+	make("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = f })
+	Style.stroke(f, 2.5, skin.outline)
+	for n = 1, 3 do
+		local dot = make("Frame", {
+			Position = UDim2.fromOffset(-6 - n * 9, size * 0.6 - n * 7),
+			Size = UDim2.fromOffset(10 - n * 2, 10 - n * 2),
+			BackgroundColor3 = skin.rainbow and Color3.fromHSV(n / 4, 0.8, 1) or skin.trailColor,
+			BackgroundTransparency = 0.1 * n,
 			Parent = f,
 		})
+		make("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = dot })
+	end
+	local pick = Config.Images.pick_golden
+	if pick and pick ~= "" then
+		make("ImageLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = pick, Parent = f })
+	else
+		label({ Size = UDim2.fromScale(1, 1), Text = "⛏", TextSize = 26, TextStrokeTransparency = 1, Parent = f })
 	end
 	return f
 end
@@ -415,6 +436,7 @@ function UI:buildSkins(scroll)
 	})
 	for i, skin in Config.Skins do
 		local card = make("Frame", { BackgroundColor3 = Colors.panelDark, LayoutOrder = i, Parent = grid })
+		Style.corner(card, 10)
 		local stroke = Style.stroke(card, 2)
 		local preview = ballPreview(card, skin, 42)
 		label({ Position = UDim2.fromOffset(0, 60), Size = UDim2.new(1, 0, 0, 20), Text = skin.name, TextSize = 13, Parent = card })
@@ -734,9 +756,18 @@ function UI:refresh()
 	self:refreshExtras()
 
 	local layer = Mine.layerAt(s.depth)
-	self.depthLabel.Text = "DEPTH " .. s.depth
-	self.layerLabel.Text = layer.name .. "   BEST " .. s.bestDepth .. (s.depth >= minD and "   REBIRTH READY!" or "")
-	self.layerLabel.TextColor3 = s.depth >= minD and Colors.gem or Colors.textDim
+	self.depthLabel.Text = "DEPTH " .. s.depth .. (s.depth >= minD and "  - REBIRTH READY!" or "")
+	self.depthLabel.TextColor3 = s.depth >= minD and Colors.gem or Colors.text
+	if Mine.bossActive(s.depth, s.bossDone or 0) then
+		self.layerLabel.Text = "BREAK THE BOSS GOLEM TO GO DEEPER!"
+		self.depthFill.BackgroundColor3 = Colors.red
+		self.depthFill.Size = UDim2.fromScale(1, 1)
+	else
+		local quota = s.quota or 1
+		self.layerLabel.Text = layer.name .. "  " .. (s.progress or 0) .. "/" .. quota .. " ORES"
+		self.depthFill.BackgroundColor3 = Colors.green
+		self.depthFill.Size = UDim2.fromScale(math.clamp((s.progress or 0) / quota, 0, 1), 1)
+	end
 
 	if st.autoDrop then
 		self.autoBtn.Text = app.auto and "AUTO\nON" or "AUTO\nOFF"
@@ -798,7 +829,7 @@ function UI:refreshExtras()
 		if has then
 			owned += 1
 		end
-		card.preview.BackgroundTransparency = has and 0 or 0.6
+		card.preview.BackgroundTransparency = has and 0.55 or 0.85
 		if s.skin == skin.id then
 			card.btn.Text = "EQUIPPED"
 			card.recolor(Colors.blue)
@@ -821,7 +852,7 @@ function UI:refreshExtras()
 			end
 		end
 	end
-	self.skinHeader.Text = string.format("%d/%d SKINS | COLLECTION BONUS +%d%% COINS", owned, #Config.Skins, math.floor(Config.SkinCollectionBonus * 100 * math.max(0, owned - 1) + 0.5))
+	self.skinHeader.Text = string.format("%d/%d TRAILS | COLLECTION BONUS +%d%% COINS", owned, #Config.Skins, math.floor(Config.SkinCollectionBonus * 100 * math.max(0, owned - 1) + 0.5))
 
 	-- goals: show the next unclaimed tier of each goal line
 	local claimable = 0

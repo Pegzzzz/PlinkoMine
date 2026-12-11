@@ -90,6 +90,8 @@ local App = {
 	cooldownEnd = {},
 	skillTotal = {},
 	breakQueue = {},
+	collectQueue = {},
+	landQueue = {},
 }
 
 function App:sound(name, pitchVar)
@@ -143,16 +145,29 @@ function App:applyState(st)
 	end
 	self.lastCoins = st.coins
 	if self.board then
-		self.board:layoutPegs()
-		self.board:setChestMult(self.stats.chestMult)
+		self.board.chestMult = self.stats.chestMult
+		local oldDepth = self.board.depth
+		if self.board:setDepthState(st.depth, st.bossDone) and st.depth > oldDepth then
+			self.board:flash()
+			self:onDepth(st.depth)
+		end
+		self.board:refreshCarts()
 	end
 	if self.ui then
 		self.ui:refresh()
 	end
 end
 
-function App:queueBreak(r, c, golden)
-	table.insert(self.breakQueue, { r, c, golden == true })
+function App:queueBreak(i, k)
+	table.insert(self.breakQueue, { i, k })
+end
+
+function App:queueCollect(key, cart)
+	table.insert(self.collectQueue, { key, cart })
+end
+
+function App:queueLand(cart, keys)
+	table.insert(self.landQueue, { cart, table.clone(keys) })
 end
 
 function App:onDepth(depth)
@@ -336,7 +351,8 @@ end
 ---------------------------------------------------------------- build
 App.ui = UI.new(App)
 App.board = Board.new(App.ui.boardFrame, App)
-App.board:setMine(init.state.depth, init.broken, init.state.seed)
+App.board.chestMult = App.stats.chestMult
+App.board:resetBoard(init.state.depth, init.state.seed)
 App:applyState(init.state)
 
 Remotes.State.OnClientEvent:Connect(function(st)
@@ -347,8 +363,9 @@ Remotes.Rewards.OnClientEvent:Connect(function(list)
 	App.board:showRewards(list)
 end)
 
-Remotes.Resync.OnClientEvent:Connect(function(depth, broken, seed)
-	App.board:setMine(depth, broken, seed)
+Remotes.Resync.OnClientEvent:Connect(function(depth, seed)
+	App.board.bossDone = 0
+	App.board:resetBoard(depth, seed)
 end)
 
 Remotes.Notify.OnClientEvent:Connect(function(text)
@@ -386,15 +403,24 @@ end)
 task.spawn(function()
 	while true do
 		task.wait(0.1)
-		if #App.breakQueue > 0 then
-			local batch = App.breakQueue
-			App.breakQueue = {}
-			while #batch > 80 do
-				local chunk = table.move(batch, 1, 80, 1, {})
-				Remotes.Break:FireServer(chunk)
-				batch = table.move(batch, 81, #batch, 1, {})
+		-- order matters: breaks first, then chunks landing, then pickaxe hauls
+		for _, pair in { { "breakQueue", Remotes.Break }, { "collectQueue", Remotes.Collect } } do
+			local batch = App[pair[1]]
+			if #batch > 0 then
+				App[pair[1]] = {}
+				while #batch > 80 do
+					pair[2]:FireServer(table.move(batch, 1, 80, 1, {}))
+					batch = table.move(batch, 81, #batch, 1, {})
+				end
+				pair[2]:FireServer(batch)
 			end
-			Remotes.Break:FireServer(batch)
+		end
+		if #App.landQueue > 0 then
+			local lands = App.landQueue
+			App.landQueue = {}
+			for _, l in lands do
+				Remotes.Land:FireServer(l[1], l[2])
+			end
 		end
 	end
 end)

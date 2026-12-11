@@ -1,5 +1,6 @@
 -- Turns saved levels into gameplay numbers. Used by both server and client.
 local Config = require(script.Parent.Config)
+local Format = require(script.Parent.Format)
 
 local Stats = {}
 
@@ -49,19 +50,21 @@ function Stats.upgradeValue(id, level)
 	elseif id == "speed" then
 		return math.max(0.12, 1.0 * 0.9 ^ level)
 	elseif id == "durability" then
-		return 4 + level
+		return 3 + level
 	elseif id == "value" then
 		return 1 + 0.15 * level
+	elseif id == "carts" then
+		return 1 + 0.2 * level -- cart multiplier scale
+	elseif id == "haul" then
+		return 0.25 + 0.15 * level -- haul payout multiplier
+	elseif id == "regrowth" then
+		return math.max(0.6, 4 * 0.92 ^ level) -- seconds
 	elseif id == "crit" then
 		return 2 * level -- % chance
 	elseif id == "combo" then
 		return 0.25 * level -- max extra multiplier
 	elseif id == "luck" then
 		return 2.5 * level -- % chance of x2
-	elseif id == "pegs" then
-		return level
-	elseif id == "pegpower" then
-		return level
 	elseif id == "blast" then
 		return 1.5 * level -- % chance
 	elseif id == "treasure" then
@@ -72,14 +75,14 @@ end
 
 local function fmt(id, v)
 	if id == "pickaxe" then
-		return tostring(v) .. " DMG"
+		return Format.num(v) .. " DMG"
 	elseif id == "balls" then
-		return tostring(v) .. " BALLS"
-	elseif id == "speed" then
+		return tostring(v) .. " PICKS"
+	elseif id == "speed" or id == "regrowth" then
 		return string.format("%.2fs", v)
 	elseif id == "durability" then
 		return tostring(v) .. " HITS"
-	elseif id == "value" or id == "treasure" then
+	elseif id == "value" or id == "treasure" or id == "carts" or id == "haul" then
 		return string.format("x%.2f", v)
 	elseif id == "crit" or id == "blast" then
 		return string.format("%.1f%%", v)
@@ -87,10 +90,6 @@ local function fmt(id, v)
 		return string.format("MAX x%.2f", 1 + v)
 	elseif id == "luck" then
 		return string.format("%.1f%%", math.min(50, v))
-	elseif id == "pegs" then
-		return tostring(v) .. " PEGS"
-	elseif id == "pegpower" then
-		return string.format("GOLD x%.2f", 2 + 0.25 * v)
 	end
 	return tostring(v)
 end
@@ -123,9 +122,9 @@ end
 function Stats.describeSkill(id, level)
 	local p = Stats.skillPower(id, level)
 	if id == "multiball" then
-		return p .. " BALLS"
+		return p .. " PICKAXES"
 	elseif id == "tnt" then
-		return p .. " TNT BALLS"
+		return p .. " DYNAMITE"
 	elseif id == "goldrush" then
 		return "x2 FOR " .. p .. "s"
 	elseif id == "drill" then
@@ -237,16 +236,14 @@ function Stats.derive(data, passes)
 	s.maxBalls = Stats.upgradeValue("balls", up.balls) + (passes.vip and 1 or 0) + (passes.extraballs and 3 or 0)
 	s.dropInterval = Stats.upgradeValue("speed", up.speed)
 	s.durability = Stats.upgradeValue("durability", up.durability)
+	s.cartScale = Stats.upgradeValue("carts", up.carts)
+	s.haulMult = Stats.upgradeValue("haul", up.haul)
+	s.regrowTime = Stats.upgradeValue("regrowth", up.regrowth)
 	s.critChance = Stats.upgradeValue("crit", up.crit) / 100
 	s.blastChance = Stats.upgradeValue("blast", up.blast) / 100
 	s.comboMax = Stats.upgradeValue("combo", up.combo)
 	s.x2Chance = math.min(0.5, 0.025 * (up.luck or 0) + 0.02 * (pk.fortune or 0))
 	s.x5Chance = math.min(0.15, 0.005 * (up.luck or 0))
-	s.specialPegs = up.pegs or 0
-	s.pegPower = up.pegpower or 0
-	s.goldenMult = 2 + 0.25 * s.pegPower
-	s.fireMult = 1.5 + 0.1 * s.pegPower
-	s.crystalHits = 2 + math.floor(s.pegPower / 2)
 	s.chestMult = Stats.upgradeValue("treasure", up.treasure)
 	s.coinMult = Stats.upgradeValue("value", up.value)
 		* (1 + 0.25 * (pk.coins or 0))

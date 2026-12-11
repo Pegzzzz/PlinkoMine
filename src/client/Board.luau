@@ -1,4 +1,5 @@
--- The 2D plinko + mine board: physics, pixel rendering and effects.
+-- The plinko mine board: pickaxes fall through ore pegs, break them,
+-- and the ore chunks tumble into minecarts that multiply their value.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
@@ -14,45 +15,24 @@ local lighten, darken = Style.lighten, Style.darken
 local C = Color3.fromRGB
 
 local B = Config.Board
-local W, H, COLS, ROWS, BS, TOP = B.W, B.H, B.Cols, B.Rows, B.Block, B.MineTop
-local R = B.BallRadius
-local PR = B.PegRadius
-local REST_PEG = 0.5
-local REST_BLOCK = 0.35
+local W, H = B.W, B.H
+local PR = B.PickRadius
+local CR = B.ChunkRadius
+local OR = B.OreRadius
+local BR = B.BossRadius
+local LANE = W / B.Carts
 local MAX_PARTICLES = 320
+local DRILL_COLOR = C(90, 222, 255)
+local TNT_COLOR = C(255, 80, 60)
 
--- 5x5 grid (8px pixels) speck patterns for ores
-local SPECKS = {
-	{ { 1, 1 }, { 3, 1 }, { 2, 3 } },
-	{ { 0, 1 }, { 2, 2 }, { 3, 0 }, { 1, 3 } },
-	{ { 1, 0 }, { 3, 2 }, { 0, 3 }, { 2, 4 } },
-	{ { 2, 1 }, { 1, 2 }, { 3, 3 } },
-	{ { 0, 0 }, { 2, 1 }, { 4, 2 }, { 1, 3 } },
-}
-local PLAIN = { { 1, 1 }, { 3, 3 } }
-local CHEST = { { 0, 2 }, { 1, 2 }, { 3, 2 }, { 4, 2 } }
-local MAX_SPECKS = 4
+local function img(name)
+	local id = Config.Images[name]
+	return (id and id ~= "") and id or nil
+end
 
-local PEG_COLORS = {
-	normal = C(176, 166, 208),
-	gold = C(255, 206, 60),
-	fire = C(255, 110, 44),
-	crystal = C(110, 232, 255),
-}
-local PEG_TYPES = { "gold", "fire", "crystal" }
-
-local AURA = {
-	golden = C(255, 214, 72),
-	fire = C(255, 110, 40),
-}
-
-local BALL_COLORS = {
-	normal = C(226, 230, 244),
-	golden = C(255, 214, 72),
-	fire = C(255, 124, 52),
-	tnt = C(232, 64, 60),
-	drill = C(90, 222, 255),
-}
+local function chunkKey(i, k)
+	return i * 100000 + k
+end
 
 local Board = {}
 Board.__index = Board
@@ -62,351 +42,312 @@ function Board.new(container, app)
 	self.app = app
 	self.container = container
 	self.rng = Random.new()
-	self.balls = {}
-	self.ballPool = {}
+	self.picks = {}
+	self.chunks = {}
+	self.pickPool = {}
+	self.chunkPool = {}
 	self.particles = {}
 	self.particlePool = {}
 	self.texts = {}
 	self.textPool = {}
-	self.broken = {}
-	self.hp = {}
-	self.oreCache = {}
-	self.dirtyRows = {}
 	self.depth = 0
 	self.seed = 1
+	self.chestMult = 1
 	self.dropTimer = 0
 	self.aimX = W / 2
 	self.holding = false
 	self.shake = 0
 	self.tntCharges = 0
 	self.trailT = 0
-	self.time = 0
-	self.specialPegCount = -1
-	self.chestMult = 1
 	self.ambientT = 0
+	self.time = 0
 	self.comboValue = 1
 	self.comboShow = 0
-	self.lastLayer = nil
-	self.bossSeen = {}
+	self.bossDone = 0
 
 	container.ClipsDescendants = true
-	local world = make("Frame", { Name = "World", Size = UDim2.fromOffset(W, H), BackgroundColor3 = C(24, 16, 40), Parent = container })
+	local world = make("Frame", { Name = "World", Size = UDim2.fromOffset(W, H), BackgroundColor3 = C(40, 24, 80), Parent = container })
 	self.world = world
 	self.skyGradient = make("UIGradient", {
 		Rotation = 90,
-		Color = ColorSequence.new(C(58, 36, 96), C(20, 14, 36)),
+		Color = ColorSequence.new(C(70, 40, 130), C(16, 40, 70)),
 		Parent = world,
 	})
-	-- faint pixel grid dots in the sky
-	for i = 1, 40 do
-		make("Frame", {
-			Position = UDim2.fromOffset(self.rng:NextInteger(0, W // 4) * 4, self.rng:NextInteger(0, (TOP - 20) // 4) * 4),
-			Size = UDim2.fromOffset(2, 2),
-			BackgroundColor3 = C(255, 255, 255),
-			BackgroundTransparency = 0.6 + self.rng:NextNumber() * 0.3,
+	if img("bg_cave") then
+		self.bgImage = make("ImageLabel", {
+			Size = UDim2.fromOffset(W, H),
+			BackgroundTransparency = 1,
+			Image = img("bg_cave"),
+			ScaleType = Enum.ScaleType.Crop,
 			Parent = world,
 		})
 	end
-	self.mineBg = make("Frame", {
-		Position = UDim2.fromOffset(0, TOP),
-		Size = UDim2.fromOffset(W, H - TOP),
-		BackgroundColor3 = C(34, 22, 16),
-		Parent = world,
-	})
-	self.rushOverlay = make("Frame", {
-		Size = UDim2.fromOffset(W, H),
-		BackgroundColor3 = Style.Colors.gold,
-		BackgroundTransparency = 1,
-		ZIndex = 8,
-		Parent = world,
-	})
+	self.tint = make("Frame", { Size = UDim2.fromOffset(W, H), BackgroundColor3 = C(0, 0, 0), BackgroundTransparency = 0.8, Parent = world })
+	self.flashFrame = make("Frame", { Size = UDim2.fromOffset(W, H), BackgroundColor3 = C(255, 255, 255), BackgroundTransparency = 1, ZIndex = 9, Parent = world })
+	self.rushOverlay = make("Frame", { Size = UDim2.fromOffset(W, H), BackgroundColor3 = Style.Colors.gold, BackgroundTransparency = 1, ZIndex = 8, Parent = world })
 
 	local function layer(name, z)
 		return make("Frame", { Name = name, Size = UDim2.fromOffset(W, H), BackgroundTransparency = 1, ZIndex = z, Parent = world })
 	end
-	self.blockLayer = layer("Blocks", 2)
+	self.cartLayer = layer("Carts", 2)
 	self.pegLayer = layer("Pegs", 3)
-	self.ballLayer = layer("Balls", 4)
-	self.fxLayer = layer("Fx", 5)
-	self.textLayer = layer("Text", 6)
+	self.chunkLayer = layer("Chunks", 4)
+	self.pickLayer = layer("Picks", 5)
+	self.fxLayer = layer("Fx", 6)
+	self.textLayer = layer("Text", 7)
 
-	self.rowFlash = make("Frame", {
-		Size = UDim2.fromOffset(W, BS),
-		Position = UDim2.fromOffset(0, TOP),
-		BackgroundColor3 = C(255, 255, 255),
-		BackgroundTransparency = 1,
-		ZIndex = 7,
-		Parent = world,
-	})
 	self.comboLabel = Style.label({
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromOffset(W - 6, TOP - 26),
-		Size = UDim2.fromOffset(170, 22),
+		Position = UDim2.fromOffset(W - 8, 6),
+		Size = UDim2.fromOffset(180, 26),
 		Text = "",
-		TextSize = 18,
+		TextSize = 22,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		ZIndex = 9,
 		Parent = world,
 	})
 	self.comboScale = make("UIScale", { Parent = self.comboLabel })
 
-	self:buildCells()
+	self:buildCarts()
 	self:buildPegs()
+	self:buildBoss()
 	self:buildAim()
 	self:bindInput()
 	return self
 end
 
----------------------------------------------------------------- mine data
-local function key(r, c)
-	return r * 100 + c
+---------------------------------------------------------------- carts
+local function cartStyle(mult)
+	if mult >= 8 then
+		return "cart_ruby", C(240, 60, 90)
+	elseif mult >= 3 then
+		return "cart_gold", C(255, 200, 50)
+	elseif mult >= 1.5 then
+		return "cart_iron", C(170, 180, 200)
+	end
+	return "cart_wood", C(190, 120, 60)
 end
 
-function Board:oreAt(r, c)
-	local k = key(r, c)
-	local o = self.oreCache[k]
-	if o == nil then
-		o = Mine.oreAt(self.seed, r, c, self.chestMult) or false
-		self.oreCache[k] = o
+function Board:buildCarts()
+	self.carts = {}
+	-- rails
+	make("Frame", { Position = UDim2.fromOffset(0, H - 6), Size = UDim2.fromOffset(W, 4), BackgroundColor3 = C(120, 110, 130), Parent = self.cartLayer })
+	make("Frame", { Position = UDim2.fromOffset(0, H - 2), Size = UDim2.fromOffset(W, 2), BackgroundColor3 = C(50, 40, 60), Parent = self.cartLayer })
+	for k = 1, B.Carts - 1 do
+		local post = make("Frame", {
+			Position = UDim2.fromOffset(LANE * k - 2, B.DividerTop),
+			Size = UDim2.fromOffset(4, H - B.DividerTop),
+			BackgroundColor3 = C(150, 100, 60),
+			Parent = self.cartLayer,
+		})
+		Style.stroke(post, 1.5)
+		make("Frame", { Size = UDim2.fromOffset(2, H - B.DividerTop), BackgroundColor3 = C(200, 150, 100), Parent = post })
 	end
-	return o or nil
-end
-
-function Board:setChestMult(m)
-	if m ~= self.chestMult then
-		self.chestMult = m
-		self.oreCache = {}
-		self:redrawAll()
-	end
-end
-
-function Board:isSolid(r, c)
-	if r < self.depth or c < 1 or c > COLS then
-		return false
-	end
-	if self.broken[key(r, c)] then
-		return false
-	end
-	return self:oreAt(r, c) ~= nil
-end
-
-function Board:rowCleared(r)
-	for c = 1, COLS do
-		if self:isSolid(r, c) then
-			return false
-		end
-	end
-	return true
-end
-
-function Board:setMine(depth, brokenList, seed)
-	if seed and seed ~= self.seed then
-		self.seed = seed
-		self.oreCache = {}
-		self.specialPegCount = -1
-	end
-	self.depth = depth
-	self.broken = {}
-	self.hp = {}
-	for _, k in brokenList or {} do
-		self.broken[k] = true
-	end
-	self:advance(true)
-	self:redrawAll()
-	self:checkAnnouncements(true)
-	self:layoutPegs()
-end
-
----------------------------------------------------------------- cells
-function Board:buildCells()
-	self.cells = {}
-	for i = 0, ROWS - 1 do
-		self.cells[i] = {}
-		for c = 1, COLS do
-			local root = make("Frame", {
-				Position = UDim2.fromOffset((c - 1) * BS, TOP + i * BS),
-				Size = UDim2.fromOffset(BS, BS),
-				Parent = self.blockLayer,
-			})
-			local cell = { root = root, specks = {}, speckHl = {}, cracks = {} }
-			cell.hlT = make("Frame", { Size = UDim2.fromOffset(BS, 4), Parent = root })
-			cell.hlL = make("Frame", { Size = UDim2.fromOffset(4, BS), Parent = root })
-			cell.shB = make("Frame", { Position = UDim2.fromOffset(0, BS - 4), Size = UDim2.fromOffset(BS, 4), Parent = root })
-			cell.shR = make("Frame", { Position = UDim2.fromOffset(BS - 4, 0), Size = UDim2.fromOffset(4, BS), Parent = root })
-			for j = 1, MAX_SPECKS do
-				local s = make("Frame", { Size = UDim2.fromOffset(8, 8), Parent = root })
-				cell.specks[j] = s
-				cell.speckHl[j] = make("Frame", { Size = UDim2.fromOffset(4, 4), Parent = s })
-			end
-			local crackColor = C(12, 8, 10)
-			cell.cracks[1] = make("Frame", { Position = UDim2.fromOffset(12, 8), Size = UDim2.fromOffset(4, 12), BackgroundColor3 = crackColor, Parent = root })
-			cell.cracks[2] = make("Frame", { Position = UDim2.fromOffset(16, 20), Size = UDim2.fromOffset(12, 4), BackgroundColor3 = crackColor, Parent = root })
-			cell.cracks[3] = make("Frame", { Position = UDim2.fromOffset(24, 24), Size = UDim2.fromOffset(4, 10), BackgroundColor3 = crackColor, Parent = root })
-			-- boss parts: an angry pixel eye and an hp bar
-			cell.eye = make("Frame", { Position = UDim2.fromOffset(8, 12), Size = UDim2.fromOffset(24, 16), BackgroundColor3 = C(255, 240, 220), Visible = false, ZIndex = 2, Parent = root })
-			cell.pupil = make("Frame", { Position = UDim2.fromOffset(8, 4), Size = UDim2.fromOffset(8, 8), BackgroundColor3 = C(20, 0, 0), ZIndex = 3, Parent = cell.eye })
-			cell.brow = make("Frame", { Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(28, 4), BackgroundColor3 = C(30, 0, 0), Visible = false, ZIndex = 3, Parent = root })
-			cell.hpBack = make("Frame", { Position = UDim2.fromOffset(2, BS - 8), Size = UDim2.fromOffset(BS - 4, 5), BackgroundColor3 = C(20, 0, 0), Visible = false, ZIndex = 4, Parent = root })
-			cell.hpFill = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C(255, 60, 60), ZIndex = 5, Parent = cell.hpBack })
-			self.cells[i][c] = cell
-		end
-	end
-end
-
-function Board:drawCell(i, c)
-	local cell = self.cells[i][c]
-	local r = self.depth + i
-	if not self:isSolid(r, c) then
-		cell.root.Visible = false
-		return
-	end
-	local ore = self:oreAt(r, c)
-	cell.root.Visible = true
-	local base = Mine.blockColor(ore, r)
-	-- subtle per-block shade variation for a hand-made pixel feel
-	local v = (Mine.hash(self.seed + 31, r, c) - 0.5) * 0.12
-	base = v > 0 and lighten(base, v) or darken(base, -v)
-	cell.root.BackgroundColor3 = base
-	local hl, sh = lighten(base, 0.22), darken(base, 0.35)
-	cell.hlT.BackgroundColor3 = hl
-	cell.hlL.BackgroundColor3 = hl
-	cell.shB.BackgroundColor3 = sh
-	cell.shR.BackgroundColor3 = sh
-
-	cell.eye.Visible = ore.boss == true
-	cell.brow.Visible = ore.boss == true
-	local pattern, speckColor
-	if ore.boss then
-		pattern, speckColor = {}, ore.speck
-	elseif ore.chest then
-		pattern, speckColor = CHEST, ore.speck
-	elseif ore.plain then
-		pattern, speckColor = PLAIN, darken(base, 0.18)
-	else
-		pattern = SPECKS[(Mine.hashInt(self.seed, r, c) % #SPECKS) + 1]
-		speckColor = ore.speck
-	end
-	for j = 1, MAX_SPECKS do
-		local s = cell.specks[j]
-		local p = pattern[j]
-		if p then
-			s.Visible = true
-			s.Position = UDim2.fromOffset(p[1] * 8, p[2] * 8)
-			s.BackgroundColor3 = speckColor
-			cell.speckHl[j].BackgroundColor3 = ore.plain and speckColor or lighten(speckColor, 0.5)
+	for k = 1, B.Carts do
+		local cx = LANE * (k - 0.5)
+		local holder = make("Frame", {
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.fromOffset(cx, H - 2),
+			Size = UDim2.fromOffset(LANE - 6, 40),
+			BackgroundTransparency = 1,
+			Parent = self.cartLayer,
+		})
+		local scale = make("UIScale", { Parent = holder })
+		local name, col = cartStyle(Config.CartMults[k])
+		local visual
+		if img(name) then
+			visual = make("ImageLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = img(name), Parent = holder })
 		else
-			s.Visible = false
+			visual = make("Frame", { Position = UDim2.fromScale(0, 0.15), Size = UDim2.fromScale(1, 0.7), BackgroundColor3 = col, Parent = holder })
+			make("UICorner", { CornerRadius = UDim.new(0, 5), Parent = visual })
+			Style.stroke(visual, 2)
 		end
+		local lbl = Style.label({
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.new(0.5, 0, 0, -2),
+			Size = UDim2.fromOffset(LANE, 20),
+			Text = "x" .. Config.CartMults[k],
+			TextSize = 17,
+			TextColor3 = col,
+			Parent = holder,
+		})
+		self.carts[k] = { holder = holder, scale = scale, label = lbl, color = col }
 	end
+end
 
-	local k = key(r, c)
-	local stage = 0
-	local cur = self.hp[k]
-	if cur then
-		local frac = cur / Mine.hp(ore, r)
-		stage = frac < 0.34 and 3 or frac < 0.67 and 2 or 1
+function Board:refreshCarts()
+	local scale = self.app.stats.cartScale or 1
+	for k, cart in self.carts do
+		local m = Config.CartMults[k] * scale
+		cart.label.Text = "x" .. (m >= 10 and Format.num(m) or string.format("%.3g", m))
 	end
-	for j = 1, 3 do
-		cell.cracks[j].Visible = j <= stage and not ore.boss
+end
+
+function Board:bumpCart(k, amount)
+	local cart = self.carts[k]
+	if cart then
+		cart.scale.Scale = math.max(cart.scale.Scale, 1 + (amount or 0.12))
 	end
-	if ore.boss then
-		local frac = cur and cur / Mine.hp(ore, r) or 1
-		cell.hpBack.Visible = cur ~= nil
-		cell.hpFill.Size = UDim2.fromScale(math.clamp(frac, 0, 1), 1)
+end
+
+---------------------------------------------------------------- pegs (ores)
+function Board:oreVisual(parent, size)
+	local holder = make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Size = UDim2.fromOffset(size, size),
+		BackgroundTransparency = 1,
+		Parent = parent,
+	})
+	local scale = make("UIScale", { Parent = holder })
+	local image = make("ImageLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = holder })
+	-- fallback look when sprites aren't uploaded: a glossy coloured gem
+	local disc = make("Frame", { Position = UDim2.fromScale(0.1, 0.1), Size = UDim2.fromScale(0.8, 0.8), Parent = holder })
+	make("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = disc })
+	local discStroke = Style.stroke(disc, 2.5)
+	local shine = make("Frame", { Position = UDim2.fromScale(0.2, 0.15), Size = UDim2.fromScale(0.3, 0.25), BackgroundColor3 = C(255, 255, 255), BackgroundTransparency = 0.35, Parent = disc })
+	make("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = shine })
+	local hpBack = make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 1, -2),
+		Size = UDim2.new(1, 0, 0, 5),
+		BackgroundColor3 = C(20, 10, 20),
+		Visible = false,
+		ZIndex = 2,
+		Parent = holder,
+	})
+	make("UICorner", { CornerRadius = UDim.new(0, 3), Parent = hpBack })
+	local hpFill = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C(90, 255, 120), ZIndex = 3, Parent = hpBack })
+	make("UICorner", { CornerRadius = UDim.new(0, 3), Parent = hpFill })
+	return { holder = holder, scale = scale, image = image, disc = disc, discStroke = discStroke, hpBack = hpBack, hpFill = hpFill }
+end
+
+function Board:paintOre(v, ore, depth)
+	local name = "ore_" .. ore.id
+	if img(name) then
+		v.image.Visible = true
+		v.image.Image = img(name)
+		v.disc.Visible = false
 	else
-		cell.hpBack.Visible = false
+		v.image.Visible = false
+		v.disc.Visible = true
+		local col = Mine.oreColor(ore, depth)
+		v.disc.BackgroundColor3 = col
+		v.discStroke.Color = darken(col, 0.6)
 	end
 end
 
-function Board:redrawAll()
-	for i = 0, ROWS - 1 do
-		for c = 1, COLS do
-			self:drawCell(i, c)
-		end
-	end
-	local layer = Mine.layerAt(self.depth)
-	self.mineBg.BackgroundColor3 = layer.dark
-	self.skyGradient.Color = ColorSequence.new(layer.sky, darken(layer.sky, 0.65))
-	self.layer = layer
-end
-
-function Board:markDirty(r)
-	self.dirtyRows[r - self.depth] = true
-end
-
----------------------------------------------------------------- pegs
 function Board:buildPegs()
 	self.pegs = {}
 	self.pegRows = {}
-	for row = 0, B.PegRows - 1 do
-		local y = B.PegTop + row * B.PegSpacingY
-		local list = {}
-		local xs = {}
-		if row % 2 == 0 then
-			for k = 0, 8 do
-				table.insert(xs, 20 + 40 * k)
-			end
-		else
-			for k = 1, 8 do
-				table.insert(xs, 40 * k)
-			end
-		end
-		for _, x in xs do
-			local glow = make("Frame", {
-				Position = UDim2.fromOffset(x - 8, y - 8),
-				Size = UDim2.fromOffset(16, 16),
-				BackgroundTransparency = 1,
-				Parent = self.pegLayer,
-			})
-			local f = make("Frame", {
-				Position = UDim2.fromOffset(x - 4, y - 4),
-				Size = UDim2.fromOffset(8, 8),
-				BackgroundColor3 = PEG_COLORS.normal,
-				Parent = self.pegLayer,
-			})
-			make("Frame", { Size = UDim2.fromOffset(4, 4), BackgroundColor3 = C(255, 255, 255), BackgroundTransparency = 0.4, Parent = f })
-			local peg = { x = x, y = y, kind = "normal", frame = f, glow = glow, flash = 0 }
-			table.insert(list, peg)
-			table.insert(self.pegs, peg)
-		end
-		self.pegRows[row] = list
+	for i, p in Mine.pegs do
+		local v = self:oreVisual(self.pegLayer, OR * 2 + 8)
+		v.holder.Position = UDim2.fromOffset(p.x, p.y)
+		local peg = { i = i, x = p.x, y = p.y, row = p.row, underBoss = p.underBoss, v = v, alive = true, k = 0, hp = 1, maxHp = 1, pop = 0, grow = 1 }
+		self.pegs[i] = peg
+		self.pegRows[p.row] = self.pegRows[p.row] or {}
+		table.insert(self.pegRows[p.row], peg)
 	end
 end
 
-function Board:layoutPegs()
-	local n = self.app.stats and self.app.stats.specialPegs or 0
-	if n == self.specialPegCount then
-		return
+function Board:rollPeg(peg)
+	peg.ore = Mine.pegOre(self.seed, peg.i, peg.k, self.depth, self.chestMult)
+	peg.d = self.depth
+	peg.maxHp = Mine.hp(peg.ore, self.depth)
+	peg.hp = peg.maxHp
+	self:paintOre(peg.v, peg.ore, self.depth)
+	peg.v.hpBack.Visible = false
+end
+
+function Board:bossActive()
+	return Mine.bossActive(self.depth, self.bossDone)
+end
+
+function Board:pegActive(peg)
+	return peg.alive and not (peg.underBoss and self:bossActive())
+end
+
+function Board:resetBoard(depth, seed)
+	self.depth = depth
+	self.seed = seed
+	for _, peg in self.pegs do
+		peg.k = 0
+		peg.alive = true
+		peg.grow = 1
+		self:rollPeg(peg)
 	end
-	self.specialPegCount = n
-	local order = {}
-	for idx, p in self.pegs do
-		p.kind = "normal"
-		table.insert(order, { p = p, h = Mine.hash(self.seed, 5000 + idx, 3) })
+	for _, c in self.chunks do
+		c.dead = true
 	end
-	table.sort(order, function(a, b)
-		return a.h < b.h
-	end)
-	for i = 1, math.min(n, #order) do
-		order[i].p.kind = PEG_TYPES[(i - 1) % #PEG_TYPES + 1]
+	self:refreshBoss()
+	self:refreshZone()
+end
+
+---------------------------------------------------------------- boss
+function Board:buildBoss()
+	local v = self:oreVisual(self.pegLayer, BR * 2 + 16)
+	v.holder.Position = UDim2.fromOffset(Mine.bossPos.x, Mine.bossPos.y)
+	v.hpBack.Size = UDim2.new(1.3, 0, 0, 8)
+	v.hpFill.BackgroundColor3 = C(255, 60, 120)
+	self:paintOre(v, Mine.Boss, 0)
+	self.boss = { v = v, hp = 1, maxHp = 1, depth = -1 }
+	v.holder.Visible = false
+end
+
+function Board:refreshBoss()
+	local active = self:bossActive()
+	local boss = self.boss
+	boss.v.holder.Visible = active
+	if active and boss.depth ~= self.depth then
+		boss.depth = self.depth
+		boss.maxHp = Mine.hp(Mine.Boss, self.depth)
+		boss.hp = boss.maxHp
+		boss.v.hpBack.Visible = true
+		boss.v.hpFill.Size = UDim2.fromScale(1, 1)
+		self.app:onBossAhead(self.depth)
 	end
-	for _, p in self.pegs do
-		local col = PEG_COLORS[p.kind]
-		p.frame.BackgroundColor3 = col
-		p.glow.BackgroundColor3 = col
-		p.glow.BackgroundTransparency = p.kind == "normal" and 1 or 0.65
+	for _, peg in self.pegs do
+		peg.v.holder.Visible = self:pegActive(peg)
+	end
+end
+
+function Board:setDepthState(depth, bossDone)
+	local changed = depth ~= self.depth
+	self.depth = depth
+	self.bossDone = math.max(self.bossDone, bossDone or 0)
+	if changed then
+		self:refreshZone()
+	end
+	self:refreshBoss()
+	return changed
+end
+
+function Board:refreshZone()
+	local layer = Mine.layerAt(self.depth)
+	self.skyGradient.Color = ColorSequence.new(layer.sky, darken(layer.sky, 0.6))
+	if self.bgImage then
+		self.bgImage.ImageColor3 = lighten(layer.sky, 0.55)
+	end
+	if layer ~= self.layer then
+		local first = self.layer == nil
+		self.layer = layer
+		if not first then
+			self.app:onZone(layer)
+		end
 	end
 end
 
 ---------------------------------------------------------------- aim + input
 function Board:buildAim()
-	self.aim = make("Frame", { Size = UDim2.fromOffset(16, 12), BackgroundTransparency = 1, ZIndex = 7, Parent = self.world })
-	local col = C(255, 255, 255)
-	make("Frame", { Position = UDim2.fromOffset(0, 0), Size = UDim2.fromOffset(16, 4), BackgroundColor3 = col, Parent = self.aim })
-	make("Frame", { Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(8, 4), BackgroundColor3 = col, Parent = self.aim })
-	make("Frame", { Position = UDim2.fromOffset(6, 8), Size = UDim2.fromOffset(4, 4), BackgroundColor3 = col, Parent = self.aim })
-	-- drop line guide
-	self.aimLine = make("Frame", { Size = UDim2.fromOffset(2, TOP - 30), BackgroundColor3 = col, BackgroundTransparency = 0.88, ZIndex = 1, Parent = self.world })
+	self.aim = make("ImageLabel", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Size = UDim2.fromOffset(30, 30),
+		BackgroundTransparency = 1,
+		ImageTransparency = 0.25,
+		ZIndex = 8,
+		Parent = self.world,
+	})
+	self.aimArrow = Style.label({ AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(30, 30), Text = "v", TextSize = 26, ZIndex = 8, Parent = self.world })
+	self.aimLine = make("Frame", { Size = UDim2.fromOffset(2, B.PegTop - 30), BackgroundColor3 = C(255, 255, 255), BackgroundTransparency = 0.8, ZIndex = 1, Parent = self.world })
 end
 
 function Board:screenToX(px)
@@ -415,7 +356,7 @@ function Board:screenToX(px)
 	if size <= 0 then
 		return self.aimX
 	end
-	return math.clamp((px - abs) / size * W, R + 2, W - R - 2)
+	return math.clamp((px - abs) / size * W, PR + 2, W - PR - 2)
 end
 
 function Board:bindInput()
@@ -448,18 +389,22 @@ function Board:bindInput()
 	end)
 end
 
----------------------------------------------------------------- balls
-function Board:maxBalls()
-	local st = self.app.stats
-	return st.maxBalls + (self.app:active("frenzy") and 3 or 0)
+---------------------------------------------------------------- pickaxes
+function Board:maxPicks()
+	return self.app.stats.maxBalls + (self.app:active("frenzy") and 3 or 0)
 end
 
 function Board:dropInterval()
 	return self.app.stats.dropInterval * (self.app:active("frenzy") and 0.4 or 1)
 end
 
+function Board:pickImageName()
+	local lvl = self.app.state.upgrades.pickaxe or 0
+	return "pick_" .. string.lower(Stats.pickaxeName(lvl))
+end
+
 function Board:tryDrop(x)
-	if self.dropTimer > 0 or #self.balls >= self:maxBalls() then
+	if self.dropTimer > 0 or #self.picks >= self:maxPicks() then
 		return false
 	end
 	self.dropTimer = self:dropInterval()
@@ -468,129 +413,89 @@ function Board:tryDrop(x)
 		self.tntCharges -= 1
 		kind = "tnt"
 	end
-	self:spawnBall(x, kind)
+	self:spawnPick(x, kind)
 	self.app:sound("drop", 0.1)
 	return true
 end
 
-function Board:getBallFrame()
-	local f = table.remove(self.ballPool)
+function Board:getPickFrame()
+	local f = table.remove(self.pickPool)
 	if not f then
-		f = make("Frame", { Size = UDim2.fromOffset(R * 2, R * 2), Parent = self.ballLayer })
-		Style.stroke(f, 2)
-		make("Frame", {
-			Name = "Aura",
+		f = make("ImageLabel", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Size = UDim2.fromOffset(30, 30),
+			BackgroundTransparency = 1,
+			Parent = self.pickLayer,
+		})
+		local glow = make("Frame", {
+			Name = "Glow",
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromOffset(R * 2 + 10, R * 2 + 10),
+			Size = UDim2.fromOffset(26, 26),
 			BackgroundTransparency = 1,
 			ZIndex = 0,
 			Parent = f,
 		})
-		for i = 1, 4 do
-			make("Frame", { Name = "Dot" .. i, Visible = false, ZIndex = 2, Parent = f })
-		end
+		make("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = glow })
+		Style.label({ Name = "Fallback", Size = UDim2.fromScale(1, 1), Text = "⛏", TextSize = 24, TextStrokeTransparency = 1, Parent = f })
 	end
 	f.Visible = true
 	return f
 end
 
-function Board:skin()
-	return Stats.skinById[self.app.state.skin or "classic"] or Config.Skins[1]
-end
-
-function Board:ballColor(b)
-	if b.kind == "tnt" or b.kind == "drill" then
-		return BALL_COLORS[b.kind]
-	end
-	return b.skin.body
-end
-
-function Board:refreshBallLook(b)
-	local f = b.frame
-	local skin = b.skin
-	local special = b.kind == "tnt" or b.kind == "drill"
-	f.BackgroundColor3 = self:ballColor(b)
-	local stroke = f:FindFirstChildOfClass("UIStroke")
-	if stroke then
-		stroke.Color = special and Style.Colors.outline or skin.outline
-	end
-	for i = 1, 4 do
-		local dot = f:FindFirstChild("Dot" .. i)
-		local d = (not special) and skin.dots[i]
-		if dot then
-			if d then
-				dot.Visible = true
-				dot.Position = UDim2.fromOffset(d[1], d[2])
-				dot.Size = UDim2.fromOffset(d[3], d[4])
-				dot.BackgroundColor3 = d[5]
-			elseif special and i == 1 then
-				dot.Visible = true
-				dot.Position = UDim2.fromOffset(2, 2)
-				dot.Size = UDim2.fromOffset(4, 4)
-				dot.BackgroundColor3 = C(255, 255, 255)
-			else
-				dot.Visible = false
-			end
-		end
-	end
-	local aura = f:FindFirstChild("Aura")
-	if aura then
-		local col = b.golden and AURA.golden or (b.fire and AURA.fire) or nil
-		if b.golden and b.fire then
-			aura.Size = UDim2.fromOffset(R * 2 + 14, R * 2 + 14)
-		else
-			aura.Size = UDim2.fromOffset(R * 2 + 10, R * 2 + 10)
-		end
-		aura.BackgroundColor3 = col or C(0, 0, 0)
-		aura.BackgroundTransparency = col and 0.55 or 1
-	end
-end
-
-function Board:spawnBall(x, kind, y)
+function Board:spawnPick(x, kind, y)
 	local st = self.app.stats
 	local b = {
-		x = math.clamp(x, R + 1, W - R - 1),
+		x = math.clamp(x, PR + 1, W - PR - 1),
 		y = y or B.DropY,
-		vx = (self.rng:NextNumber() - 0.5) * 30,
+		vx = (self.rng:NextNumber() - 0.5) * 40,
 		vy = 0,
+		rot = self.rng:NextNumber() * 360,
 		energy = st.durability,
 		kind = kind or "normal",
-		golden = false,
-		fire = false,
-		hitCd = 0,
+		hitCd = {},
 		life = 0,
-		touched = {},
-		skin = self:skin(),
+		keys = {},
+		skin = Stats.skinById[self.app.state.skin or "classic"] or Config.Skins[1],
 	}
 	if b.kind == "drill" then
-		b.energy = 30 + 5 * ((self.app.state.skillLevels or {}).drill or 0)
+		b.energy = 999
 		b.vx = 0
 	end
-	b.frame = self:getBallFrame()
-	self:refreshBallLook(b)
-	table.insert(self.balls, b)
+	local f = self:getPickFrame()
+	local name = self:pickImageName()
+	local hasImg = img(name) ~= nil
+	f.Image = hasImg and img(name) or ""
+	f.Fallback.Visible = not hasImg
+	f.ImageColor3 = C(255, 255, 255)
+	local glow = f.Glow
+	if b.kind == "tnt" then
+		glow.BackgroundColor3 = TNT_COLOR
+		glow.BackgroundTransparency = 0.45
+	elseif b.kind == "drill" then
+		glow.BackgroundColor3 = DRILL_COLOR
+		glow.BackgroundTransparency = 0.45
+	else
+		glow.BackgroundTransparency = 1
+	end
+	b.frame = f
+	table.insert(self.picks, b)
 	return b
 end
 
-function Board:killBall(b, silent)
+function Board:shatterPick(b)
 	if b.dead then
 		return
 	end
 	b.dead = true
-	if not silent then
-		local col = self:ballColor(b)
-		for _ = 1, 6 do
-			self:particle(b.x, b.y, (self.rng:NextNumber() - 0.5) * 160, -self.rng:NextNumber() * 160, col, 4, 0.5)
-		end
+	for _ = 1, 8 do
+		self:particle(b.x, b.y, (self.rng:NextNumber() - 0.5) * 220, -self.rng:NextNumber() * 200, self.rng:NextNumber() < 0.5 and C(150, 100, 60) or C(200, 200, 215), 4, 0.6)
 	end
+	self.app:sound("hit", 0.2)
 end
 
 function Board:damageFor(b)
 	local d = self.app.stats.damage
-	if b.fire then
-		d *= self.app.stats.fireMult
-	end
 	if self.app:active("power") then
 		d *= 2
 	end
@@ -600,13 +505,36 @@ function Board:damageFor(b)
 	return d
 end
 
+---------------------------------------------------------------- chunks
+function Board:spawnChunk(x, y, ore, key, vx, vy)
+	local f = table.remove(self.chunkPool)
+	if not f then
+		f = make("ImageLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(CR * 2 + 6, CR * 2 + 6), BackgroundTransparency = 1, Parent = self.chunkLayer })
+		local dot = make("Frame", { Name = "Dot", Size = UDim2.fromScale(1, 1), Parent = f })
+		make("UICorner", { CornerRadius = UDim.new(0.3, 0), Parent = dot })
+		Style.stroke(dot, 1.5)
+	end
+	f.Visible = true
+	local name = "ore_" .. ore.id
+	if img(name) then
+		f.Image = img(name)
+		f.Dot.Visible = false
+	else
+		f.Image = ""
+		f.Dot.Visible = true
+		f.Dot.BackgroundColor3 = Mine.oreColor(ore, self.depth)
+	end
+	local c = { x = x, y = y, vx = vx or 0, vy = vy or -120, ore = ore, key = key, frame = f, life = 0, rot = 0 }
+	table.insert(self.chunks, c)
+	return c
+end
+
 ---------------------------------------------------------------- physics
-function Board:collidePeg(b, p)
-	local dx, dy = b.x - p.x, b.y - p.y
-	local rr = R + PR
+local function collideCircle(o, cx, cy, rr, rest)
+	local dx, dy = o.x - cx, o.y - cy
 	local d2 = dx * dx + dy * dy
 	if d2 >= rr * rr then
-		return
+		return false
 	end
 	local d = math.sqrt(d2)
 	local nx, ny
@@ -615,347 +543,376 @@ function Board:collidePeg(b, p)
 	else
 		nx, ny = dx / d, dy / d
 	end
-	b.x = p.x + nx * rr
-	b.y = p.y + ny * rr
-	local vn = b.vx * nx + b.vy * ny
-	if vn < 0 then
-		b.vx -= (1 + REST_PEG) * vn * nx
-		b.vy -= (1 + REST_PEG) * vn * ny
-		b.vx += (self.rng:NextNumber() - 0.5) * 50
+	o.x = cx + nx * rr
+	o.y = cy + ny * rr
+	local vn = o.vx * nx + o.vy * ny
+	if vn < 0 and rest then
+		o.vx -= (1 + rest) * vn * nx
+		o.vy -= (1 + rest) * vn * ny
 	end
-	if p.flash <= 0 then
-		p.flash = 1
-	end
-	if not b.touched[p] then
-		b.touched[p] = true
-		if p.kind == "gold" and not b.golden then
-			b.golden = true
-			self:refreshBallLook(b)
-			self:burst(p.x, p.y, PEG_COLORS.gold, 6)
-		elseif p.kind == "fire" and not b.fire then
-			b.fire = true
-			self:refreshBallLook(b)
-			self:burst(p.x, p.y, PEG_COLORS.fire, 6)
-		elseif p.kind == "crystal" then
-			b.energy += self.app.stats.crystalHits
-			self:burst(p.x, p.y, PEG_COLORS.crystal, 6)
-		end
-	end
+	return true, nx, ny
 end
 
-function Board:bounceBlock(b, nx, ny)
-	if b.kind == "drill" then
-		return
+local function collideWalls(o, r)
+	if o.x < r then
+		o.x = r
+		o.vx = math.abs(o.vx) * 0.6
+	elseif o.x > W - r then
+		o.x = W - r
+		o.vx = -math.abs(o.vx) * 0.6
 	end
-	local vn = b.vx * nx + b.vy * ny
-	if vn < 0 then
-		b.vx -= (1 + REST_BLOCK) * vn * nx
-		b.vy -= (1 + REST_BLOCK) * vn * ny
-	end
-	if ny < -0.5 then
-		-- little digging hop
-		b.vy = math.min(b.vy, -170 - self.rng:NextNumber() * 70)
-		b.vx += (self.rng:NextNumber() - 0.5) * 140
-	end
-end
-
-function Board:collideBlocks(b)
-	local i0 = math.max(0, math.floor((b.y - R - TOP) / BS))
-	local i1 = math.min(ROWS - 1, math.floor((b.y + R - TOP) / BS))
-	local c0 = math.max(1, math.floor((b.x - R) / BS) + 1)
-	local c1 = math.min(COLS, math.floor((b.x + R) / BS) + 1)
-	for i = i0, i1 do
-		for c = c0, c1 do
-			if b.dead then
-				return
-			end
-			local r = self.depth + i
-			if self:isSolid(r, c) then
-				local bx0, by0 = (c - 1) * BS, TOP + i * BS
-				local px = math.clamp(b.x, bx0, bx0 + BS)
-				local py = math.clamp(b.y, by0, by0 + BS)
-				local dx, dy = b.x - px, b.y - py
-				local d2 = dx * dx + dy * dy
-				if d2 < R * R then
-					local nx, ny
-					if d2 < 0.0001 then
-						nx, ny = 0, -1
-						b.y = by0 - R
-					else
-						local d = math.sqrt(d2)
-						nx, ny = dx / d, dy / d
-						b.x = px + nx * R
-						b.y = py + ny * R
-					end
-					local broke = false
-					if b.hitCd <= 0 then
-						b.hitCd = b.kind == "drill" and 0.05 or 0.07
-						broke = self:hitBlock(b, r, c)
-					end
-					if broke then
-						b.vx *= 0.9
-						b.vy *= 0.85
-					elseif not b.dead then
-						self:bounceBlock(b, nx, ny)
-					end
+	if o.y > B.DividerTop then
+		-- cart dividers
+		local k = math.floor(o.x / LANE + 0.5)
+		if k >= 1 and k < B.Carts then
+			local wx = LANE * k
+			if math.abs(o.x - wx) < r + 2 then
+				if o.x < wx then
+					o.x = wx - r - 2
+					o.vx = -math.abs(o.vx) * 0.5
+				else
+					o.x = wx + r + 2
+					o.vx = math.abs(o.vx) * 0.5
 				end
 			end
 		end
 	end
 end
 
-function Board:stepBall(b, h)
+function Board:nearbyPegs(y)
+	local ri = math.floor((y - B.PegTop) / B.PegSpacingY + 0.5)
+	return ri
+end
+
+function Board:stepPick(b, h)
 	if b.dead then
 		return
 	end
 	b.life += h
-	if b.hitCd > 0 then
-		b.hitCd -= h
+	for p, t in b.hitCd do
+		if t <= h then
+			b.hitCd[p] = nil
+		else
+			b.hitCd[p] = t - h
+		end
 	end
 	if b.kind == "drill" then
 		b.vx = 0
-		b.vy = 420
+		b.vy = 360
 	else
-		b.vy += B.Gravity * h
-		if b.vy > 900 then
-			b.vy = 900
-		end
+		b.vy = math.min(b.vy + B.Gravity * h, 900)
 	end
 	b.x += b.vx * h
 	b.y += b.vy * h
-	if b.x < R then
-		b.x = R
-		b.vx = math.abs(b.vx) * 0.6
-	elseif b.x > W - R then
-		b.x = W - R
-		b.vx = -math.abs(b.vx) * 0.6
-	end
-	if b.y < TOP and b.y > B.PegTop - B.PegSpacingY then
-		local ri = math.floor((b.y - B.PegTop) / B.PegSpacingY + 0.5)
+	collideWalls(b, PR)
+
+	if b.y > B.PegTop - B.PegSpacingY and b.y < B.CartTop then
+		local ri = self:nearbyPegs(b.y)
 		for row = ri - 1, ri + 1 do
 			local list = self.pegRows[row]
 			if list then
-				for _, p in list do
-					self:collidePeg(b, p)
+				for _, peg in list do
+					if self:pegActive(peg) then
+						self:pickVsPeg(b, peg)
+						if b.dead then
+							return
+						end
+					end
 				end
 			end
 		end
+		if self:bossActive() then
+			self:pickVsBoss(b)
+		end
 	end
-	if b.y + R > TOP then
-		self:collideBlocks(b)
-	end
-	if b.y > H + R then
-		self:killBall(b, true)
-	elseif b.life > 14 then
-		self:killBall(b)
+
+	if b.y > B.CartTop + 8 then
+		self:landPick(b)
+	elseif b.life > 15 then
+		self:shatterPick(b)
 	end
 end
 
----------------------------------------------------------------- mining
-function Board:damageBlock(r, c, dmg, golden)
-	if not self:isSolid(r, c) or r >= self.depth + ROWS then
-		return false
+function Board:pickVsPeg(b, peg)
+	local hit = false
+	local rr = OR + PR
+	local dx, dy = b.x - peg.x, b.y - peg.y
+	if dx * dx + dy * dy >= rr * rr then
+		return
 	end
-	local ore = self:oreAt(r, c)
-	local k = key(r, c)
-	local hp = (self.hp[k] or Mine.hp(ore, r)) - dmg
-	if hp <= 0 then
-		self:breakBlock(r, c, ore, golden)
-		return true
+	if b.kind == "drill" then
+		-- drills grind through without bouncing
+		if not b.hitCd[peg] then
+			b.hitCd[peg] = 0.05
+			self:hitPeg(b, peg)
+		end
+		if peg.alive then
+			b.y = math.min(b.y, peg.y - rr * 0.6)
+		end
+		return
 	end
-	self.hp[k] = hp
-	self:markDirty(r)
-	return false
+	local ok, _, ny = collideCircle(b, peg.x, peg.y, rr, nil)
+	if not ok then
+		return
+	end
+	if not b.hitCd[peg] then
+		b.hitCd[peg] = 0.12
+		hit = true
+	end
+	local broke = false
+	if hit then
+		broke = self:hitPeg(b, peg)
+	end
+	if broke or b.dead then
+		b.vx *= 0.85
+		b.vy *= 0.8
+		return
+	end
+	-- bounce
+	local nx = (b.x - peg.x) / rr
+	ny = (b.y - peg.y) / rr
+	local vn = b.vx * nx + b.vy * ny
+	if vn < 0 then
+		b.vx -= 1.45 * vn * nx
+		b.vy -= 1.45 * vn * ny
+	end
+	b.vx += (self.rng:NextNumber() - 0.5) * 70
+	b.spin = (b.vx > 0 and 1 or -1) * (300 + self.rng:NextNumber() * 300)
 end
 
-function Board:cellCenter(r, c)
-	return (c - 1) * BS + BS / 2, TOP + (r - self.depth) * BS + BS / 2
+function Board:pickVsBoss(b)
+	local p = Mine.bossPos
+	local rr = BR + PR
+	local dx, dy = b.x - p.x, b.y - p.y
+	if dx * dx + dy * dy >= rr * rr then
+		return
+	end
+	collideCircle(b, p.x, p.y, rr, b.kind ~= "drill" and 0.5 or nil)
+	if b.kind == "drill" then
+		b.y = math.min(b.y, p.y - rr * 0.6)
+	end
+	if not b.hitCd.boss then
+		b.hitCd.boss = b.kind == "drill" and 0.05 or 0.12
+		self:hitBoss(b)
+		b.vx += (self.rng:NextNumber() - 0.5) * 120
+	end
 end
 
-function Board:hitBlock(b, r, c)
-	if b.kind == "tnt" then
-		self:explode(b, r, c)
-		return true
-	end
-	local ore = self:oreAt(r, c)
-	local col = ore.plain and Mine.blockColor(ore, r) or (ore.speck or C(200, 200, 200))
-	for _ = 1, 2 do
-		self:particle(b.x, b.y + R, (self.rng:NextNumber() - 0.5) * 120, -60 - self.rng:NextNumber() * 80, lighten(col, 0.2), 4, 0.3)
-	end
-	local st = self.app.stats
-	local dmg = self:damageFor(b)
-	if self.rng:NextNumber() < st.critChance then
-		dmg *= 3
-		local x, y = self:cellCenter(r, c)
-		self:floatText(x, y - 14, "CRIT!", C(255, 80, 80), 16)
+function Board:critRoll(dmg, x, y)
+	if self.rng:NextNumber() < self.app.stats.critChance then
+		self:floatText(x, y - 18, "CRIT!", C(255, 70, 70), 18)
 		self.shake = math.max(self.shake, 2.5)
-		self:burst(b.x, b.y + R, C(255, 80, 80), 6)
+		return dmg * 3
 	end
-	local broke = self:damageBlock(r, c, dmg, b.golden)
-	if not broke then
-		self.app:sound("hit", 0.15)
+	return dmg
+end
+
+function Board:hitPeg(b, peg)
+	if b.kind == "tnt" then
+		self:explode(b, peg.x, peg.y, 80, self:damageFor(b) * 3)
+		return true
 	end
-	if self.rng:NextNumber() < st.blastChance then
-		self:miniBlast(r, c, dmg, b.golden)
+	local dmg = self:critRoll(self:damageFor(b), peg.x, peg.y)
+	local broke = self:damagePeg(peg, dmg, b)
+	if b.kind ~= "drill" then
+		b.energy -= 1
 	end
-	b.energy -= 1
+	if self.rng:NextNumber() < self.app.stats.blastChance then
+		self:explode(nil, peg.x, peg.y, 60, dmg)
+	end
 	if b.energy <= 0 then
-		self:killBall(b)
+		self:shatterPick(b)
 	end
 	return broke
 end
 
-function Board:explode(b, r, c)
-	local dmg = self:damageFor(b) * 3
-	local cx, cy = self:cellCenter(r, c)
-	for dr = -1, 1 do
-		for dc = -1, 1 do
-			self:damageBlock(r + dr, c + dc, dmg, b.golden)
+function Board:hitBoss(b)
+	local boss = self.boss
+	local p = Mine.bossPos
+	local dmg = self:critRoll(self:damageFor(b) * (b.kind == "tnt" and 3 or 1), p.x, p.y - BR)
+	boss.hp -= dmg
+	boss.v.scale.Scale = 0.92
+	boss.v.hpFill.Size = UDim2.fromScale(math.clamp(boss.hp / boss.maxHp, 0, 1), 1)
+	self:burst(b.x, b.y, Mine.Boss.speck, 4)
+	if b.kind == "tnt" then
+		self:explode(b, b.x, b.y, 60, 0)
+	elseif b.kind ~= "drill" then
+		b.energy -= 1
+		if b.energy <= 0 then
+			self:shatterPick(b)
 		end
 	end
-	self:killBall(b, true)
-	self.shake = math.max(self.shake, 7)
-	for _ = 1, 24 do
+	if boss.hp <= 0 then
+		self:breakBoss()
+	end
+end
+
+function Board:breakBoss()
+	self.bossDone = self.depth
+	self.app:queueBreak(0, self.depth)
+	local p = Mine.bossPos
+	self.shake = math.max(self.shake, 12)
+	self:burst(p.x, p.y, Mine.Boss.speck, 40)
+	self:burst(p.x, p.y, Style.Colors.gold, 30)
+	-- shower of cosmetic chunks
+	for _ = 1, 14 do
+		self:spawnChunk(p.x, p.y, Mine.Boss, nil, (self.rng:NextNumber() - 0.5) * 300, -150 - self.rng:NextNumber() * 200)
+	end
+	self:refreshBoss()
+end
+
+-- damage a peg; returns true if it broke
+function Board:damagePeg(peg, dmg, b)
+	if not self:pegActive(peg) then
+		return false
+	end
+	peg.hp -= dmg
+	peg.v.scale.Scale = 0.85
+	local col = Mine.oreColor(peg.ore, peg.d)
+	for _ = 1, 3 do
+		self:particle(peg.x, peg.y, (self.rng:NextNumber() - 0.5) * 160, -60 - self.rng:NextNumber() * 100, lighten(col, 0.2), 3, 0.35)
+	end
+	if peg.hp <= 0 then
+		self:breakPeg(peg, b)
+		return true
+	end
+	peg.v.hpBack.Visible = true
+	peg.v.hpFill.Size = UDim2.fromScale(math.clamp(peg.hp / peg.maxHp, 0, 1), 1)
+	self.app:sound("hit", 0.15)
+	return false
+end
+
+function Board:breakPeg(peg, b)
+	peg.alive = false
+	peg.respawnAt = self.time + self.app.stats.regrowTime
+	peg.grow = 0
+	peg.v.holder.Visible = false
+	local key = chunkKey(peg.i, peg.k)
+	self.app:queueBreak(peg.i, peg.k)
+	local vx = (b and b.vx or 0) * 0.3 + (self.rng:NextNumber() - 0.5) * 80
+	self:spawnChunk(peg.x, peg.y, peg.ore, key, vx, -90 - self.rng:NextNumber() * 60)
+	if b then
+		table.insert(b.keys, key)
+	end
+	local col = Mine.oreColor(peg.ore, peg.d)
+	for _ = 1, 10 do
+		local a = self.rng:NextNumber() * math.pi * 2
+		local s = 60 + self.rng:NextNumber() * 180
+		self:particle(peg.x, peg.y, math.cos(a) * s, math.sin(a) * s - 60, self.rng:NextNumber() < 0.5 and col or C(140, 130, 150), self.rng:NextInteger(3, 6), 0.6)
+	end
+	self:particle(peg.x - OR, peg.y - OR, 0, 0, C(255, 255, 255), OR * 2, 0.08, 0)
+	if peg.ore.chest then
+		self.shake = math.max(self.shake, 4)
+		self:burst(peg.x, peg.y, Style.Colors.gold, 16)
+		self.app:sound("chest", 0)
+	else
+		self.shake = math.max(self.shake, 1.2)
+		self.app:sound("break_", 0.15)
+	end
+end
+
+function Board:explode(b, x, y, radius, dmg)
+	if b then
+		b.dead = true
+	end
+	if dmg > 0 then
+		for _, peg in self.pegs do
+			if self:pegActive(peg) then
+				local dx, dy = peg.x - x, peg.y - y
+				if dx * dx + dy * dy <= radius * radius then
+					self:damagePeg(peg, dmg, b)
+				end
+			end
+		end
+		if self:bossActive() then
+			local p = Mine.bossPos
+			if (p.x - x) ^ 2 + (p.y - y) ^ 2 <= (radius + BR) ^ 2 then
+				self.boss.hp -= dmg
+				self.boss.v.hpFill.Size = UDim2.fromScale(math.clamp(self.boss.hp / self.boss.maxHp, 0, 1), 1)
+				if self.boss.hp <= 0 then
+					self:breakBoss()
+				end
+			end
+		end
+	end
+	self.shake = math.max(self.shake, b and 7 or 3)
+	for _ = 1, b and 26 or 12 do
 		local a = self.rng:NextNumber() * math.pi * 2
 		local s = 80 + self.rng:NextNumber() * 220
-		local col = self.rng:NextNumber() < 0.5 and C(255, 200, 60) or C(255, 90, 40)
-		self:particle(cx, cy, math.cos(a) * s, math.sin(a) * s - 60, col, self.rng:NextInteger(4, 8), 0.6)
+		self:particle(x, y, math.cos(a) * s, math.sin(a) * s - 60, self.rng:NextNumber() < 0.5 and C(255, 210, 60) or C(255, 90, 40), self.rng:NextInteger(4, 8), 0.6)
 	end
-	-- pixel flash ring
 	local flash = make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromOffset(cx, cy),
-		Size = UDim2.fromOffset(BS * 3, BS * 3),
+		Position = UDim2.fromOffset(x, y),
+		Size = UDim2.fromOffset(radius * 2, radius * 2),
 		BackgroundColor3 = C(255, 240, 180),
-		BackgroundTransparency = 0.2,
+		BackgroundTransparency = 0.3,
 		Parent = self.fxLayer,
 	})
-	task.delay(0.08, function()
-		flash.BackgroundTransparency = 0.6
-		task.delay(0.08, function()
+	make("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = flash })
+	task.delay(0.07, function()
+		flash.BackgroundTransparency = 0.65
+		task.delay(0.07, function()
 			flash:Destroy()
 		end)
 	end)
 	self.app:sound("break_", 0.05)
 end
 
--- small "+" shaped explosion from the BLAST upgrade
-function Board:miniBlast(r, c, dmg, golden)
-	local x, y = self:cellCenter(r, c)
-	for _, d in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
-		self:damageBlock(r + d[1], c + d[2], dmg, golden)
+function Board:landPick(b)
+	b.dead = true
+	b.landed = true
+	local cart = Mine.cartAt(b.x)
+	self:bumpCart(cart, 0.3)
+	local cx = LANE * (cart - 0.5)
+	self:burst(cx, B.CartTop, Style.Colors.gold, 14)
+	if #b.keys > 0 then
+		self.app:queueLand(cart, b.keys)
 	end
-	self.shake = math.max(self.shake, 3)
-	for _ = 1, 12 do
-		local a = self.rng:NextNumber() * math.pi * 2
-		local sp = 60 + self.rng:NextNumber() * 140
-		self:particle(x, y, math.cos(a) * sp, math.sin(a) * sp, self.rng:NextNumber() < 0.5 and C(255, 200, 60) or C(255, 110, 40), 4, 0.4)
-	end
+	self:floatText(cx, B.CartTop - 40, "LANDED!", Style.Colors.gold, 18)
 end
 
-function Board:breakBlock(r, c, ore, golden)
-	local k = key(r, c)
-	self.broken[k] = true
-	self.hp[k] = nil
-	self:markDirty(r)
-	self.needAdvance = true
-	self.app:queueBreak(r, c, golden)
-	local x, y = self:cellCenter(r, c)
-	local base = Mine.blockColor(ore, r)
-	for _ = 1, 8 do
-		self:particle(
-			x + (self.rng:NextNumber() - 0.5) * BS,
-			y + (self.rng:NextNumber() - 0.5) * BS,
-			(self.rng:NextNumber() - 0.5) * 200,
-			-80 - self.rng:NextNumber() * 160,
-			self.rng:NextNumber() < 0.5 and base or darken(base, 0.3),
-			self.rng:NextInteger(4, 8),
-			0.7
-		)
-	end
-	if not ore.plain then
-		for _ = 1, 6 do
-			self:particle(x, y, (self.rng:NextNumber() - 0.5) * 240, -120 - self.rng:NextNumber() * 160, ore.speck, 4, 0.8)
-		end
-	end
-	-- quick white flash where the block was
-	self:particle(x - BS / 2, y - BS / 2, 0, 0, C(255, 255, 255), BS, 0.09, 0)
-	if ore.boss then
-		self.shake = math.max(self.shake, 10)
-		self:burst(x, y, ore.speck, 30)
-		self:burst(x, y, Style.Colors.gold, 20)
-		self.app:onBossDefeated()
-	elseif ore.chest then
-		self.shake = math.max(self.shake, 4)
-		self:burst(x, y, Style.Colors.gold, 16)
-		self.app:sound("chest", 0)
-	else
-		self.shake = math.max(self.shake, 1.5)
-		self.app:sound("break_", 0.15)
-	end
-end
-
-function Board:advance(silent)
-	local moved = 0
-	while self:rowCleared(self.depth) do
-		self.depth += 1
-		moved += 1
-	end
-	if moved == 0 then
+function Board:stepChunk(c, h)
+	if c.dead then
 		return
 	end
-	local shift = moved * BS
-	for _, b in self.balls do
-		if b.y > TOP - R then
-			b.y -= shift
-		end
-	end
-	for _, p in self.particles do
-		if p.y > TOP then
-			p.y -= shift
-		end
-	end
-	local minKey = key(self.depth, 0)
-	for k in self.broken do
-		if k < minKey then
-			self.broken[k] = nil
-		end
-	end
-	for k in self.hp do
-		if k < minKey then
-			self.hp[k] = nil
-		end
-	end
-	for k in self.oreCache do
-		if k < minKey then
-			self.oreCache[k] = nil
-		end
-	end
-	self:redrawAll()
-	if not silent then
-		self.rowFlash.BackgroundTransparency = 0.35
-		self.app:onDepth(self.depth, moved)
-	end
-	self:checkAnnouncements(silent)
-end
-
-function Board:checkAnnouncements(silent)
-	for i = 0, ROWS - 1 do
-		local r = self.depth + i
-		if Mine.isBossCell(r, Config.Boss.col) and not self.bossSeen[r] then
-			self.bossSeen[r] = true
-			if not silent then
-				self.app:onBossAhead(r)
+	c.life += h
+	c.vy = math.min(c.vy + B.Gravity * h, 900)
+	c.x += c.vx * h
+	c.y += c.vy * h
+	c.rot += c.vx * h * 3
+	collideWalls(c, CR)
+	if c.y < B.CartTop and c.y > B.PegTop - B.PegSpacingY then
+		local ri = self:nearbyPegs(c.y)
+		for row = ri - 1, ri + 1 do
+			local list = self.pegRows[row]
+			if list then
+				for _, peg in list do
+					if self:pegActive(peg) then
+						if collideCircle(c, peg.x, peg.y, OR + CR, 0.45) then
+							c.vx += (self.rng:NextNumber() - 0.5) * 60
+						end
+					end
+				end
 			end
 		end
-	end
-	local layer = Mine.layerAt(self.depth)
-	if layer ~= self.lastLayer then
-		local first = self.lastLayer == nil
-		self.lastLayer = layer
-		if not first and not silent then
-			self.app:onZone(layer)
+		if self:bossActive() then
+			collideCircle(c, Mine.bossPos.x, Mine.bossPos.y, BR + CR, 0.45)
 		end
+	end
+	if c.y > B.CartTop + 6 then
+		c.dead = true
+		local cart = Mine.cartAt(c.x)
+		self:bumpCart(cart, 0.12)
+		if c.key then
+			self.app:queueCollect(c.key, cart)
+		end
+		local col = Mine.oreColor(c.ore, self.depth)
+		for _ = 1, 4 do
+			self:particle(c.x, B.CartTop, (self.rng:NextNumber() - 0.5) * 100, -80 - self.rng:NextNumber() * 80, col, 3, 0.4)
+		end
+	elseif c.life > 12 then
+		c.dead = true
 	end
 end
 
@@ -966,14 +923,14 @@ function Board:useSkill(id)
 	if id == "multiball" then
 		for k = 1, n do
 			local x = 20 + (k - 1) * (320 / math.max(1, n - 1))
-			self:spawnBall(x, "normal", B.DropY - (k % 2) * 10)
+			self:spawnPick(x, "normal", B.DropY - (k % 2) * 10)
 		end
 	elseif id == "tnt" then
 		self.tntCharges += n
 	elseif id == "drill" then
 		for k = 1, n do
-			local x = n == 1 and self.aimX or (self.aimX + (k - (n + 1) / 2) * BS)
-			self:spawnBall(x, "drill", B.DropY - k * 6)
+			local x = n == 1 and self.aimX or (self.aimX + (k - (n + 1) / 2) * LANE)
+			self:spawnPick(x, "drill", B.DropY - k * 6)
 		end
 	end
 end
@@ -986,6 +943,7 @@ function Board:particle(x, y, vx, vy, color, size, life, gravity)
 	local f = table.remove(self.particlePool)
 	if not f then
 		f = make("Frame", { Parent = self.fxLayer })
+		make("UICorner", { CornerRadius = UDim.new(0.3, 0), Parent = f })
 	end
 	f.Visible = true
 	f.BackgroundColor3 = color
@@ -997,7 +955,7 @@ end
 function Board:burst(x, y, color, n)
 	for _ = 1, n do
 		local a = self.rng:NextNumber() * math.pi * 2
-		local s = 60 + self.rng:NextNumber() * 140
+		local s = 60 + self.rng:NextNumber() * 160
 		self:particle(x, y, math.cos(a) * s, math.sin(a) * s, color, 4, 0.5)
 	end
 end
@@ -1005,7 +963,7 @@ end
 function Board:floatText(x, y, text, color, size)
 	local lbl = table.remove(self.textPool)
 	if not lbl then
-		lbl = Style.label({ AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(200, 24), Parent = self.textLayer })
+		lbl = Style.label({ AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(220, 26), Parent = self.textLayer })
 	end
 	lbl.Visible = true
 	lbl.Text = text
@@ -1018,42 +976,52 @@ function Board:floatText(x, y, text, color, size)
 		old.label.Visible = false
 		table.insert(self.textPool, old.label)
 	end
-	table.insert(self.texts, { x = x, y = y, life = 1, label = lbl })
+	table.insert(self.texts, { x = x, y = y, life = 1.1, label = lbl })
 end
 
-function Board:showRewards(list)
-	for _, res in list do
-		local r, c, coins, luck, pu = res[1], res[2], res[3], res[4], res[5]
-		local x, y = self:cellCenter(r, c)
-		y = math.clamp(y, TOP + 10, H - 10)
-		local ore = self:oreAt(r, c)
-		local col = (ore and not ore.plain and ore.speck) or Style.Colors.gold
-		self:floatText(x, y, "+" .. Format.num(coins), col, luck > 1 and 20 or 15)
-		if luck > 1 then
-			self:floatText(x, y - 22, "LUCKY x" .. luck .. "!", Style.Colors.green, 18)
-			self:burst(x, y, Style.Colors.green, 10)
-		end
-		if pu then
-			self.app:onPowerup(pu)
-		end
-		local gems, combo = res[6], res[7]
-		if gems and gems > 0 then
-			self:floatText(x, y - 40, "+" .. gems .. " GEMS", Style.Colors.gem, 22)
-		end
-		if combo and combo > 1.0001 then
-			self.comboValue = combo
-			self.comboShow = 1.4
-			self.comboScale.Scale = 1.25
-		end
-	end
+function Board:flash()
+	self.flashFrame.BackgroundTransparency = 0.5
 end
 
--- confetti burst for level-ups and big moments
 function Board:celebrate(color)
 	local cols = { color or Style.Colors.gold, Style.Colors.gem, Style.Colors.green, Style.Colors.blue, C(255, 255, 255) }
 	for _ = 1, 60 do
 		local x = self.rng:NextNumber() * W
-		self:particle(x, -8, (self.rng:NextNumber() - 0.5) * 80, 60 + self.rng:NextNumber() * 200, cols[self.rng:NextInteger(1, #cols)], self.rng:NextInteger(4, 6), 1.6, 120)
+		self:particle(x, -8, (self.rng:NextNumber() - 0.5) * 80, 60 + self.rng:NextNumber() * 200, cols[self.rng:NextInteger(1, #cols)], self.rng:NextInteger(4, 7), 1.6, 120)
+	end
+end
+
+function Board:showRewards(list)
+	for _, res in list do
+		local kind = res[1]
+		if kind == "c" then
+			local coins, luck, combo, cart = res[3], res[4], res[5], res[6]
+			local x = LANE * ((cart or 4) - 0.5)
+			local y = B.CartTop - 24 - self.rng:NextNumber() * 20
+			self:floatText(x, y, "+" .. Format.num(coins), Style.Colors.gold, luck > 1 and 22 or 17)
+			if luck > 1 then
+				self:floatText(x, y - 24, "LUCKY x" .. luck .. "!", Style.Colors.green, 18)
+				self:burst(x, B.CartTop, Style.Colors.green, 10)
+			end
+			if combo and combo > 1.0001 then
+				self.comboValue = combo
+				self.comboShow = 1.4
+				self.comboScale.Scale = 1.25
+			end
+		elseif kind == "haul" then
+			local coins, n, cart = res[2], res[3], res[4]
+			local x = LANE * ((cart or 4) - 0.5)
+			self:floatText(math.clamp(x, 80, W - 80), B.CartTop - 80, "HAUL x" .. n .. "! +" .. Format.num(coins), C(255, 120, 220), 24)
+			self:burst(x, B.CartTop, C(255, 120, 220), 24)
+			self.shake = math.max(self.shake, 5)
+		elseif kind == "chest" then
+			self.app:onPowerup(res[2])
+		elseif kind == "boss" then
+			local coins, gems = res[2], res[3]
+			self:floatText(W / 2, Mine.bossPos.y - 30, "+" .. Format.num(coins), Style.Colors.gold, 26)
+			self:floatText(W / 2, Mine.bossPos.y, "+" .. gems .. " GEMS", Style.Colors.gem, 24)
+			self.app:onBossDefeated()
+		end
 	end
 end
 
@@ -1061,32 +1029,27 @@ end
 function Board:emitTrail(b)
 	local x, y = b.x, b.y
 	if b.kind == "tnt" then
-		self:particle(x - 2, y - 2, (self.rng:NextNumber() - 0.5) * 30, -30, self.rng:NextNumber() < 0.5 and C(255, 200, 60) or C(120, 120, 120), 4, 0.35, -40)
+		self:particle(x - 2, y - 2, (self.rng:NextNumber() - 0.5) * 30, -30, self.rng:NextNumber() < 0.5 and C(255, 210, 60) or C(120, 120, 120), 4, 0.35, -40)
 		return
 	elseif b.kind == "drill" then
-		self:particle(x - 2, y - 8, (self.rng:NextNumber() - 0.5) * 60, -40, BALL_COLORS.drill, 4, 0.3)
+		self:particle(x - 2, y - 10, (self.rng:NextNumber() - 0.5) * 60, -40, DRILL_COLOR, 4, 0.3)
 		return
 	end
 	local skin = b.skin
 	local col = skin.trailColor
-	if b.golden and self.rng:NextNumber() < 0.5 then
-		col = AURA.golden
-	elseif b.fire and self.rng:NextNumber() < 0.5 then
-		col = AURA.fire
-	end
 	local style = skin.trail
 	if style == "flame" then
 		self:particle(x - 2 + (self.rng:NextNumber() - 0.5) * 6, y - 2, 0, -40, self.rng:NextNumber() < 0.5 and col or C(255, 220, 90), 4, 0.3, -120)
 	elseif style == "spark" then
-		self:particle(x - 1, y - 1, (self.rng:NextNumber() - 0.5) * 60, (self.rng:NextNumber() - 0.5) * 60, col, 2, 0.35, 0)
+		self:particle(x - 1, y - 1, (self.rng:NextNumber() - 0.5) * 60, (self.rng:NextNumber() - 0.5) * 60, col, 3, 0.35, 0)
 	elseif style == "drip" then
 		self:particle(x - 2, y + 2, 0, 20, col, 4, 0.5, 400)
 	elseif style == "rainbow" then
-		self:particle(x - 2, y - 2, 0, 0, Color3.fromHSV((self.time * 1.5) % 1, 0.8, 1), 4, 0.4, 0)
+		self:particle(x - 2, y - 2, 0, 0, Color3.fromHSV((self.time * 1.5) % 1, 0.8, 1), 5, 0.4, 0)
 	elseif style == "star" then
-		self:particle(x - 1 + (self.rng:NextNumber() - 0.5) * 8, y - 1 + (self.rng:NextNumber() - 0.5) * 8, 0, 0, self.rng:NextNumber() < 0.3 and C(255, 255, 255) or col, 2, 0.6, 0)
+		self:particle(x - 1 + (self.rng:NextNumber() - 0.5) * 8, y - 1 + (self.rng:NextNumber() - 0.5) * 8, 0, 0, self.rng:NextNumber() < 0.3 and C(255, 255, 255) or col, 3, 0.6, 0)
 	else
-		self:particle(x - 2, y - 2, 0, 0, col, 4, (b.golden or b.fire) and 0.25 or 0.18, 0)
+		self:particle(x - 2, y - 2, 0, 0, col, 4, 0.18, 0)
 	end
 end
 
@@ -1103,17 +1066,17 @@ function Board:updateAmbient(dt)
 	local kind, col = layer.ambient, layer.amb
 	local x = self.rng:NextNumber() * W
 	if kind == "snow" then
-		self:particle(x, -4, (self.rng:NextNumber() - 0.5) * 20, 40, col, 2, 6, 0)
+		self:particle(x, -4, (self.rng:NextNumber() - 0.5) * 20, 40, col, 3, 6, 0)
 	elseif kind == "ember" then
-		self:particle(x, H, (self.rng:NextNumber() - 0.5) * 20, -60 - self.rng:NextNumber() * 40, col, 2, 5, 0)
+		self:particle(x, H, (self.rng:NextNumber() - 0.5) * 20, -60 - self.rng:NextNumber() * 40, col, 3, 5, 0)
 	elseif kind == "sparkle" or kind == "star" then
-		self:particle(x, self.rng:NextNumber() * TOP, 0, 0, col, 2, 0.8, 0)
+		self:particle(x, self.rng:NextNumber() * H, 0, 0, col, 3, 0.8, 0)
 	elseif kind == "spore" then
-		self:particle(x, TOP + self.rng:NextNumber() * (H - TOP), (self.rng:NextNumber() - 0.5) * 16, -14, col, 2, 3, 0)
+		self:particle(x, self.rng:NextNumber() * H, (self.rng:NextNumber() - 0.5) * 16, -14, col, 3, 3, 0)
 	elseif kind == "sand" then
-		self:particle(-2, self.rng:NextNumber() * TOP, 50 + self.rng:NextNumber() * 30, 6, col, 2, 6, 0)
+		self:particle(-2, self.rng:NextNumber() * H, 50 + self.rng:NextNumber() * 30, 6, col, 2, 6, 0)
 	else
-		self:particle(x, self.rng:NextNumber() * TOP, 4, 6, col, 2, 3, 0)
+		self:particle(x, self.rng:NextNumber() * H, 4, 6, col, 2, 3, 0)
 	end
 end
 
@@ -1137,46 +1100,84 @@ function Board:update(dt)
 	local steps = math.max(1, math.ceil(dt / (1 / 240)))
 	local h = dt / steps
 	for _ = 1, steps do
-		for _, b in self.balls do
-			self:stepBall(b, h)
+		for _, b in self.picks do
+			self:stepPick(b, h)
+		end
+		for _, c in self.chunks do
+			self:stepChunk(c, h)
 		end
 	end
-	if self.needAdvance then
-		self.needAdvance = false
-		self:advance(false)
+
+	-- regrow ores
+	for _, peg in self.pegs do
+		if not peg.alive and self.time >= peg.respawnAt then
+			peg.alive = true
+			peg.k += 1
+			peg.grow = 0
+			self:rollPeg(peg)
+			peg.v.holder.Visible = self:pegActive(peg)
+		end
+		if peg.alive and peg.grow < 1 then
+			peg.grow = math.min(1, peg.grow + dt * 4)
+			peg.v.scale.Scale = peg.grow
+		elseif peg.alive and peg.v.scale.Scale < 1 then
+			peg.v.scale.Scale = math.min(1, peg.v.scale.Scale + dt * 2)
+		end
+	end
+	if self.boss.v.scale.Scale < 1 then
+		self.boss.v.scale.Scale = math.min(1, self.boss.v.scale.Scale + dt * 1.5)
 	end
 
-	-- balls render + cleanup
+	-- pickaxes render + cleanup
 	self.trailT -= dt
 	local trail = self.trailT <= 0
 	if trail then
 		self.trailT = 0.035
 	end
-	for i = #self.balls, 1, -1 do
-		local b = self.balls[i]
+	for i = #self.picks, 1, -1 do
+		local b = self.picks[i]
 		if b.dead then
 			b.frame.Visible = false
-			table.insert(self.ballPool, b.frame)
-			table.remove(self.balls, i)
+			table.insert(self.pickPool, b.frame)
+			table.remove(self.picks, i)
 		else
-			b.frame.Position = UDim2.fromOffset(b.x - R, b.y - R)
+			b.rot += (b.spin or (b.vx * 2 + 220)) * dt
+			b.frame.Position = UDim2.fromOffset(b.x, b.y)
+			b.frame.Rotation = b.kind == "drill" and 135 or b.rot
 			if trail then
 				self:emitTrail(b)
 			end
 			if b.skin.rainbow and b.kind == "normal" then
-				b.frame.BackgroundColor3 = Color3.fromHSV((self.time * 0.6 + b.life * 0.3) % 1, 0.7, 1)
+				b.frame.ImageColor3 = Color3.fromHSV((self.time * 0.6 + b.life * 0.3) % 1, 0.45, 1)
 			end
+		end
+	end
+	for i = #self.chunks, 1, -1 do
+		local c = self.chunks[i]
+		if c.dead then
+			c.frame.Visible = false
+			table.insert(self.chunkPool, c.frame)
+			table.remove(self.chunks, i)
+		else
+			c.frame.Position = UDim2.fromOffset(c.x, c.y)
+			c.frame.Rotation = c.rot
+		end
+	end
+
+	-- carts bounce back
+	for _, cart in self.carts do
+		if cart.scale.Scale > 1 then
+			cart.scale.Scale = 1 + (cart.scale.Scale - 1) * math.exp(-dt * 10)
 		end
 	end
 
 	self:updateAmbient(dt)
-	if self.rowFlash.BackgroundTransparency < 1 then
-		self.rowFlash.BackgroundTransparency = math.min(1, self.rowFlash.BackgroundTransparency + dt * 4)
-	end
+
+	-- combo
 	if self.comboShow > 0 then
 		self.comboShow -= dt
 		local v = self.comboValue
-		local col = v >= 3 and C(255, 80, 80) or v >= 2 and Style.Colors.gem or v >= 1.5 and Style.Colors.gold or Style.Colors.text
+		local col = v >= 3 and C(255, 70, 70) or v >= 2 and Style.Colors.gem or v >= 1.5 and Style.Colors.gold or Style.Colors.text
 		self.comboLabel.Text = string.format("COMBO x%.2f", v)
 		self.comboLabel.TextColor3 = col
 		self.comboLabel.TextTransparency = math.clamp(1 - self.comboShow / 0.4, 0, 1)
@@ -1184,18 +1185,6 @@ function Board:update(dt)
 		self.comboScale.Scale = 1 + (self.comboScale.Scale - 1) * math.exp(-dt * 10)
 	else
 		self.comboLabel.Text = ""
-	end
-
-	-- pegs flash
-	for _, p in self.pegs do
-		if p.flash > 0 then
-			p.flash -= dt * 5
-			local base = PEG_COLORS[p.kind]
-			p.frame.BackgroundColor3 = base:Lerp(C(255, 255, 255), math.max(0, p.flash))
-		end
-		if p.kind ~= "normal" then
-			p.glow.BackgroundTransparency = 0.55 + 0.25 * math.sin(self.time * 4 + p.x)
-		end
 	end
 
 	-- particles
@@ -1210,8 +1199,7 @@ function Board:update(dt)
 			p.vy += p.g * dt
 			p.x += p.vx * dt
 			p.y += p.vy * dt
-			-- snap to a 2px grid for a crunchy pixel feel
-			p.frame.Position = UDim2.fromOffset(math.floor(p.x / 2) * 2, math.floor(p.y / 2) * 2)
+			p.frame.Position = UDim2.fromOffset(p.x, p.y)
 			p.frame.BackgroundTransparency = 1 - math.min(1, p.life / p.max * 1.5)
 		end
 	end
@@ -1226,36 +1214,29 @@ function Board:update(dt)
 			table.remove(self.texts, i)
 		else
 			t.y -= 40 * dt
-			t.label.Position = UDim2.fromOffset(t.x, math.floor(t.y))
+			t.label.Position = UDim2.fromOffset(t.x, t.y)
 			local a = t.life < 0.4 and (1 - t.life / 0.4) or 0
 			t.label.TextTransparency = a
 			t.label.TextStrokeTransparency = a
 		end
 	end
 
-	-- dirty cells
-	for i in self.dirtyRows do
-		if i >= 0 and i < ROWS then
-			for c = 1, COLS do
-				self:drawCell(i, c)
-			end
-		end
-	end
-	table.clear(self.dirtyRows)
+	-- aim indicator: ghost of the next pickaxe
+	local ax = self.aimX
+	local ready = self.dropTimer <= 0 and #self.picks < self:maxPicks()
+	local name = self:pickImageName()
+	self.aim.Image = img(name) or ""
+	self.aim.Position = UDim2.fromOffset(ax, 14)
+	self.aim.ImageTransparency = ready and 0.15 or 0.65
+	self.aimArrow.Visible = img(name) == nil
+	self.aimArrow.Position = UDim2.fromOffset(ax, 14)
+	self.aimArrow.TextTransparency = ready and 0 or 0.6
+	self.aimLine.Position = UDim2.fromOffset(ax - 1, 30)
 
-	-- aim indicator
-	local ax = math.floor(self.aimX)
-	self.aim.Position = UDim2.fromOffset(ax - 8, 2)
-	self.aimLine.Position = UDim2.fromOffset(ax - 1, 16)
-	local ready = self.dropTimer <= 0 and #self.balls < self:maxBalls()
-	if ready ~= self.aimReady then
-		self.aimReady = ready
-		for _, ch in self.aim:GetChildren() do
-			ch.BackgroundColor3 = ready and C(255, 255, 255) or C(120, 110, 150)
-		end
+	-- overlays
+	if self.flashFrame.BackgroundTransparency < 1 then
+		self.flashFrame.BackgroundTransparency = math.min(1, self.flashFrame.BackgroundTransparency + dt * 3)
 	end
-
-	-- gold rush tint
 	if app:active("rush") or app:active("mega") or app:active("lucky") then
 		self.rushOverlay.BackgroundTransparency = 0.9 + 0.05 * math.sin(self.time * 6)
 	else

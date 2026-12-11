@@ -7,26 +7,44 @@ Config.Version = "0.2.0"
 Config.DataStoreName = "PlinkoMine_v1"
 
 -- Board geometry (logical pixels; the UI scales to the screen)
+-- Pegs are ores. Pickaxes fall through them, break them, and the ore chunks
+-- tumble into minecarts at the bottom that multiply their value.
 Config.Board = {
 	W = 360,
 	H = 640,
-	Cols = 9,
-	Rows = 9, -- visible mine rows
-	Block = 40,
-	MineTop = 280,
-	BallRadius = 7,
-	Gravity = 900,
-	DropY = 22,
-	PegRadius = 4,
-	PegRows = 6,
-	PegTop = 70,
-	PegSpacingY = 34,
+	DropY = 24,
+	PickRadius = 8, -- collision radius of a falling pickaxe
+	ChunkRadius = 5,
+	OreRadius = 15,
+	Gravity = 820,
+	PegRows = 10,
+	PegTop = 78,
+	PegSpacingY = 46,
+	Carts = 7,
+	CartTop = 566,
+	DividerTop = 548,
+	BossRow = 4, -- the boss sits in the middle of this row
+	BossRadius = 30,
+}
+
+-- Minecart multipliers, left to right (outer carts are harder to reach)
+Config.CartMults = { 8, 3, 1.5, 1, 1.5, 3, 8 }
+
+-- Ores needed to dig one level deeper
+function Config.depthQuota(depth)
+	return 25 + math.floor(depth * 4)
+end
+
+-- Uploaded sprite ids ("rbxassetid://123"). Empty = drawn with coloured shapes instead.
+Config.Images = {
+	bg_cave = "",
+	icon_coin = "",
+	icon_gem = "",
 }
 
 -- How fast blocks get tougher / richer with depth (per row)
-Config.HpGrowth = 1.065
+Config.HpGrowth = 1.11
 Config.ValueGrowth = 1.05
-Config.AirChance = 0.05
 
 -- Zones: base rock colour, background, sky tint and ambient particles change as you dig.
 -- ambient: "dust" | "snow" | "sparkle" | "ember" | "spore" | "sand" | "star"
@@ -66,14 +84,13 @@ Config.Ores = {
 	{ id = "chest", name = "Treasure", chest = true, color = C(146, 90, 42), speck = C(255, 206, 60), hp = 6, value = 30, from = 4, weight = 1.4 },
 }
 
--- Boss blocks: every `every` rows, the middle block is a boss with huge HP and huge rewards.
+-- Boss golems: every `every` depth a boss blocks the way until you break it.
 Config.Boss = {
 	every = 25,
-	col = 5,
-	hpMult = 40, -- x stone hp at that depth
-	valueMult = 120, -- x stone value at that depth
-	color = C(120, 20, 40),
-	speck = C(255, 60, 60),
+	hpMult = 60, -- x stone hp at that depth
+	valueMult = 150, -- x stone value at that depth
+	color = C(160, 40, 120),
+	speck = C(255, 70, 160),
 }
 function Config.bossGems(row)
 	return 2 + math.floor(row / 25)
@@ -81,18 +98,19 @@ end
 
 -- Coin upgrades (reset on rebirth)
 Config.Upgrades = {
-	{ id = "pickaxe", name = "PICKAXE", desc = "Damage per hit", color = C(196, 140, 90), letter = "P", baseCost = 15, growth = 1.24, max = 250 },
-	{ id = "balls", name = "BALLS", desc = "Max balls on the board", color = C(220, 225, 240), letter = "B", baseCost = 150, growth = 2.9, max = 11 },
-	{ id = "speed", name = "DROP SPEED", desc = "Time between drops", color = C(120, 200, 255), letter = "S", baseCost = 40, growth = 1.55, max = 25 },
-	{ id = "durability", name = "DURABILITY", desc = "Hits before a ball breaks", color = C(150, 230, 120), letter = "D", baseCost = 30, growth = 1.45, max = 40 },
-	{ id = "value", name = "ORE VALUE", desc = "Coins from every ore", color = C(255, 206, 60), letter = "$", baseCost = 75, growth = 1.3, max = 250 },
-	{ id = "crit", name = "CRITICAL", desc = "Chance to hit for x3", color = C(255, 80, 80), letter = "!", baseCost = 200, growth = 1.6, max = 25 },
-	{ id = "combo", name = "COMBO", desc = "Fast breaks build a coin combo", color = C(255, 150, 220), letter = "C", baseCost = 350, growth = 1.6, max = 25 },
-	{ id = "luck", name = "LUCK", desc = "Chance of x2 / x5 drops", color = C(90, 230, 140), letter = "L", baseCost = 250, growth = 1.65, max = 25 },
-	{ id = "pegs", name = "MAGIC PEGS", desc = "Gold, fire & crystal pegs", color = C(255, 120, 50), letter = "M", baseCost = 300, growth = 1.75, max = 18 },
-	{ id = "pegpower", name = "PEG POWER", desc = "Stronger magic peg effects", color = C(255, 180, 90), letter = "+", baseCost = 800, growth = 1.8, max = 20 },
-	{ id = "blast", name = "BLAST", desc = "Chance a hit explodes", color = C(232, 90, 40), letter = "X", baseCost = 1500, growth = 1.85, max = 20 },
-	{ id = "treasure", name = "TREASURE", desc = "More treasure chests", color = C(146, 90, 42), letter = "T", baseCost = 600, growth = 1.9, max = 15 },
+	{ id = "pickaxe", name = "PICKAXE POWER", desc = "Damage per hit", color = C(255, 200, 40), letter = "P", baseCost = 15, growth = 1.33, max = 250 },
+	{ id = "durability", name = "DURABILITY", desc = "Hits before a pickaxe breaks", color = C(120, 230, 90), letter = "D", baseCost = 60, growth = 1.85, max = 40 },
+	{ id = "balls", name = "PICKAXES", desc = "Pickaxes falling at once", color = C(90, 200, 255), letter = "#", baseCost = 120, growth = 2.7, max = 11 },
+	{ id = "speed", name = "DROP SPEED", desc = "Time between drops", color = C(80, 160, 255), letter = "S", baseCost = 40, growth = 1.55, max = 25 },
+	{ id = "value", name = "ORE VALUE", desc = "Coins from every ore", color = C(255, 170, 30), letter = "$", baseCost = 60, growth = 1.4, max = 250 },
+	{ id = "carts", name = "CART BOOST", desc = "Bigger minecart multipliers", color = C(240, 60, 90), letter = "C", baseCost = 200, growth = 1.65, max = 50 },
+	{ id = "haul", name = "HAUL BONUS", desc = "Pickaxe that lands pays its haul", color = C(255, 120, 200), letter = "H", baseCost = 500, growth = 1.75, max = 40 },
+	{ id = "regrowth", name = "ORE REGROWTH", desc = "Broken ores grow back faster", color = C(60, 220, 140), letter = "R", baseCost = 200, growth = 1.6, max = 25 },
+	{ id = "crit", name = "CRITICAL", desc = "Chance to hit for x3", color = C(255, 70, 70), letter = "!", baseCost = 250, growth = 1.6, max = 25 },
+	{ id = "combo", name = "COMBO", desc = "Fast catches build a coin combo", color = C(255, 110, 230), letter = "X", baseCost = 400, growth = 1.6, max = 25 },
+	{ id = "luck", name = "LUCK", desc = "Chance of x2 / x5 ore", color = C(90, 255, 120), letter = "L", baseCost = 300, growth = 1.65, max = 25 },
+	{ id = "blast", name = "BLAST", desc = "Chance a hit explodes nearby ores", color = C(255, 120, 40), letter = "B", baseCost = 1500, growth = 1.85, max = 20 },
+	{ id = "treasure", name = "TREASURE", desc = "More treasure chests", color = C(200, 130, 60), letter = "T", baseCost = 600, growth = 1.9, max = 15 },
 }
 
 Config.PickaxeTiers = {
@@ -108,10 +126,10 @@ Config.PickaxeTiers = {
 
 -- Active skills (unlock by best depth ever; kept through rebirth). Upgrade with gems.
 Config.Skills = {
-	{ id = "multiball", name = "MULTIBALL", desc = "Drop a burst of balls", unlock = 5, cooldown = 25, color = C(220, 225, 240), maxLevel = 10, upBase = 2, upGrowth = 1.5 },
-	{ id = "tnt", name = "TNT", desc = "Next balls explode", unlock = 12, cooldown = 30, color = C(232, 64, 60), maxLevel = 10, upBase = 3, upGrowth = 1.5 },
+	{ id = "multiball", name = "PICKAXE RAIN", desc = "Drop a burst of pickaxes", unlock = 5, cooldown = 25, color = C(220, 225, 240), maxLevel = 10, upBase = 2, upGrowth = 1.5 },
+	{ id = "tnt", name = "DYNAMITE", desc = "Next pickaxes explode", unlock = 12, cooldown = 30, color = C(232, 64, 60), maxLevel = 10, upBase = 3, upGrowth = 1.5 },
 	{ id = "goldrush", name = "GOLD RUSH", desc = "x2 coins for a while", unlock = 25, cooldown = 60, duration = 15, color = C(255, 206, 60), maxLevel = 10, upBase = 4, upGrowth = 1.5 },
-	{ id = "drill", name = "DRILL", desc = "Bore straight down", unlock = 38, cooldown = 40, color = C(90, 222, 255), maxLevel = 10, upBase = 5, upGrowth = 1.5 },
+	{ id = "drill", name = "DRILL", desc = "Smash straight down", unlock = 38, cooldown = 40, color = C(90, 222, 255), maxLevel = 10, upBase = 5, upGrowth = 1.5 },
 }
 
 -- Power-ups from treasure chests
@@ -158,7 +176,7 @@ function Config.xpForBlock(row)
 	return 1 + math.floor(row / 8)
 end
 
--- Ball skins. Every skin you own adds +3% coins (collection bonus).
+-- Pickaxe trails ("skins"). Every one you own adds +3% coins (collection bonus).
 -- unlock: { kind = "default" | "gems" | "level" | "depth" | "rebirth" | "pass" | "goal", value = ... }
 -- dots: detail pixels {x, y, w, h, color} on a 14x14 ball. trail: "square" | "spark" | "rainbow" | "drip" | "flame" | "star"
 Config.Skins = {

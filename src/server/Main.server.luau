@@ -32,6 +32,8 @@ local function func(name)
 	return r
 end
 local BreakEvent = event("Break")
+local CollectEvent = event("Collect")
+local LandEvent = event("Land")
 local RewardsEvent = event("Rewards")
 local StateEvent = event("State")
 local ResyncEvent = event("Resync")
@@ -51,10 +53,6 @@ Remotes.Parent = ReplicatedStorage
 ---------------------------------------------------------------- sessions
 local sessions = {}
 local rng = Random.new()
-
-local function key(r, c)
-	return r * 100 + c
-end
 
 local function derive(s)
 	return Stats.derive(s.data, s.passes)
@@ -88,14 +86,6 @@ local function tempCoinMult(s, now)
 	return m
 end
 
-local function brokenList(s)
-	local list = {}
-	for k in s.broken do
-		table.insert(list, k)
-	end
-	return list
-end
-
 local function buildState(s)
 	local now = os.clock()
 	local d = s.data
@@ -117,7 +107,10 @@ local function buildState(s)
 		depth = d.depth,
 		bestDepth = d.bestDepth,
 		rebirths = d.rebirths,
-		seed = d.seed,
+		seed = s.pegSeed,
+		progress = d.progress,
+		quota = Config.depthQuota(d.depth),
+		bossDone = d.bossDone,
 		upgrades = d.upgrades,
 		perks = d.perks,
 		passes = s.passes,
@@ -174,47 +167,40 @@ local function chestMult(s)
 	return Stats.upgradeValue("treasure", s.data.upgrades.treasure)
 end
 
-local function rowCleared(s, r)
-	local seed, cm = s.data.seed, chestMult(s)
-	for c = 1, B.Cols do
-		if Mine.oreAt(seed, r, c, cm) and not s.broken[key(r, c)] then
-			return false
-		end
+-- Fresh board: every peg at spawn 0 for the current depth.
+local function resetPegs(s)
+	s.pegs = {}
+	for i = 1, #Mine.pegs do
+		s.pegs[i] = { k = 0, brokenAt = nil, d = s.data.depth }
 	end
-	return true
+	s.pending = {}
+	s.recent = {}
 end
 
-local function advance(s)
+local function sendResync(s)
+	ResyncEvent:FireClient(s.player, s.data.depth, s.pegSeed)
+end
+
+local function addDepthProgress(s, n)
 	local d = s.data
-	local moved = false
-	while rowCleared(s, d.depth) do
-		d.depth += 1
-		moved = true
+	if Mine.bossActive(d.depth, d.bossDone) then
+		return
 	end
-	if moved then
-		local minKey = key(d.depth, 0)
-		for k in s.broken do
-			if k < minKey then
-				s.broken[k] = nil
-			end
-		end
+	d.progress += n
+	while d.progress >= Config.depthQuota(d.depth) do
+		d.progress -= Config.depthQuota(d.depth)
+		d.depth += 1
 		if d.depth > d.bestDepth then
 			d.bestDepth = d.depth
 			refreshSkins(s, true)
 		end
 		updateLeaderstats(s)
+		if Mine.bossActive(d.depth, d.bossDone) then
+			d.progress = 0
+			break
+		end
 	end
-end
-
-local function sendResync(s)
-	local now = os.clock()
-	if now - s.lastResync < 1 then
-		s.pendingResync = true
-		return
-	end
-	s.lastResync = now
-	s.pendingResync = false
-	ResyncEvent:FireClient(s.player, s.data.depth, brokenList(s), s.data.seed)
+	s.dirty = true
 end
 
 local function addGems(s, amount)
@@ -244,6 +230,38 @@ local function addXp(s, amount)
 end
 
 ---------------------------------------------------------------- mining
+local PEND_TTL = 20
+
+local function chunkKey(i, k)
+	return i * 100000 + k
+end
+
+-- coin multiplier common to every payout
+local function payoutMult(s, st, now)
+	return st.coinMult * tempCoinMult(s, now)
+end
+
+local function rollLuck(s, st)
+	local roll = rng:NextNumber()
+	if roll < st.x5Chance then
+		s.data.stats.lucky += 1
+		return 5
+	elseif roll < st.x5Chance + st.x2Chance then
+		s.data.stats.lucky += 1
+		return 2
+	end
+	return 1
+end
+
+local function cartMult(st, cart)
+	local base = Config.CartMults[cart]
+	if not base then
+		return nil
+	end
+	return base * st.cartScale
+end
+
+-- Client broke ores: list of { pegIndex, spawnNumber }. Peg 0 = the boss.
 BreakEvent.OnServerEvent:Connect(function(player, list)
 	local s = sessions[player]
 	if not s or type(list) ~= "table" then
@@ -255,9 +273,9 @@ BreakEvent.OnServerEvent:Connect(function(player, list)
 	local st = derive(s)
 	local cm = st.chestMult
 	local results = {}
-	local reject = false
-	local count = 0
 	local xp = 0
+	local broken = 0
+	local count = 0
 	for _, item in list do
 		count += 1
 		if count > 80 then
@@ -266,74 +284,73 @@ BreakEvent.OnServerEvent:Connect(function(player, list)
 		if type(item) ~= "table" then
 			continue
 		end
-		local r, c, golden = item[1], item[2], item[3]
-		if type(r) ~= "number" or type(c) ~= "number" or r ~= math.floor(r) or c ~= math.floor(c) then
+		local i, k = item[1], item[2]
+		if type(i) ~= "number" or type(k) ~= "number" or i ~= math.floor(i) or k ~= math.floor(k) then
 			continue
 		end
-		if c < 1 or c > B.Cols or r < d.depth or r > d.depth + B.Rows then
-			reject = true
+		if i == 0 then
+			-- boss
+			if Mine.bossActive(d.depth, d.bossDone) and k == d.depth then
+				local hp = Mine.hp(Mine.Boss, d.depth)
+				if s.budget >= hp * 0.5 then
+					s.budget = math.max(0, s.budget - hp)
+					d.bossDone = d.depth
+					d.stats.bosses += 1
+					local coins = math.floor(Mine.value(Mine.Boss, d.depth) * payoutMult(s, st, now))
+					d.coins += coins
+					s.earned += coins
+					local gems = addGems(s, Config.bossGems(d.depth))
+					xp += Config.xpForBlock(d.depth) * 50
+					s.burst += budgetRate(s) * 2
+					table.insert(results, { "boss", coins, gems })
+					s.dirty = true
+				else
+					s.pendingResync = true
+				end
+			end
 			continue
 		end
-		local k = key(r, c)
-		if s.broken[k] then
+		local peg = s.pegs[i]
+		if not peg then
 			continue
 		end
-		local ore = Mine.oreAt(d.seed, r, c, cm)
-		if not ore then
+		-- lazy regrowth (a little tolerance for latency)
+		if peg.brokenAt and now >= peg.brokenAt + st.regrowTime * 0.75 then
+			peg.k += 1
+			peg.brokenAt = nil
+			peg.d = d.depth
+		end
+		if Mine.pegs[i].underBoss and Mine.bossActive(d.depth, d.bossDone) then
 			continue
 		end
-		local hp = Mine.hp(ore, r)
+		if peg.brokenAt or k ~= peg.k then
+			if k > peg.k then
+				s.pendingResync = true
+			end
+			continue
+		end
+		local ore = Mine.pegOre(s.pegSeed, i, peg.k, peg.d, cm)
+		local hp = Mine.hp(ore, peg.d)
 		if s.budget < hp then
-			reject = true
+			s.pendingResync = true
 			continue
 		end
 		s.budget -= hp
-		s.broken[k] = true
-
-		-- combo
-		if now - s.lastBreak <= Config.Combo.window then
-			s.combo += 1
-		else
-			s.combo = 1
-		end
-		s.lastBreak = now
-		local comboMult = 1 + math.min(st.comboMax, (s.combo - 1) * Config.Combo.perBreak)
-
-		local mult = st.coinMult * tempCoinMult(s, now) * comboMult
-		if golden == true and st.specialPegs > 0 then
-			mult *= st.goldenMult
-		end
-		local luck = 1
-		local roll = rng:NextNumber()
-		if roll < st.x5Chance then
-			luck = 5
-		elseif roll < st.x5Chance + st.x2Chance then
-			luck = 2
-		end
-		if luck > 1 then
-			d.stats.lucky += 1
-		end
-		local coins = math.max(1, math.floor(Mine.value(ore, r) * mult * luck))
-		d.coins += coins
-		s.earned += coins
+		peg.brokenAt = now
+		s.pending[chunkKey(i, k)] = { value = Mine.value(ore, peg.d), t = now }
 		d.totalMined += 1
-		xp += Config.xpForBlock(r) * (ore.boss and 50 or 1)
-
-		local res = { r, c, coins, luck, false, 0, comboMult }
+		broken += 1
+		xp += Config.xpForBlock(peg.d)
 		if ore.chest then
 			d.stats.chests += 1
 			local id = Config.PowerupOrder[rng:NextInteger(1, #Config.PowerupOrder)]
 			s.powerups[id] = math.max(now, s.powerups[id] or 0) + Config.Powerups[id].duration * st.durationMult
 			s.burst += budgetRate(s) * 2
-			res[5] = id
+			table.insert(results, { "chest", id })
 		end
-		if ore.boss then
-			d.stats.bosses += 1
-			res[6] = addGems(s, Config.bossGems(r))
-			s.burst += budgetRate(s) * 2
-		end
-		table.insert(results, res)
-		advance(s)
+	end
+	if broken > 0 then
+		addDepthProgress(s, broken)
 	end
 	if xp > 0 then
 		addXp(s, xp * st.xpMult)
@@ -342,8 +359,108 @@ BreakEvent.OnServerEvent:Connect(function(player, list)
 		RewardsEvent:FireClient(player, results)
 		s.dirty = true
 	end
-	if reject then
-		sendResync(s)
+end)
+
+-- Ore chunks landed in carts: list of { chunkKey, cart }
+CollectEvent.OnServerEvent:Connect(function(player, list)
+	local s = sessions[player]
+	if not s or type(list) ~= "table" then
+		return
+	end
+	local now = os.clock()
+	local d = s.data
+	local st = derive(s)
+	local results = {}
+	local count = 0
+	for _, item in list do
+		count += 1
+		if count > 80 then
+			break
+		end
+		if type(item) ~= "table" then
+			continue
+		end
+		local key, cart = item[1], item[2]
+		local p = s.pending[key]
+		local cmult = type(cart) == "number" and cartMult(st, cart)
+		if not p or not cmult then
+			continue
+		end
+		s.pending[key] = nil
+		if now - p.t > PEND_TTL then
+			continue
+		end
+		s.recent[key] = p
+		if now - s.lastBreak <= Config.Combo.window then
+			s.combo += 1
+		else
+			s.combo = 1
+		end
+		s.lastBreak = now
+		local comboMult = 1 + math.min(st.comboMax, (s.combo - 1) * Config.Combo.perBreak)
+		local luck = rollLuck(s, st)
+		local coins = math.max(1, math.floor(p.value * cmult * payoutMult(s, st, now) * comboMult * luck))
+		d.coins += coins
+		s.earned += coins
+		table.insert(results, { "c", key, coins, luck, comboMult, cart })
+	end
+	if #results > 0 then
+		RewardsEvent:FireClient(player, results)
+		s.dirty = true
+	end
+end)
+
+-- A pickaxe reached a cart: it pays out everything it broke on the way down.
+LandEvent.OnServerEvent:Connect(function(player, cart, keys)
+	local s = sessions[player]
+	if not s or type(keys) ~= "table" or type(cart) ~= "number" then
+		return
+	end
+	local now = os.clock()
+	local st = derive(s)
+	local cmult = cartMult(st, cart)
+	if not cmult then
+		return
+	end
+	local total, n = 0, 0
+	for idx, key in keys do
+		if idx > 60 then
+			break
+		end
+		local p = s.recent[key] or s.pending[key]
+		if p and not p.hauled and now - p.t <= PEND_TTL then
+			p.hauled = true
+			total += p.value
+			n += 1
+		end
+	end
+	if n == 0 then
+		return
+	end
+	local coins = math.max(1, math.floor(total * cmult * st.haulMult * payoutMult(s, st, now)))
+	s.data.coins += coins
+	s.earned += coins
+	RewardsEvent:FireClient(player, { { "haul", coins, n, cart } })
+	s.dirty = true
+end)
+
+-- tidy old chunk records
+task.spawn(function()
+	while true do
+		task.wait(5)
+		local now = os.clock()
+		for _, s in sessions do
+			for key, p in s.pending do
+				if now - p.t > PEND_TTL then
+					s.pending[key] = nil
+				end
+			end
+			for key, p in s.recent do
+				if now - p.t > PEND_TTL then
+					s.recent[key] = nil
+				end
+			end
+		end
 	end
 end)
 
@@ -373,11 +490,6 @@ BuyUpgrade.OnServerInvoke = function(player, id, mode)
 	if bought == 0 then
 		local lvl = d.upgrades[id] or 0
 		return false, (lvl >= u.max) and "MAXED" or "NOT ENOUGH COINS"
-	end
-	if id == "treasure" then
-		-- chest odds changed which cells hold chests: re-sync the mine
-		advance(s)
-		ResyncEvent:FireClient(player, d.depth, brokenList(s), d.seed)
 	end
 	push(s)
 	return true, bought
@@ -515,20 +627,21 @@ RebirthFn.OnServerInvoke = function(player)
 		d.upgrades[id] = 0
 	end
 	d.depth = 5 * (d.perks.deepstart or 0)
-	d.seed = rng:NextInteger(1, 2 ^ 31 - 1)
-	s.broken = {}
+	d.progress = 0
+	d.bossDone = 0
+	s.pegSeed = rng:NextInteger(1, 2 ^ 31 - 1)
+	resetPegs(s)
 	s.combo = 0
-	advance(s)
 	refreshSkins(s, true)
 	updateLeaderstats(s)
 	push(s)
-	ResyncEvent:FireClient(player, d.depth, {}, d.seed)
+	sendResync(s)
 	return true, gems
 end
 
 ---------------------------------------------------------------- join / leave
 local function snapshot(s)
-	s.data.broken = brokenList(s)
+	s.data.broken = nil
 	s.data.lastOnline = os.time()
 	return s.data
 end
@@ -594,7 +707,7 @@ local function onPlayerAdded(player)
 		player = player,
 		data = data,
 		canSave = canSave,
-		broken = {},
+		pegSeed = rng:NextInteger(1, 2 ^ 31 - 1),
 		budget = 0,
 		burst = 0,
 		lastRefill = os.clock(),
@@ -611,13 +724,9 @@ local function onPlayerAdded(player)
 		earned = 0,
 		welcome = nil,
 	}
-	for _, k in data.broken or {} do
-		if type(k) == "number" and k >= key(data.depth, 0) then
-			s.broken[k] = true
-		end
-	end
+	data.broken = nil
+	resetPegs(s)
 	sessions[player] = s
-	advance(s)
 
 	for _, p in Config.GamePasses do
 		if IS_STUDIO and Config.Studio.GrantAllPasses then
@@ -687,7 +796,7 @@ GetInit.OnServerInvoke = function(player)
 			s.dirty = true
 		end
 	end)
-	return { state = buildState(s), broken = brokenList(s) }
+	return { state = buildState(s) }
 end
 
 -- state push, coins-per-minute tracking and autosave
@@ -700,7 +809,12 @@ task.spawn(function()
 			if s.dirty then
 				push(s)
 			end
-			if s.pendingResync then
+			if s.pendingResync and os.clock() - s.lastResync > 2 then
+				s.pendingResync = false
+				s.lastResync = os.clock()
+				-- board drifted from the client's view: start a fresh board
+				s.pegSeed = rng:NextInteger(1, 2 ^ 31 - 1)
+				resetPegs(s)
 				sendResync(s)
 			end
 		end

@@ -1,26 +1,29 @@
--- Pixel-art look: hard edges, chunky outlines, Arcade font.
+-- Bright, bubbly Roblox-style UI: rounded panels, bold outlines, gradients.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 
 local C = Color3.fromRGB
 local Style = {}
 
-Style.Font = Enum.Font.Arcade
+Style.Font = Enum.Font.FredokaOne
 
 Style.Colors = {
-	bgTop = C(38, 22, 66),
-	bgBottom = C(10, 8, 20),
-	panel = C(42, 33, 64),
-	panelLight = C(62, 49, 92),
-	panelDark = C(28, 22, 44),
-	outline = C(10, 8, 18),
-	text = C(244, 236, 216),
-	textDim = C(160, 150, 190),
-	gold = C(255, 206, 60),
-	gem = C(255, 92, 186),
-	green = C(84, 214, 92),
-	red = C(224, 72, 60),
-	blue = C(90, 170, 255),
-	grey = C(90, 84, 110),
+	bgTop = C(70, 40, 150),
+	bgBottom = C(14, 30, 70),
+	panel = C(50, 36, 104),
+	panelLight = C(86, 64, 170),
+	panelDark = C(30, 22, 66),
+	outline = C(14, 8, 32),
+	text = C(255, 255, 255),
+	textDim = C(190, 180, 235),
+	gold = C(255, 205, 40),
+	gem = C(255, 80, 200),
+	green = C(70, 220, 90),
+	red = C(255, 70, 80),
+	blue = C(60, 160, 255),
+	grey = C(100, 95, 130),
 }
 
 function Style.lighten(c, a)
@@ -58,26 +61,32 @@ function Style.stroke(parent, thickness, color)
 	return make("UIStroke", {
 		Thickness = thickness or 3,
 		Color = color or Style.Colors.outline,
-		LineJoinMode = Enum.LineJoinMode.Miter,
+		LineJoinMode = Enum.LineJoinMode.Round,
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 		Parent = parent,
 	})
 end
 
--- Bevelled pixel panel
-function Style.panel(props)
-	local color = props.BackgroundColor3 or Style.Colors.panel
-	props.BackgroundColor3 = color
-	local f = make("Frame", props)
-	Style.stroke(f, 3)
-	make("Frame", { Name = "Hl", Size = UDim2.new(1, 0, 0, 3), BackgroundColor3 = Style.lighten(color, 0.18), Parent = f })
-	make("Frame", {
-		Name = "Sh",
-		Position = UDim2.new(0, 0, 1, -3),
-		Size = UDim2.new(1, 0, 0, 3),
-		BackgroundColor3 = Style.darken(color, 0.3),
-		Parent = f,
+function Style.corner(parent, px)
+	return make("UICorner", { CornerRadius = UDim.new(0, px or 10), Parent = parent })
+end
+
+-- top-light / bottom-dark sheen on any frame
+function Style.sheen(parent, amount)
+	amount = amount or 0.25
+	return make("UIGradient", {
+		Rotation = 90,
+		Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.new(1 - amount, 1 - amount, 1 - amount)),
+		Parent = parent,
 	})
+end
+
+function Style.panel(props)
+	props.BackgroundColor3 = props.BackgroundColor3 or Style.Colors.panel
+	local f = make("Frame", props)
+	Style.corner(f, 12)
+	Style.stroke(f, 3)
+	Style.sheen(f, 0.2)
 	return f
 end
 
@@ -91,7 +100,7 @@ function Style.label(props)
 	return make("TextLabel", props)
 end
 
--- Chunky button with a press bounce. Returns the TextButton.
+-- Chunky rounded button with a press bounce. Returns the TextButton and a recolor function.
 function Style.button(props, onClick)
 	local color = props.Color or Style.Colors.green
 	props.Color = nil
@@ -103,21 +112,15 @@ function Style.button(props, onClick)
 	props.TextStrokeColor3 = Style.Colors.outline
 	props.TextSize = props.TextSize or 18
 	local b = make("TextButton", props)
+	Style.corner(b, 10)
 	Style.stroke(b, 3)
-	local hl = make("Frame", { Name = "Hl", Size = UDim2.new(1, 0, 0, 4), BackgroundColor3 = Style.lighten(color, 0.3), Parent = b })
-	local sh = make("Frame", {
-		Name = "Sh",
-		Position = UDim2.new(0, 0, 1, -4),
-		Size = UDim2.new(1, 0, 0, 4),
-		BackgroundColor3 = Style.darken(color, 0.35),
-		Parent = b,
-	})
+	Style.sheen(b, 0.3)
 	local scale = make("UIScale", { Parent = b })
 	b.MouseButton1Down:Connect(function()
-		scale.Scale = 0.93
+		scale.Scale = 0.92
 	end)
 	local function up()
-		TweenService:Create(scale, TweenInfo.new(0.12, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+		TweenService:Create(scale, TweenInfo.new(0.15, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 	end
 	b.MouseButton1Up:Connect(up)
 	b.MouseLeave:Connect(up)
@@ -126,50 +129,57 @@ function Style.button(props, onClick)
 	end
 	return b, function(newColor)
 		b.BackgroundColor3 = newColor
-		hl.BackgroundColor3 = Style.lighten(newColor, 0.3)
-		sh.BackgroundColor3 = Style.darken(newColor, 0.35)
 	end
 end
 
--- Little pixel icon: coloured square with bevel and a letter
+-- Round coloured icon with a letter
 function Style.icon(props, color, letter)
 	props.BackgroundColor3 = color
 	local f = make("Frame", props)
-	Style.stroke(f, 2)
-	make("Frame", { Size = UDim2.new(1, 0, 0, 4), BackgroundColor3 = Style.lighten(color, 0.35), Parent = f })
-	make("Frame", { Size = UDim2.new(0, 4, 1, 0), BackgroundColor3 = Style.lighten(color, 0.35), Parent = f })
-	make("Frame", { Position = UDim2.new(0, 0, 1, -4), Size = UDim2.new(1, 0, 0, 4), BackgroundColor3 = Style.darken(color, 0.35), Parent = f })
-	make("Frame", { Position = UDim2.new(1, -4, 0, 0), Size = UDim2.new(0, 4, 1, 0), BackgroundColor3 = Style.darken(color, 0.35), Parent = f })
+	Style.corner(f, 10)
+	Style.stroke(f, 2.5)
+	Style.sheen(f, 0.35)
 	if letter then
-		Style.label({ Size = UDim2.fromScale(1, 1), Text = letter, TextSize = 20, ZIndex = 2, Parent = f })
+		Style.label({ Size = UDim2.fromScale(1, 1), Text = letter, TextSize = 22, ZIndex = 2, Parent = f })
 	end
 	return f
 end
 
--- Pixel coin
+local function imageIcon(props, name)
+	local id = Config.Images[name]
+	if id and id ~= "" then
+		props.BackgroundTransparency = 1
+		props.Image = id
+		return make("ImageLabel", props)
+	end
+	return nil
+end
+
 function Style.coin(props)
-	props.BackgroundTransparency = 1
+	local im = imageIcon(props, "icon_coin")
+	if im then
+		return im
+	end
+	props.BackgroundColor3 = Style.Colors.gold
 	local f = make("Frame", props)
-	local g = Style.Colors.gold
-	make("Frame", { Position = UDim2.fromScale(0.2, 0), Size = UDim2.fromScale(0.6, 1), BackgroundColor3 = Style.darken(g, 0.3), Parent = f })
-	make("Frame", { Position = UDim2.fromScale(0, 0.2), Size = UDim2.fromScale(1, 0.6), BackgroundColor3 = Style.darken(g, 0.3), Parent = f })
-	make("Frame", { Position = UDim2.fromScale(0.2, 0.12), Size = UDim2.fromScale(0.6, 0.76), BackgroundColor3 = g, Parent = f })
-	make("Frame", { Position = UDim2.fromScale(0.12, 0.2), Size = UDim2.fromScale(0.76, 0.6), BackgroundColor3 = g, Parent = f })
-	make("Frame", { Position = UDim2.fromScale(0.3, 0.25), Size = UDim2.fromScale(0.15, 0.3), BackgroundColor3 = Style.lighten(g, 0.6), Parent = f })
-	make("Frame", { Position = UDim2.fromScale(0.45, 0.3), Size = UDim2.fromScale(0.12, 0.4), BackgroundColor3 = Style.darken(g, 0.25), Parent = f })
+	make("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = f })
+	Style.stroke(f, 2.5, C(140, 80, 0))
+	Style.sheen(f, 0.35)
+	Style.label({ Size = UDim2.fromScale(1, 1), Text = "$", TextSize = 20, TextColor3 = C(255, 250, 200), Parent = f })
 	return f
 end
 
--- Pixel gem
 function Style.gem(props)
-	props.BackgroundTransparency = 1
+	local im = imageIcon(props, "icon_gem")
+	if im then
+		return im
+	end
+	props.BackgroundColor3 = Style.Colors.gem
+	props.Rotation = 45
 	local f = make("Frame", props)
-	local g = Style.Colors.gem
-	make("Frame", { Position = UDim2.fromScale(0.25, 0), Size = UDim2.fromScale(0.5, 0.25), BackgroundColor3 = Style.lighten(g, 0.3), Parent = f })
-	make("Frame", { Position = UDim2.fromScale(0, 0.25), Size = UDim2.fromScale(1, 0.25), BackgroundColor3 = g, Parent = f })
-	make("Frame", { Position = UDim2.fromScale(0.12, 0.5), Size = UDim2.fromScale(0.76, 0.25), BackgroundColor3 = Style.darken(g, 0.15), Parent = f })
-	make("Frame", { Position = UDim2.fromScale(0.3, 0.75), Size = UDim2.fromScale(0.4, 0.25), BackgroundColor3 = Style.darken(g, 0.35), Parent = f })
-	make("Frame", { Position = UDim2.fromScale(0.3, 0.05), Size = UDim2.fromScale(0.15, 0.15), BackgroundColor3 = C(255, 255, 255), Parent = f })
+	Style.corner(f, 4)
+	Style.stroke(f, 2.5, C(100, 0, 70))
+	Style.sheen(f, 0.35)
 	return f
 end
 
