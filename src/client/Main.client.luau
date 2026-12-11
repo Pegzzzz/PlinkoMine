@@ -19,6 +19,8 @@ local Board = require(script.Parent.Board)
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local Colors = Style.Colors
 local C3 = Color3.fromRGB
+local MarketplaceService = game:GetService("MarketplaceService")
+local fail -- set below
 
 -- Hide the backpack and reset button; chat + player list stay on.
 task.spawn(function()
@@ -75,7 +77,7 @@ local lastSound = {}
 local soundGap = { hit = 0.07, nugget = 0.09, boom = 0.12 }
 
 -- background music: one loop per zone, crossfaded
-local MUSIC_VOLUME = 0.32
+local MUSIC_BASE = 0.53
 local music = Instance.new("Sound")
 music.Name = "ZoneMusic"
 music.Looped = true
@@ -109,13 +111,35 @@ local App = {
 	landQueue = {},
 	golemHits = 0,
 	drillHits = 0,
+	autoOpen = nil, -- crate id while auto-opening (pass)
 }
+App.settings = table.clone(Config.DefaultSettings)
+for k, v in (init.state.settings or {}) do
+	if type(v) == type(Config.DefaultSettings[k]) then
+		App.settings[k] = v
+	end
+end
+
+local SOUND_GROUP = { hit = "pegSounds", boom = "pegSounds", shatter = "pegSounds", drop = "dropSounds", nugget = "coinSounds" }
+local baseVolume = {}
+for name, s in sounds do
+	baseVolume[name] = s.Volume
+end
 
 function App:sound(name, pitchVar, speed)
 	local s = sounds[name]
 	if not s or self.muted then
 		return
 	end
+	local set = self.settings
+	local group = SOUND_GROUP[name]
+	if group and set[group] == false then
+		return
+	end
+	if set.sfx <= 0 then
+		return
+	end
+	s.Volume = baseVolume[name] * set.sfx / 0.7
 	local now = os.clock()
 	if now - (lastSound[name] or 0) < (soundGap[name] or 0.06) then
 		return
@@ -142,13 +166,89 @@ function App:onZoneLook(zone)
 		music.SoundId = id
 		music.TimePosition = 0
 		music:Play()
-		TweenService:Create(music, TweenInfo.new(1.5), { Volume = self.muted and 0 or MUSIC_VOLUME }):Play()
+		TweenService:Create(music, TweenInfo.new(1.5), { Volume = self:musicVolume() }):Play()
 	end)
+end
+
+function App:musicVolume()
+	return self.muted and 0 or MUSIC_BASE * (self.settings.music or 0.6)
+end
+
+-- settings: applied right away, saved to the server a moment later
+function App:setSetting(k, v)
+	self.settings[k] = v
+	music.Volume = self:musicVolume()
+	self.settingsDirty = os.clock()
+	task.delay(1.2, function()
+		if self.settingsDirty and os.clock() - self.settingsDirty >= 1.1 then
+			self.settingsDirty = nil
+			Remotes.SaveSettings:FireServer(self.settings)
+		end
+	end)
+end
+
+-- image of the first equipped relic, when the player wants pickaxes to look like it
+function App:relicLookImage()
+	if not self.settings.relicLook then
+		return nil
+	end
+	local id = (self.state.relicEquip or {})[1]
+	local r = id and Stats.relicById[id]
+	if r and ((self.state.relics or {})[id] or 0) > 0 then
+		return r.img
+	end
+	return nil
+end
+
+function App:openCrate(id, quiet)
+	local crate = Stats.crateById(id)
+	if not crate then
+		return
+	end
+	if crate.currency == "robux" then
+		local pr
+		for _, p in Config.Products do
+			if p.key == "cosmiccrate" then
+				pr = p
+			end
+		end
+		if pr and pr.id ~= 0 then
+			MarketplaceService:PromptProductPurchase(Players.LocalPlayer, pr.id)
+		else
+			fail("COMING SOON TO THE STORE")
+		end
+		return
+	end
+	local ok, res = Remotes.OpenCrate:InvokeServer(id)
+	if not ok and not quiet then
+		fail(res)
+	end
+	return ok
+end
+
+function App:equipRelic(id)
+	local ok, res = Remotes.EquipRelic:InvokeServer(id)
+	if ok then
+		self:sound("buy", 0.05)
+	else
+		fail(res)
+	end
+end
+
+function App:claimQuest(i)
+	local ok, res = Remotes.ClaimQuest:InvokeServer(i)
+	if ok then
+		self:sound("levelup", 0)
+		self.board:celebrate(Colors.gold, 30)
+		self.ui:showBanner(res or "QUEST DONE!", Colors.gold)
+	else
+		fail(res)
+	end
 end
 
 function App:setMuted(m)
 	self.muted = m
-	music.Volume = m and 0 or MUSIC_VOLUME
+	music.Volume = self:musicVolume()
 	self.ui:toast(m and "SOUND OFF (M)" or "SOUND ON (M)", Style.Colors.text)
 	if self.ui.setMuteIcon then
 		self.ui:setMuteIcon(m)
@@ -308,7 +408,7 @@ function App:onPowerup(id)
 	end
 end
 
-local function fail(res)
+function fail(res)
 	App.ui:toast(tostring(res or "CAN'T DO THAT"))
 	App.ui:pulseCoins()
 end
@@ -454,6 +554,8 @@ function App:clickStar(n)
 		b:showPinata(res.n, res.duration)
 	elseif res.id == "cash" then
 		b:cashRain(res.coins)
+	elseif res.id == "crate" then
+		self.ui:toast("+1 GEM CRATE! OPEN IT IN RELICS", C3(120, 40, 140))
 	end
 end
 
@@ -533,7 +635,7 @@ function App:rebirth()
 		return
 	end
 	local gems = Config.rebirthGems(self.state.zone, self.state.runCoins)
-	self.ui:showPopup("REBIRTH?", "YOU GET +" .. gems .. " GEMS AND A PERMANENT COIN BOOST.\nCOINS, UPGRADES, CARTS, PICKAXE AND ZONE RESET.", "REBIRTH!", function()
+	self.ui:showPopup("REBIRTH?", "YOU GET +" .. Format.num(gems) .. " GEMS AND A PERMANENT COIN BOOST.\nCOINS, UPGRADES, CARTS, PICKAXE AND ZONE RESET.", "REBIRTH!", function()
 		local ok, res = Remotes.Rebirth:InvokeServer()
 		if ok then
 			self.ui:showBanner("REBIRTH! +" .. tostring(res) .. " GEMS", Colors.gem)
@@ -615,6 +717,10 @@ Remotes.Star.OnClientEvent:Connect(function(n, life)
 	App.board:showStar(n, life)
 end)
 
+Remotes.Crate.OnClientEvent:Connect(function(crateId, results)
+	App.ui:showCrateReveal(crateId, results)
+end)
+
 Remotes.Notify.OnClientEvent:Connect(function(text)
 	App.ui:showBanner(text, Colors.gold)
 end)
@@ -622,7 +728,7 @@ end)
 Remotes.LevelUp.OnClientEvent:Connect(function(level, gems)
 	App:sound("levelup", 0)
 	App.board:celebrate(Colors.xp)
-	local extra = (gems and gems > 0) and ("  +" .. gems .. " GEMS") or ""
+	local extra = (gems and gems > 0) and ("  +" .. Format.num(gems) .. " GEMS") or ""
 	App.ui:showBanner("LEVEL " .. level .. "!" .. extra, Colors.xp)
 end)
 
@@ -657,6 +763,16 @@ task.spawn(function()
 			App.digBusy = true
 			pcall(App.dig, App)
 			App.digBusy = false
+		end
+		-- auto open crates (game pass)
+		if App.autoOpen and (st.passes or {}).autoopen and not App.ui.crateBusy and os.clock() >= (App.nextAutoOpen or 0) then
+			App.nextAutoOpen = os.clock() + 1
+			task.spawn(function()
+				if not App:openCrate(App.autoOpen, true) then
+					App.autoOpen = nil
+					App.ui:toast("AUTO OPEN STOPPED: CAN'T AFFORD", Colors.red)
+				end
+			end)
 		end
 		-- auto carts
 		if App.autoCarts and os.clock() >= (App.nextAutoCarts or 0) then

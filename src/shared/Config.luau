@@ -8,7 +8,7 @@ local C = Color3.fromRGB
 
 local Config = {}
 
-Config.Version = "0.8.0"
+Config.Version = "0.9.0"
 Config.DataStoreName = "PlinkoMine_v3"
 
 -- Board geometry (design pixels; the UI scales it to the screen).
@@ -35,6 +35,28 @@ Config.Board = {
 
 -- Uploaded sprite ids ("rbxassetid://123"). Empty = drawn with coloured squares instead.
 Config.Images = {
+	relic_banana = "rbxassetid://85861124546937",
+	relic_fish = "rbxassetid://86990832453679",
+	relic_baguette = "rbxassetid://80942715202757",
+	relic_candy = "rbxassetid://131099127655118",
+	relic_bone = "rbxassetid://96508486500938",
+	relic_cactus = "rbxassetid://98456287389316",
+	relic_bolt = "rbxassetid://104639700870931",
+	relic_crystal = "rbxassetid://86562168584557",
+	relic_pizza = "rbxassetid://118496446384663",
+	relic_fang = "rbxassetid://85344973251210",
+	relic_frost = "rbxassetid://122424036026602",
+	relic_drill = "rbxassetid://80768109225983",
+	relic_galaxy = "rbxassetid://101106664996212",
+	relic_phoenix = "rbxassetid://129249513184311",
+	relic_duck = "rbxassetid://98444408569196",
+	relic_plunger = "rbxassetid://115408059556649",
+	crate_miner = "rbxassetid://85512030608320",
+	crate_gem = "rbxassetid://106434896785745",
+	crate_cosmic = "rbxassetid://134790384398992",
+	icon_gear = "rbxassetid://134151722254865",
+	icon_trophy = "rbxassetid://126821182278731",
+	icon_quest = "rbxassetid://116131338054723",
 	goblin = "rbxassetid://132386172552653",
 	pinata = "rbxassetid://81912780013714",
 	lucky_star = "rbxassetid://125334616647156",
@@ -365,11 +387,14 @@ Config.Combo = { window = 1.0, perCatch = 0.01 }
 Config.GamePasses = {
 	{ key = "x2coins", id = 0, price = 249, icon = "icon_x2", name = "2X COINS", desc = "Double coins forever" },
 	{ key = "vip", id = 0, price = 399, icon = "icon_ascend", name = "VIP", desc = "x1.5 coins, ROYAL trail, chat tag" },
-	{ key = "lucky", id = 0, price = 299, icon = "icon_clover", name = "LUCKY", desc = "x2 golden/rainbow nuggets, x2 lucky stars" },
+	{ key = "lucky", id = 0, price = 299, icon = "icon_clover", name = "LUCKY", desc = "x2 rare nuggets, x2 stars, luckier crates" },
 	{ key = "extraballs", id = 0, price = 199, icon = "skill_multiball", name = "+2 PICKAXES", desc = "Two extra pickaxes on the board" },
 	{ key = "x2gems", id = 0, price = 199, icon = "icon_gem", name = "2X GEMS", desc = "Double gems from everything" },
 	{ key = "autobuy", id = 0, price = 149, icon = "icon_coin", name = "AUTO BUY", desc = "Auto-buys upgrades from the start" },
 	{ key = "autoskills", id = 0, price = 149, icon = "icon_skills", name = "AUTO SKILLS", desc = "Uses your skills when ready" },
+	{ key = "tripleopen", id = 0, price = 199, icon = "crate_gem", name = "TRIPLE OPEN", desc = "Open 3 crates at once" },
+	{ key = "relicslots", id = 0, price = 249, icon = "relic_galaxy", name = "+2 RELIC SLOTS", desc = "Equip 2 more relic pickaxes" },
+	{ key = "autoopen", id = 0, price = 149, icon = "crate_miner", name = "AUTO OPEN", desc = "Keeps opening crates for you" },
 }
 Config.Products = {
 	{ key = "coins", id = 0, price = 25, icon = "icon_coin", name = "COIN BAG", desc = "10 minutes of coins" },
@@ -382,6 +407,87 @@ Config.Products = {
 	{ key = "fever", id = 0, price = 25, icon = "icon_fever", name = "FEVER NOW", desc = "Start a FEVER right away" },
 	{ key = "star", id = 0, price = 19, icon = "lucky_star", name = "LUCKY STAR", desc = "Summon a lucky star" },
 	{ key = "cooldowns", id = 0, price = 15, icon = "icon_skills", name = "RECHARGE", desc = "Reset all skill cooldowns" },
+	{ key = "cosmiccrate", id = 0, price = 49, icon = "crate_cosmic", name = "COSMIC CRATE", desc = "Best odds: Mythic & Secret relics!" },
+	{ key = "cosmiccrate5", id = 0, price = 199, icon = "crate_cosmic", name = "5 COSMIC CRATES", desc = "Five of the luckiest crate" },
+	{ key = "keys5", id = 0, price = 39, icon = "crate_gem", name = "5 GEM CRATES", desc = "Five free gem crates" },
+}
+
+---------------------------------------------------------------- v0.9 RELIC PICKAXES
+-- Unique collectible pickaxes from crates. Equip a few for big bonuses.
+-- Duplicates add a star (max 5): every star is +40% of the relic's bonus.
+Config.Rarities = {
+	{ id = "common", name = "COMMON", color = C(205, 205, 215), weight = 600, power = 0.1 },
+	{ id = "rare", name = "RARE", color = C(80, 170, 255), weight = 280, power = 0.25 },
+	{ id = "epic", name = "EPIC", color = C(190, 90, 255), weight = 95, power = 0.5 },
+	{ id = "legendary", name = "LEGENDARY", color = C(255, 190, 40), weight = 20, power = 1.2 },
+	{ id = "mythic", name = "MYTHIC", color = C(255, 60, 120), weight = 4, power = 3 },
+	{ id = "secret", name = "SECRET", color = C(60, 255, 200), weight = 0.5, power = 8 },
+}
+-- stat: coins | gems | golem | luck | xp
+Config.Relics = {
+	{ id = "banana", name = "BANANA BONKER", rarity = 1, stat = "coins", img = "relic_banana" },
+	{ id = "fish", name = "FISHY SLAPPER", rarity = 1, stat = "golem", img = "relic_fish" },
+	{ id = "baguette", name = "BAGUETTE BASHER", rarity = 1, stat = "xp", img = "relic_baguette" },
+	{ id = "candy", name = "CANDY CANE CRUSHER", rarity = 2, stat = "coins", img = "relic_candy" },
+	{ id = "bone", name = "BONE BREAKER", rarity = 2, stat = "golem", img = "relic_bone" },
+	{ id = "cactus", name = "CACTUS POKER", rarity = 2, stat = "gems", img = "relic_cactus" },
+	{ id = "bolt", name = "LIGHTNING LICKER", rarity = 3, stat = "coins", img = "relic_bolt" },
+	{ id = "crystal", name = "CRYSTAL CLEAVER", rarity = 3, stat = "luck", img = "relic_crystal" },
+	{ id = "pizza", name = "PIZZA PICK", rarity = 3, stat = "gems", img = "relic_pizza" },
+	{ id = "fang", name = "DRAGON TOOTH", rarity = 4, stat = "golem", img = "relic_fang" },
+	{ id = "frost", name = "FROSTBITE AXE", rarity = 4, stat = "coins", img = "relic_frost" },
+	{ id = "drill", name = "ROBO DRILL 3000", rarity = 4, stat = "luck", img = "relic_drill" },
+	{ id = "galaxy", name = "GALAXY BRAIN", rarity = 5, stat = "coins", img = "relic_galaxy" },
+	{ id = "phoenix", name = "PHOENIX FEATHER", rarity = 5, stat = "gems", img = "relic_phoenix" },
+	{ id = "duck", name = "SIR QUACKS-A-LOT", rarity = 6, stat = "coins", img = "relic_duck" },
+	{ id = "plunger", name = "THE GOLDEN PLUNGER", rarity = 6, stat = "golem", img = "relic_plunger" },
+}
+-- how strong each stat is per point of rarity power
+Config.RelicStatScale = { coins = 1, golem = 1.5, gems = 0.4, luck = 0.3, xp = 1 }
+Config.RelicStatName = { coins = "COINS", golem = "GOLEM DMG", gems = "GEMS", luck = "LUCK", xp = "XP" }
+Config.RelicSlots = 3
+Config.RelicCollectionBonus = 0.03 -- +3% coins per different relic you own
+-- crates: luck pushes the odds toward rarer relics
+Config.Crates = {
+	{ id = "miner", name = "MINER CRATE", currency = "coins", icon = "crate_miner", luck = 1, desc = "Costs coins. Deeper zones = luckier." },
+	{ id = "gem", name = "GEM CRATE", currency = "gems", cost = 120, icon = "crate_gem", luck = 3, desc = "Luckier. Price grows with ascensions." },
+	{ id = "cosmic", name = "COSMIC CRATE", currency = "robux", icon = "crate_cosmic", luck = 12, desc = "The luckiest crate. Store only." },
+}
+Config.CrateCoinFraction = 0.2 -- miner crate costs this fraction of your next dig
+Config.CrateZoneLuck = 0.12 -- +12% miner-crate luck per zone
+
+---------------------------------------------------------------- v0.9 DAILY QUESTS
+Config.Quests = {
+	{ stat = "luckyStars", n = 3, text = "Click %d lucky stars" },
+	{ stat = "golems", n = 3, text = "Smash %d golems" },
+	{ stat = "crates", n = 5, text = "Open %d crates" },
+	{ stat = "hauls", n = 300, text = "Fill %d minecarts" },
+	{ stat = "fevers", n = 4, text = "Start %d fevers" },
+	{ stat = "chests", n = 6, text = "Open %d treasure chests" },
+	{ stat = "skills", n = 25, text = "Use skills %d times" },
+	{ stat = "rebirths", n = 2, text = "Rebirth %d times" },
+}
+Config.QuestReward = { gems = 15, keys = 1, bonusKeys = 2 } -- per quest; bonus when all 3 are done
+
+---------------------------------------------------------------- v0.9 LEADERBOARDS
+Config.Leaderboards = {
+	{ id = "coins", name = "RICHEST", store = "LB_LifeCoins_v1", log = true },
+	{ id = "asc", name = "ASCENDED", store = "LB_Ascensions_v1" },
+	{ id = "relics", name = "COLLECTORS", store = "LB_RelicScore_v1" },
+	{ id = "time", name = "PLAY TIME", store = "LB_PlayMinutes_v1" },
+}
+
+---------------------------------------------------------------- v0.9 SETTINGS (per player, saved)
+Config.DefaultSettings = {
+	music = 0.6, -- 0..1
+	sfx = 0.7,
+	pegSounds = true,
+	dropSounds = false,
+	coinSounds = true,
+	popups = true,
+	shake = true,
+	relicLook = true,
+	lowFx = false,
 }
 
 -- LUCKY STARS fly across the board every so often. Click one for a random event.
@@ -394,6 +500,7 @@ Config.Events = {
 	{ id = "goblin", name = "GEM GOBLIN!", desc = "Catch him for gems!", weight = 2, duration = 8 },
 	{ id = "pinata", name = "PINATA!", desc = "Click it 10 times!", weight = 2, duration = 12, clicks = 10 },
 	{ id = "cash", name = "CASH RAIN!", desc = "Free coins!", weight = 2 },
+	{ id = "crate", name = "FREE CRATE!", desc = "A free gem crate!", weight = 2 },
 }
 
 -- Optional sound asset ids, e.g. "rbxassetid://12345". Empty = silent.

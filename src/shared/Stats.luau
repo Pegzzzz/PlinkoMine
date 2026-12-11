@@ -354,7 +354,7 @@ function Stats.gemMult(data, passes)
 	passes = passes or {}
 	local pk = data.perks or {}
 	local cs = data.constellations or {}
-	return (1 + 0.15 * (pk.gemboost or 0)) * (1 + 0.5 * (cs.comet or 0)) * (passes.x2gems and 2 or 1)
+	return (1 + 0.15 * (pk.gemboost or 0)) * (1 + 0.5 * (cs.comet or 0)) * (passes.x2gems and 2 or 1) * (1 + Stats.relicTotals(data, passes).gems)
 end
 
 function Stats.dailyGems(streak)
@@ -366,6 +366,133 @@ end
 
 ---------------------------------------------------------------- derive
 -- data needs: upgrades, perks, rebirths, level, skins, pick. passes = set of owned pass keys.
+---------------------------------------------------------------- relics (v0.9)
+Stats.relicById = {}
+for _, r in Config.Relics do
+	Stats.relicById[r.id] = r
+end
+
+function Stats.relicStars(count)
+	return math.clamp((count or 0) - 1, 0, 5)
+end
+
+function Stats.relicBonus(id, count)
+	local r = Stats.relicById[id]
+	if not r or (count or 0) <= 0 then
+		return 0
+	end
+	local rar = Config.Rarities[r.rarity]
+	return rar.power * (Config.RelicStatScale[r.stat] or 1) * (1 + 0.4 * Stats.relicStars(count))
+end
+
+function Stats.relicSlots(data, passes)
+	passes = passes or {}
+	return Config.RelicSlots + (passes.relicslots and 2 or 0) + (((data.ascensions or 0) >= 3) and 1 or 0)
+end
+
+function Stats.relicUnique(data)
+	local n = 0
+	for id, c in data.relics or {} do
+		if c > 0 and Stats.relicById[id] then
+			n += 1
+		end
+	end
+	return n
+end
+
+function Stats.relicTotals(data, passes)
+	local t = { coins = 0, gems = 0, golem = 0, luck = 0, xp = 0 }
+	local owned = data.relics or {}
+	local slots = Stats.relicSlots(data, passes)
+	local seen = {}
+	for i, id in data.relicEquip or {} do
+		if i > slots then
+			break
+		end
+		local r = Stats.relicById[id]
+		if r and not seen[id] and (owned[id] or 0) > 0 then
+			seen[id] = true
+			t[r.stat] += Stats.relicBonus(id, owned[id])
+		end
+	end
+	return t
+end
+
+-- score for the COLLECTORS leaderboard
+function Stats.relicScore(data)
+	local score = 0
+	for id, c in data.relics or {} do
+		local r = Stats.relicById[id]
+		if r and c > 0 then
+			score += 5 ^ (r.rarity - 1) * (1 + Stats.relicStars(c))
+		end
+	end
+	return math.floor(score)
+end
+
+-- chance of each rarity (1..6) for a given luck
+function Stats.rarityOdds(luck)
+	local w, total = {}, 0
+	for i, rar in Config.Rarities do
+		w[i] = rar.weight * (math.max(1, luck) ^ ((i - 1) * 0.35))
+		total += w[i]
+	end
+	for i in w do
+		w[i] /= total
+	end
+	return w
+end
+
+-- r in [0,1) -> relic id
+function Stats.rollRelic(luck, r, r2)
+	local odds = Stats.rarityOdds(luck)
+	local rarity = #odds
+	local acc = 0
+	for i, p in odds do
+		acc += p
+		if r < acc then
+			rarity = i
+			break
+		end
+	end
+	local pool = {}
+	for _, rel in Config.Relics do
+		if rel.rarity == rarity then
+			table.insert(pool, rel.id)
+		end
+	end
+	return pool[math.clamp(math.floor(r2 * #pool) + 1, 1, #pool)], rarity
+end
+
+function Stats.crateById(id)
+	for _, c in Config.Crates do
+		if c.id == id then
+			return c
+		end
+	end
+	return nil
+end
+
+-- returns cost, currency
+function Stats.crateCost(crate, data)
+	if crate.currency == "coins" then
+		local z = math.min((data.zone or 1) + 1, #Config.Zones)
+		return math.max(100, math.floor(Config.Zones[z].digCost * Config.CrateCoinFraction)), "coins"
+	elseif crate.currency == "gems" then
+		return math.floor(crate.cost * 3 ^ math.min(30, data.ascensions or 0)), "gems"
+	end
+	return 0, "robux"
+end
+
+function Stats.crateLuck(crate, data, passes)
+	passes = passes or {}
+	local l = crate.luck
+	if crate.currency == "coins" then
+		l *= 1 + Config.CrateZoneLuck * ((data.zone or 1) - 1)
+	end
+	return l * (passes.lucky and 1.5 or 1)
+end
+
 function Stats.derive(data, passes)
 	passes = passes or {}
 	local up = data.upgrades or {}
@@ -373,7 +500,9 @@ function Stats.derive(data, passes)
 	local cs = data.constellations or {}
 	local s = {}
 	s.pickTier = data.pick or 0
-	s.golemDamage = Stats.pickaxe(s.pickTier).power * (1 + 0.25 * (pk.power or 0)) * 1.6 ^ (cs.hercules or 0) * Stats.upgradeValue("grinder", up.grinder)
+	local rel = Stats.relicTotals(data, passes)
+	s.relics = rel
+	s.golemDamage = Stats.pickaxe(s.pickTier).power * (1 + 0.25 * (pk.power or 0)) * 1.6 ^ (cs.hercules or 0) * Stats.upgradeValue("grinder", up.grinder) * (1 + rel.golem)
 	s.durability = Stats.upgradeValue("durability", up.durability) + (Stats.hasTrait(s.pickTier, "sturdy") and 2 * Stats.traitPower(s.pickTier) or 0)
 	s.veins = Mine.veinCount(up.veins, pk.veinstart)
 	s.prospect = up.prospect or 0
@@ -385,7 +514,7 @@ function Stats.derive(data, passes)
 	s.blastChance = Stats.upgradeValue("blast", up.blast) / 100
 	s.chestRate = Stats.upgradeValue("treasure", up.treasure)
 	s.crit = Stats.upgradeValue("crit", up.crit) / 100
-	s.luck = Stats.upgradeValue("luck", up.luck) * (passes.lucky and 2 or 1)
+	s.luck = Stats.upgradeValue("luck", up.luck) * (passes.lucky and 2 or 1) * (1 + rel.luck)
 	s.starRate = Stats.upgradeValue("stars", up.stars) * (passes.lucky and 2 or 1)
 	s.cartPerk = pk.cartstart or 0
 	s.cartStar = 1 + 0.25 * (cs.bigcarts or 0)
@@ -399,9 +528,11 @@ function Stats.derive(data, passes)
 		* (passes.vip and 1.5 or 1)
 		* 1.5 ^ (cs.dipper or 0)
 		* (Stats.hasTrait(s.pickTier, "infinity") and 2 or 1)
+		* (1 + rel.coins)
+		* (1 + Config.RelicCollectionBonus * Stats.relicUnique(data))
 	s.cooldownMult = 0.94 ^ (pk.haste or 0) * 0.95 ^ (cs.skillstar or 0)
 	s.durationMult = 1 + 0.15 * (pk.duration or 0)
-	s.xpMult = 1 + 0.25 * (pk.wisdom or 0)
+	s.xpMult = (1 + 0.25 * (pk.wisdom or 0)) * (1 + rel.xp)
 	s.autoDrop = (passes.autodrop == true) or ((data.bestZone or 1) >= 2) or ((data.rebirths or 0) >= 1)
 	s.autoBuy = (pk.autobuy or 0) >= 1 or passes.autobuy == true
 	s.autoSkills = passes.autoskills == true or (data.ascensions or 0) >= 1

@@ -10,6 +10,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Stats = require(Shared.Stats)
 local Mine = require(Shared.Mine)
+local Format = require(Shared.Format)
+local DataStoreService = game:GetService("DataStoreService")
 local DataService = require(script.Parent.DataService)
 
 Players.CharacterAutoLoads = false
@@ -62,9 +64,16 @@ local BuyAllCarts = func("BuyAllCarts")
 local ClickStar = func("ClickStar")
 local EventClick = func("EventClick")
 local StarEvent = event("Star")
+local OpenCrate = func("OpenCrate")
+local EquipRelic = func("EquipRelic")
+local ClaimQuest = func("ClaimQuest")
+local GetBoards = func("GetBoards")
+local SaveSettings = event("SaveSettings")
+local CrateEvent = event("Crate")
 Remotes.Parent = ReplicatedStorage
 
 local spawnStar
+local questState
 ---------------------------------------------------------------- sessions
 local sessions = {}
 local rng = Random.new()
@@ -115,6 +124,42 @@ end
 
 local function dailyReady(d)
 	return (d.daily.claimed or 0) < today()
+end
+
+---------------------------------------------------------------- daily quests
+local function questStat(d, stat)
+	return (d.stats or {})[stat] or 0
+end
+
+local function ensureQuests(d, userId)
+	local day = today()
+	local q = d.quests
+	if type(q) ~= "table" or q.day ~= day then
+		local r = Random.new(day * 7919 + (userId or 0) % 100000)
+		local pool = table.clone(Config.Quests)
+		local list = {}
+		for _ = 1, 3 do
+			local i = r:NextInteger(1, #pool)
+			local def = table.remove(pool, i)
+			-- later zones ask for a bit more
+			local scale = 1 + math.floor((d.bestZone or 1) / 5) * 0.5
+			table.insert(list, { stat = def.stat, n = math.max(1, math.floor(def.n * scale)), text = def.text, base = questStat(d, def.stat), claimed = false })
+		end
+		d.quests = { day = day, list = list, bonus = false }
+	end
+	return d.quests
+end
+
+questState = function(d)
+	local q = d.quests
+	if type(q) ~= "table" or not q.list then
+		return nil
+	end
+	local out = { bonus = q.bonus, list = {} }
+	for _, it in q.list do
+		table.insert(out.list, { text = string.format(it.text, it.n), have = math.min(it.n, questStat(d, it.stat) - it.base), need = it.n, claimed = it.claimed })
+	end
+	return out
 end
 
 local function buildState(s)
@@ -174,6 +219,12 @@ local function buildState(s)
 		fever = s.feverUntil > now and 1 or math.clamp(s.feverHits / s.feverNeed, 0, 1),
 		feverLeft = math.max(0, s.feverUntil - now),
 		goldenLeft = math.max(0, (s.goldenUntil or 0) - now),
+		relics = d.relics,
+		relicEquip = d.relicEquip,
+		keys = d.keys or 0,
+		quests = questState(d),
+		settings = d.settings,
+		lifeCoins = d.lifeCoins or 0,
 	}
 end
 
@@ -219,6 +270,7 @@ local function addCoins(s, n)
 	s.data.coins += n
 	s.data.runCoins += n
 	s.data.ascCoins = (s.data.ascCoins or 0) + n
+	s.data.lifeCoins = (s.data.lifeCoins or 0) + n
 	s.earned += n
 end
 
@@ -358,7 +410,7 @@ CollectEvent.OnServerEvent:Connect(function(player, list)
 			local sb, sa = Stats.dexStars(before), Stats.dexStars(before + 1)
 			if sa > sb then
 				local gems = addGems(s, Config.Dex.gems[sa] or 1)
-				NotifyEvent:FireClient(player, string.upper(oreDef.name) .. " " .. string.rep("*", sa) .. "  +" .. gems .. " GEMS")
+				NotifyEvent:FireClient(player, string.upper(oreDef.name) .. " " .. string.rep("*", sa) .. "  +" .. Format.num(gems) .. " GEMS")
 			end
 		end
 		local cm = Stats.cartMult(cart, d.carts[cart], st.cartPerk, st.cartStar)
@@ -435,6 +487,10 @@ damageGolem = function(s, dmg)
 		refreshSkins(s, true)
 		updateLeaderstats(s)
 		RewardsEvent:FireClient(player, { { "golem", d.zone, gems } })
+		if rng:NextNumber() < 0.25 then
+			d.keys = (d.keys or 0) + 1
+			NotifyEvent:FireClient(player, "THE GOLEM DROPPED A GEM CRATE!")
+		end
 	end
 	s.dirty = true
 end
@@ -523,6 +579,8 @@ local function startEvent(s, id)
 		local c = incomeCoins(s, 3)
 		addCoins(s, c)
 		res.coins = c
+	elseif id == "crate" then
+		s.data.keys = (s.data.keys or 0) + 1
 	elseif id == "goblin" or id == "pinata" then
 		s.starCount += 1
 		s.event = { n = s.starCount, id = id, expires = now + e.duration + 1, clicks = 0, last = 0 }
@@ -663,7 +721,7 @@ BuyUpgrade.OnServerInvoke = function(player, id, mode)
 	end
 	if bought == 0 then
 		local lvl = d.upgrades[id] or 0
-		return false, (lvl >= u.max) and "MAXED" or ("NEED " .. tostring(math.ceil(Stats.upgradeCost(id, lvl) - d.coins)) .. " MORE")
+		return false, (lvl >= u.max) and "MAXED" or ("MISSING " .. Format.num(math.ceil(Stats.upgradeCost(id, lvl) - d.coins)) .. " COINS")
 	end
 	push(s)
 	return true, bought
@@ -680,7 +738,7 @@ BuyPick.OnServerInvoke = function(player)
 		return false, "MAXED"
 	end
 	if d.coins < cost then
-		return false, "NEED " .. tostring(math.ceil(cost - d.coins)) .. " MORE"
+		return false, "MISSING " .. Format.num(math.ceil(cost - d.coins)) .. " COINS"
 	end
 	d.coins -= cost
 	d.pick += 1
@@ -711,7 +769,7 @@ BuyCart.OnServerInvoke = function(player, k, mode)
 	end
 	if bought == 0 then
 		local lvl = d.carts[k] or 0
-		return false, (lvl >= Config.Carts.max) and "MAXED" or ("NEED " .. tostring(math.ceil(Stats.cartCost(k, lvl) - d.coins)) .. " MORE")
+		return false, (lvl >= Config.Carts.max) and "MAXED" or ("MISSING " .. Format.num(math.ceil(Stats.cartCost(k, lvl) - d.coins)) .. " COINS")
 	end
 	push(s)
 	return true, bought
@@ -731,7 +789,7 @@ DigFn.OnServerInvoke = function(player)
 		return false, "SMASH THE GOLEM FIRST"
 	end
 	if d.coins < nxt.digCost then
-		return false, "NEED " .. tostring(math.ceil(nxt.digCost - d.coins)) .. " MORE"
+		return false, "MISSING " .. Format.num(math.ceil(nxt.digCost - d.coins)) .. " COINS"
 	end
 	d.coins -= nxt.digCost
 	d.digging = true
@@ -753,7 +811,7 @@ BuyPerk.OnServerInvoke = function(player, id)
 	end
 	local cost = Stats.perkCost(id, lvl)
 	if d.gems < cost then
-		return false, "NOT ENOUGH GEMS"
+		return false, "MISSING " .. Format.num(cost - d.gems) .. " GEMS"
 	end
 	d.gems -= cost
 	d.perks[id] = lvl + 1
@@ -774,7 +832,7 @@ UpgradeSkill.OnServerInvoke = function(player, id)
 	end
 	local cost = Stats.skillUpgradeCost(id, lvl)
 	if d.gems < cost then
-		return false, "NOT ENOUGH GEMS"
+		return false, "MISSING " .. Format.num(cost - d.gems) .. " GEMS"
 	end
 	d.gems -= cost
 	d.skillLevels[id] = lvl + 1
@@ -792,7 +850,7 @@ SkinFn.OnServerInvoke = function(player, id)
 	if not d.skins[id] then
 		if skin.unlock.kind == "gems" then
 			if d.gems < skin.unlock.value then
-				return false, "NOT ENOUGH GEMS"
+				return false, "MISSING " .. Format.num(skin.unlock.value - d.gems) .. " GEMS"
 			end
 			d.gems -= skin.unlock.value
 			d.skins[id] = true
@@ -900,6 +958,7 @@ RebirthFn.OnServerInvoke = function(player)
 	end
 	local gems = addGems(s, Config.rebirthGems(d.zone, d.runCoins))
 	d.rebirths += 1
+	d.stats.rebirths = (d.stats.rebirths or 0) + 1
 	d.coins = Stats.headStartCoins(d.perks.headstart or 0)
 	d.runCoins = 0
 	for id in d.upgrades do
@@ -1008,7 +1067,7 @@ BuyConstellation.OnServerInvoke = function(player, id)
 	end
 	local cost = Stats.constellationCost(id, lvl)
 	if d.stardust < cost then
-		return false, "NEED " .. (cost - d.stardust) .. " MORE STARDUST"
+		return false, "MISSING " .. Format.num(cost - d.stardust) .. " STARDUST"
 	end
 	d.stardust -= cost
 	d.constellations[id] = lvl + 1
@@ -1077,6 +1136,15 @@ local function onPlayerAdded(player)
 	for k = 1, NCARTS do
 		data.carts[k] = data.carts[k] or 0
 	end
+	data.relics = type(data.relics) == "table" and data.relics or {}
+	data.relicEquip = type(data.relicEquip) == "table" and data.relicEquip or {}
+	data.settings = type(data.settings) == "table" and data.settings or {}
+	for k, v in Config.DefaultSettings do
+		if type(data.settings[k]) ~= type(v) then
+			data.settings[k] = v
+		end
+	end
+	ensureQuests(data, player.UserId)
 
 	local s = {
 		player = player,
@@ -1188,6 +1256,11 @@ task.spawn(function()
 		task.wait(0.2)
 		local now = os.clock()
 		for _, s in sessions do
+			s.data.playtime = (s.data.playtime or 0) + 0.2
+			if s.data.quests and s.data.quests.day ~= today() then
+				ensureQuests(s.data, s.player.UserId)
+				s.dirty = true
+			end
 			if s.dirty then
 				push(s)
 			end
@@ -1251,7 +1324,17 @@ local function skipGolem(s)
 	return true
 end
 
+local openCrateFor -- defined below
 local productHandlers = {
+	cosmiccrate = function(s)
+		openCrateFor(s, "cosmic", 1, true)
+	end,
+	cosmiccrate5 = function(s)
+		openCrateFor(s, "cosmic", 5, true)
+	end,
+	keys5 = function(s)
+		s.data.keys = (s.data.keys or 0) + 5
+	end,
 	coins = function(s)
 		addCoins(s, incomeCoins(s, 10))
 	end,
@@ -1342,4 +1425,236 @@ MarketplaceService.ProcessReceipt = function(info)
 		task.spawn(save, s)
 	end
 	return Enum.ProductPurchaseDecision.PurchaseGranted
+end
+
+---------------------------------------------------------------- relic crates (v0.9)
+local RARE_ANNOUNCE = 5 -- mythic and up gets shouted to the whole server
+
+-- opens `count` crates of kind `crateId`. paid=true skips the price (robux / keys).
+openCrateFor = function(s, crateId, count, paid)
+	local d = s.data
+	local crate = Stats.crateById(crateId)
+	if not crate then
+		return false, "UNKNOWN CRATE"
+	end
+	local luck = Stats.crateLuck(crate, d, s.passes)
+	local results = {}
+	for _ = 1, count do
+		local id, rarity = Stats.rollRelic(luck, rng:NextNumber(), rng:NextNumber())
+		d.relics[id] = (d.relics[id] or 0) + 1
+		d.stats.crates = (d.stats.crates or 0) + 1
+		table.insert(results, { id = id, count = d.relics[id] })
+		-- auto-equip into a free slot
+		if #d.relicEquip < Stats.relicSlots(d, s.passes) and not table.find(d.relicEquip, id) then
+			table.insert(d.relicEquip, id)
+		end
+		if rarity >= RARE_ANNOUNCE then
+			local rel = Stats.relicById[id]
+			for _, other in sessions do
+				NotifyEvent:FireClient(other.player, s.player.DisplayName .. " FOUND " .. Config.Rarities[rarity].name .. " " .. rel.name .. "!")
+			end
+		end
+	end
+	CrateEvent:FireClient(s.player, crateId, results)
+	s.dirty = true
+	return true, results
+end
+
+OpenCrate.OnServerInvoke = function(player, crateId)
+	local s = sessions[player]
+	if not s or type(crateId) ~= "string" then
+		return false, "Not ready"
+	end
+	local now = os.clock()
+	if now - (s.lastCrate or -1e9) < 0.7 then
+		return false, "SLOW DOWN"
+	end
+	local d = s.data
+	local crate = Stats.crateById(crateId)
+	if not crate or crate.currency == "robux" then
+		return false, "BUY IT IN THE STORE"
+	end
+	local want = s.passes.tripleopen and 3 or 1
+	if crate.currency == "gems" and (d.keys or 0) > 0 then
+		local n = math.min(want, d.keys)
+		d.keys -= n
+		s.lastCrate = now
+		return openCrateFor(s, crateId, n, true)
+	end
+	local cost, cur = Stats.crateCost(crate, d)
+	local have = cur == "coins" and d.coins or d.gems
+	local n = math.min(want, math.floor(have / cost))
+	if n < 1 then
+		return false, "MISSING " .. Format.num(cost - have) .. (cur == "coins" and " COINS" or " GEMS")
+	end
+	if cur == "coins" then
+		d.coins -= cost * n
+	else
+		d.gems -= cost * n
+	end
+	s.lastCrate = now
+	return openCrateFor(s, crateId, n, false)
+end
+
+EquipRelic.OnServerInvoke = function(player, id)
+	local s = sessions[player]
+	if not s or type(id) ~= "string" or not Stats.relicById[id] then
+		return false, "Not ready"
+	end
+	local d = s.data
+	if (d.relics[id] or 0) <= 0 then
+		return false, "YOU DON'T OWN THAT"
+	end
+	local i = table.find(d.relicEquip, id)
+	if i then
+		table.remove(d.relicEquip, i)
+	else
+		if #d.relicEquip >= Stats.relicSlots(d, s.passes) then
+			return false, "SLOTS FULL - UNEQUIP ONE FIRST"
+		end
+		table.insert(d.relicEquip, id)
+	end
+	s.dirty = true
+	return true
+end
+
+ClaimQuest.OnServerInvoke = function(player, i)
+	local s = sessions[player]
+	if not s or type(i) ~= "number" then
+		return false, "Not ready"
+	end
+	local d = s.data
+	local q = ensureQuests(d, player.UserId)
+	local it = q.list[i]
+	if not it then
+		return false, "UNKNOWN QUEST"
+	end
+	if it.claimed then
+		return false, "ALREADY CLAIMED"
+	end
+	if questStat(d, it.stat) - it.base < it.n then
+		return false, "NOT DONE YET"
+	end
+	it.claimed = true
+	local gems = addGems(s, Config.QuestReward.gems * (1 + math.floor((d.bestZone or 1) / 3)))
+	d.keys = (d.keys or 0) + Config.QuestReward.keys
+	local msg = "+" .. Format.num(gems) .. " GEMS  +1 GEM CRATE"
+	local all = true
+	for _, o in q.list do
+		all = all and o.claimed
+	end
+	if all and not q.bonus then
+		q.bonus = true
+		d.keys += Config.QuestReward.bonusKeys
+		msg ..= "  ALL DONE: +" .. Config.QuestReward.bonusKeys .. " CRATES!"
+	end
+	s.dirty = true
+	return true, msg
+end
+
+local SETTING_RANGE = { music = true, sfx = true }
+SaveSettings.OnServerEvent:Connect(function(player, t)
+	local s = sessions[player]
+	if not s or type(t) ~= "table" then
+		return
+	end
+	for k, def in Config.DefaultSettings do
+		local v = t[k]
+		if type(v) == type(def) then
+			if SETTING_RANGE[k] then
+				v = math.clamp(v, 0, 1)
+			end
+			s.data.settings[k] = v
+		end
+	end
+end)
+
+---------------------------------------------------------------- leaderboards (v0.9)
+local boards = {}
+for _, b in Config.Leaderboards do
+	local ok, store = pcall(function()
+		return DataStoreService:GetOrderedDataStore(b.store)
+	end)
+	boards[b.id] = { def = b, store = ok and store or nil, top = {} }
+end
+
+local function boardValue(id, d)
+	if id == "coins" then
+		return math.floor(math.log10(1 + (d.lifeCoins or 0)) * 1e6)
+	elseif id == "asc" then
+		return (d.ascensions or 0) * 1000 + math.min(999, d.rebirths or 0)
+	elseif id == "relics" then
+		return Stats.relicScore(d)
+	elseif id == "time" then
+		return math.floor((d.playtime or 0) / 60)
+	end
+	return 0
+end
+
+local nameCache = {}
+local function nameFor(userId)
+	if nameCache[userId] then
+		return nameCache[userId]
+	end
+	local ok, n = pcall(function()
+		return Players:GetNameFromUserIdAsync(userId)
+	end)
+	nameCache[userId] = ok and n or ("#" .. userId)
+	return nameCache[userId]
+end
+
+local function writeBoards(s)
+	if not s.canSave or IS_STUDIO then
+		return
+	end
+	for id, b in boards do
+		if b.store then
+			local v = boardValue(id, s.data)
+			if v > 0 then
+				pcall(function()
+					b.store:SetAsync(tostring(s.player.UserId), v)
+				end)
+			end
+		end
+	end
+end
+
+local function readBoards()
+	for _, b in boards do
+		if b.store then
+			local ok, pages = pcall(function()
+				return b.store:GetSortedAsync(false, 25)
+			end)
+			if ok and pages then
+				local top = {}
+				for rank, e in pages:GetCurrentPage() do
+					local uid = tonumber(e.key) or 0
+					table.insert(top, { rank = rank, userId = uid, name = nameFor(uid), value = e.value })
+				end
+				b.top = top
+			end
+		end
+	end
+end
+
+task.spawn(function()
+	task.wait(10)
+	while true do
+		for _, s in sessions do
+			writeBoards(s)
+			task.wait(1)
+		end
+		readBoards()
+		task.wait(120)
+	end
+end)
+
+GetBoards.OnServerInvoke = function(player)
+	local out = {}
+	local s = sessions[player]
+	for _, def in Config.Leaderboards do
+		local b = boards[def.id]
+		out[def.id] = { top = b.top, mine = s and boardValue(def.id, s.data) or 0 }
+	end
+	return out
 end

@@ -884,9 +884,263 @@ def make_v8_sprites():
     g.save("icon_skip")
 
 
+# ------------------------------------------------------------------ v0.9 relic pickaxes + crates
+def handle(g, col, x0=2, y0=17, n=11, w=2):
+    for i in range(n):
+        x, y = x0 + i, y0 - i
+        g.set(x, y, col)
+        if w > 1:
+            g.set(x + 1, y, shade(col, 0.72))
+
+
+def crescent(g, col, light, dark, cx=12.5, cy=7.5, r1=7.5, r2=5.0, ox=-2.2, oy=2.2):
+    """Pickaxe head: a big disc minus an offset disc -> crescent arching to the top-right."""
+    for y in range(g.h):
+        for x in range(g.w):
+            px, py = x + 0.5, y + 0.5
+            inA = (px - cx) ** 2 + (py - cy) ** 2 <= r1 * r1
+            inB = (px - cx - ox) ** 2 + (py - cy - oy) ** 2 <= r2 * r2
+            if inA and not inB:
+                d = (px - cx) - (py - cy)  # toward top-right is light
+                g.set(x, y, light if d > 3.5 else (dark if d < -1 else col))
+
+
+def relic(name, draw, size=20):
+    g = Grid(size, size)
+    draw(g)
+    outline(g)
+    g.save("relic_" + name)
+
+
+def make_v9_sprites():
+    import math
+    # BANANA BONKER
+    def banana(g):
+        handle(g, (120, 80, 40))
+        crescent(g, (255, 220, 60), (255, 250, 170), (200, 150, 20))
+        g.set(5, 4, (90, 60, 20)); g.set(17, 16, (90, 60, 20))
+        rect(g, 4, 3, 5, 4, (110, 80, 30)); rect(g, 16, 15, 17, 16, (110, 80, 30))
+    relic("banana", banana)
+
+    # FISHY SLAPPER: a fish as the head
+    def fish(g):
+        handle(g, (130, 90, 50))
+        poly(g, [(5, 9), (10, 3), (16, 2), (18, 7), (16, 12), (10, 13)], (70, 150, 255))
+        poly(g, [(10, 3), (16, 2), (18, 7), (14, 6)], (150, 210, 255))
+        poly(g, [(5, 9), (1, 5), (2, 12)], (40, 100, 220))
+        disc(g, 15, 5, 1.3, (255, 255, 255)); g.set(15, 5, (10, 10, 20))
+        for (x, y) in ((9, 8), (11, 9), (12, 7)):
+            g.set(x, y, (40, 110, 230))
+    relic("fish", fish)
+
+    # BAGUETTE BASHER
+    def baguette(g):
+        poly(g, [(1, 16), (3, 18), (18, 3), (16, 1)], (220, 160, 80))
+        poly(g, [(1, 16), (2, 17), (17, 2), (16, 1)], (250, 200, 120))
+        for i in range(4):
+            x = 5 + i * 3
+            g.set(x, 19 - x - 2, (150, 90, 30)); g.set(x + 1, 19 - x - 3, (150, 90, 30))
+        crescent(g, (240, 190, 110), (255, 230, 170), (180, 120, 50), cx=13.5, cy=6.5, r1=6, r2=4.2)
+    relic("baguette", baguette)
+
+    # CANDY CANE CRUSHER
+    def candy(g):
+        for i in range(11):
+            x, y = 2 + i, 17 - i
+            c = (255, 255, 255) if (i // 2) % 2 == 0 else (230, 30, 60)
+            g.set(x, y, c); g.set(x + 1, y, shade(c, 0.8))
+        for y in range(g.h):
+            for x in range(g.w):
+                px, py = x + 0.5, y + 0.5
+                inA = (px - 12.5) ** 2 + (py - 7.5) ** 2 <= 56
+                inB = (px - 10.3) ** 2 + (py - 9.7) ** 2 <= 25
+                if inA and not inB:
+                    g.set(x, y, (230, 30, 60) if int((px + py) / 2.2) % 2 == 0 else (255, 255, 255))
+    relic("candy", candy)
+
+    # BONE BREAKER
+    def bone(g):
+        handle(g, (230, 225, 210))
+        crescent(g, (240, 236, 220), (255, 255, 250), (190, 180, 160))
+        for (cx, cy) in ((5, 2.5), (3.5, 4.5), (17.5, 14), (15.5, 16)):
+            disc(g, cx, cy, 1.7, (245, 240, 228))
+        disc(g, 2.2, 17.2, 1.6, (245, 240, 228)); disc(g, 3.6, 18.2, 1.4, (245, 240, 228))
+    relic("bone", bone)
+
+    # CACTUS POKER
+    def cactus(g):
+        handle(g, (150, 100, 50))
+        crescent(g, (60, 190, 70), (140, 240, 120), (20, 120, 40))
+        for (x, y) in ((6, 1), (9, 0), (13, 0), (17, 3), (19, 7), (19, 11), (18, 15), (4, 3)):
+            g.set(x, y, (255, 255, 210))
+        disc(g, 12.5, 2.5, 1.3, (255, 110, 170))
+    relic("cactus", cactus)
+
+    # LIGHTNING LICKER
+    def bolt(g):
+        handle(g, (80, 80, 110))
+        poly(g, [(6, 1), (13, 1), (10, 6), (16, 6), (8, 15), (10, 9), (4, 9)], (255, 240, 60))
+        poly(g, [(6, 1), (13, 1), (11, 3), (7, 3)], (255, 255, 220))
+        poly(g, [(14, 7), (19, 7), (15, 12)], (255, 200, 40))
+    relic("bolt", bolt)
+
+    # CRYSTAL CLEAVER
+    def crystal(g):
+        handle(g, (90, 70, 120))
+        for (pts, c) in (
+            ([(9, 8), (6, 0), (11, 3)], (120, 255, 255)),
+            ([(10, 7), (12, 0), (15, 5)], (80, 200, 255)),
+            ([(11, 9), (19, 7), (15, 12)], (160, 120, 255)),
+            ([(10, 10), (17, 15), (12, 14)], (120, 255, 220)),
+            ([(8, 9), (3, 4), (7, 3)], (200, 160, 255)),
+        ):
+            poly(g, pts, c)
+        disc(g, 10.5, 8.5, 2.2, (255, 255, 255))
+    relic("crystal", crystal)
+
+    # PIZZA PICK
+    def pizza(g):
+        handle(g, (140, 90, 40))
+        poly(g, [(3, 2), (18, 2), (18, 17)], (255, 200, 70))
+        poly(g, [(3, 2), (18, 2), (18, 4), (5, 4)], (200, 120, 40))
+        poly(g, [(16, 2), (18, 2), (18, 17), (16, 13)], (200, 120, 40))
+        for (cx, cy) in ((10, 6), (14.5, 7.5), (15.5, 12)):
+            disc(g, cx, cy, 1.5, (210, 40, 40))
+        g.set(12, 9, (90, 200, 70)); g.set(8, 5, (90, 200, 70))
+    relic("pizza", pizza)
+
+    # DRAGON TOOTH
+    def fang(g):
+        handle(g, (170, 30, 40))
+        poly(g, [(4, 4), (8, 1), (14, 1), (19, 5), (19, 12), (16, 18), (15, 9), (11, 5)], (250, 240, 210))
+        poly(g, [(14, 1), (19, 5), (19, 12), (17, 9)], (255, 255, 240))
+        poly(g, [(4, 4), (8, 1), (10, 4)], (200, 180, 150))
+        for (x, y) in ((12, 3), (15, 5), (17, 8)):
+            g.set(x, y, (220, 60, 50))
+    relic("fang", fang)
+
+    # FROSTBITE AXE
+    def frost(g):
+        handle(g, (70, 110, 170))
+        crescent(g, (150, 220, 255), (240, 255, 255), (70, 150, 230))
+        for (x, y, n) in ((6, 5, 3), (9, 7, 2), (16, 12, 3), (13, 10, 2)):
+            for k in range(n):
+                g.set(x - k + 1, y + k, (200, 240, 255))
+        for (x, y) in ((10, 2), (15, 4), (17, 8)):
+            g.set(x, y, (255, 255, 255))
+    relic("frost", frost)
+
+    # ROBO DRILL
+    def drill(g):
+        handle(g, (60, 60, 70), n=8)
+        poly(g, [(6, 10), (10, 14), (19, 1)], (190, 195, 210))
+        poly(g, [(6, 10), (8, 12), (19, 1)], (235, 240, 250))
+        for t in (0.25, 0.45, 0.65):
+            x0, y0 = 8 + 11 * t, 12 - 11 * t
+            g.set(int(x0), int(y0), (100, 100, 120)); g.set(int(x0) - 1, int(y0) - 1, (100, 100, 120))
+        rect(g, 5, 10, 9, 14, (255, 200, 40))
+        rect(g, 5, 10, 9, 10, (255, 240, 140))
+        g.set(6, 12, (255, 60, 60)); g.set(8, 12, (60, 255, 120))
+    relic("drill", drill)
+
+    # GALAXY BRAIN
+    def galaxy(g):
+        handle(g, (60, 40, 110))
+        crescent(g, (70, 30, 150), (200, 120, 255), (30, 10, 70))
+        rnd = random.Random(7)
+        for _ in range(14):
+            x, y = rnd.randint(4, 18), rnd.randint(0, 15)
+            if g.get(x, y)[3] > 0:
+                g.set(x, y, (255, 255, 255) if rnd.random() < 0.6 else (120, 255, 255))
+        disc(g, 12.5, 4, 1.4, (255, 120, 230))
+    relic("galaxy", galaxy)
+
+    # PHOENIX FEATHER
+    def phoenix(g):
+        handle(g, (120, 40, 20))
+        poly(g, [(6, 12), (4, 6), (8, 1), (15, 0), (19, 3), (19, 9), (16, 15), (11, 12)], (255, 90, 30))
+        poly(g, [(8, 10), (7, 5), (11, 2), (16, 2), (17, 7), (14, 12)], (255, 180, 40))
+        poly(g, [(10, 8), (10, 5), (13, 4), (15, 6), (13, 9)], (255, 250, 160))
+        for (x, y) in ((3, 4), (19, 1), (2, 9), (18, 13)):
+            g.set(x, y, (255, 220, 80))
+    relic("phoenix", phoenix)
+
+    # RUBBER DUCKY
+    def duck(g):
+        handle(g, (200, 60, 200))
+        disc(g, 13, 11, 5, (255, 220, 40))
+        disc(g, 14, 5, 3.6, (255, 230, 60))
+        poly(g, [(17, 5), (20, 6), (17, 7)], (255, 130, 20))
+        g.set(15, 4, (20, 20, 30))
+        poly(g, [(9, 10), (13, 8), (14, 12)], (240, 190, 20))
+        g.set(12, 9, (255, 250, 180)); g.set(11, 9, (255, 250, 180))
+    relic("duck", duck)
+
+    # THE GOLDEN PLUNGER
+    def plunger(g):
+        handle(g, (255, 220, 90))
+        for y in range(g.h):
+            for x in range(g.w):
+                px, py = x + 0.5, y + 0.5
+                u = ((px - 14) + (py - 6)) / 1.414   # across the cup
+                v = ((px - 14) - (py - 6)) / 1.414   # along the handle (up-right)
+                if abs(u) <= 6 - max(0, v) * 0.8 and -1 <= v <= 4.5:
+                    g.set(x, y, (255, 200, 30) if v < 2 else (255, 240, 140))
+        for (x, y) in ((16, 2), (18, 6), (10, 6), (19, 11)):
+            g.set(x, y, (255, 255, 255))
+    relic("plunger", plunger)
+
+    # ---------------- crates
+    def crate(name, wood, band, glow):
+        g = Grid(16, 16)
+        rect(g, 1, 3, 14, 14, wood)
+        rect(g, 1, 3, 14, 5, shade(wood, 1.25))
+        rect(g, 1, 3, 1, 14, band); rect(g, 14, 3, 14, 14, band)
+        rect(g, 1, 8, 14, 8, band)
+        rect(g, 6, 7, 9, 10, glow)
+        g.set(7, 8, (255, 255, 255))
+        for x in range(2, 14, 3):
+            g.set(x, 12, shade(wood, 0.7))
+        outline(g)
+        g.save("crate_" + name)
+    crate("miner", (160, 104, 50), (90, 90, 100), (255, 210, 60))
+    crate("gem", (200, 60, 170), (255, 210, 255), (120, 255, 255))
+    crate("cosmic", (50, 30, 110), (255, 220, 90), (255, 90, 230))
+
+    # ---------------- icons: gear, trophy, scroll
+    g = Grid(16, 16)
+    for i in range(8):
+        a = i * math.pi / 4
+        cx, cy = 7.5 + math.cos(a) * 6.2, 7.5 + math.sin(a) * 6.2
+        disc(g, cx, cy, 1.3, (200, 205, 220))
+    disc(g, 7.5, 7.5, 4.6, (200, 205, 220))
+    disc(g, 7.5, 7.5, 3.4, (160, 165, 185))
+    disc(g, 7.5, 7.5, 2.2, T)
+    outline(g)
+    g.save("icon_gear")
+    g = Grid(16, 16)
+    poly(g, [(3, 2), (13, 2), (12, 8), (8.5, 10.5), (7, 10.5), (4, 8)], (255, 210, 50))
+    poly(g, [(4, 2), (7, 2), (7, 8), (5, 7)], (255, 245, 170))
+    rect(g, 7, 10, 8, 12, (220, 160, 20))
+    rect(g, 4, 13, 11, 14, (160, 100, 40))
+    disc(g, 2, 4.5, 1.8, (255, 210, 50)); disc(g, 13.5, 4.5, 1.8, (255, 210, 50))
+    disc(g, 2, 4.5, 0.8, T); disc(g, 13.5, 4.5, 0.8, T)
+    outline(g)
+    g.save("icon_trophy")
+    g = Grid(16, 16)
+    rect(g, 3, 2, 12, 13, (250, 230, 180))
+    rect(g, 2, 1, 13, 2, (210, 170, 110)); rect(g, 2, 13, 13, 14, (210, 170, 110))
+    for y in (5, 7, 9, 11):
+        rect(g, 5, y, 10 if y != 11 else 8, y, (140, 110, 80))
+    g.set(11, 11, (60, 200, 80)); g.set(10, 10, (60, 200, 80)); g.set(12, 10, (60, 200, 80))
+    outline(g)
+    g.save("icon_quest")
+
+
 if __name__ == "__main__":
     make_v6_icons()
     make_v8_sprites()
+    make_v9_sprites()
     make_blocks()
     make_glow()
     make_chest()

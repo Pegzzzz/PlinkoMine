@@ -843,7 +843,8 @@ function Board:spawnPick(x, kind, y)
 	end
 	local f = self:getPickFrame()
 	f.Size = UDim2.fromOffset(b.kind == "giant" and 84 or 22, b.kind == "giant" and 84 or 22)
-	Style.setImage(f, Stats.pickaxeImage(st.pickTier), C(200, 160, 100))
+	local relicImg = self.app:relicLookImage()
+	Style.setImage(f, relicImg or Stats.pickaxeImage(st.pickTier), C(200, 160, 100))
 	f.ImageColor3 = C(255, 255, 255)
 	local glow = f.Glow
 	if b.kind == "tnt" then
@@ -1511,6 +1512,10 @@ function Board:particle(x, y, vx, vy, color, size, life, gravity)
 	if #self.particles >= MAX_PARTICLES then
 		return
 	end
+	local set = self.app.settings
+	if set and set.lowFx and self.rng:NextNumber() < 0.7 then
+		return
+	end
 	local f = table.remove(self.particlePool)
 	if not f then
 		f = make("Frame", { Parent = self.fxLayer })
@@ -1547,6 +1552,10 @@ function Board:ring(x, y, color, size)
 end
 
 function Board:floatText(x, y, text, color, size)
+	local set = self.app.settings
+	if set and set.popups == false and (size or 10) < 15 then
+		return
+	end
 	local lbl = table.remove(self.textPool)
 	if not lbl then
 		lbl = Style.label({ AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(300, 24), Parent = self.textLayer })
@@ -1636,7 +1645,7 @@ function Board:showRewards(list)
 			self:ring(g.x, g.y, C(255, 60, 200), 320)
 			self:ring(g.x, g.y, GOLD, 220)
 			self:floatText(g.x, g.y - 34, "GOLEM GO BONK!", C(255, 90, 200), 20)
-			self:floatText(g.x, g.y, "+" .. gems .. " GEMS", Style.Colors.gem, 18)
+			self:floatText(g.x, g.y, "+" .. Format.num(gems) .. " GEMS", Style.Colors.gem, 18)
 			self.golem.alive = false
 			self.golemV.holder.Visible = false
 			self.app:onGolemSmashed(zone, gems)
@@ -2157,6 +2166,9 @@ function Board:update(dt)
 	end
 
 	-- screen shake (whole pixels)
+	if self.app.settings and self.app.settings.shake == false then
+		self.shake = 0
+	end
 	if self.shake > 0.05 then
 		self.shake *= math.exp(-dt * 12)
 		local s = math.floor(self.shake + 0.5)

@@ -33,12 +33,15 @@ local SECTIONS = {
 	{ id = "carts", name = "MINECARTS", icon = "icon_carts", side = "left", color = C(255, 160, 40) },
 	{ id = "dig", name = "DIG DEEPER", icon = "icon_dig", side = "left", color = C(255, 90, 160) },
 	{ id = "rebirth", name = "REBIRTH", icon = "icon_rebirth", side = "right", color = C(170, 80, 255) },
+	{ id = "relics", name = "RELICS & CRATES", icon = "crate_gem", side = "right", color = C(255, 120, 230) },
+	{ id = "quests", name = "DAILY QUESTS", icon = "icon_quest", side = "right", color = C(255, 200, 90) },
 	{ id = "ascend", name = "ASCEND", icon = "icon_ascend", side = "right", color = C(255, 240, 140) },
 	{ id = "skills", name = "SKILLS", icon = "icon_skills", side = "right", color = C(40, 150, 255) },
 	{ id = "dex", name = "ORE-DEX", icon = "icon_dex", side = "right", color = C(60, 160, 255) },
 	{ id = "goals", name = "GOALS", icon = "icon_goals", side = "right", color = C(255, 222, 40) },
 	{ id = "daily", name = "DAILY GIFT", icon = "icon_daily", side = "right", color = C(255, 70, 220) },
 	{ id = "trails", name = "TRAILS", icon = "icon_trails", side = "right", color = C(110, 240, 255) },
+	{ id = "leaders", name = "LEADERBOARDS", icon = "icon_trophy", side = "right", color = C(255, 210, 60) },
 	{ id = "store", name = "STORE", icon = "icon_store", side = "right", color = C(255, 140, 30) },
 }
 
@@ -124,6 +127,8 @@ function UI.new(app)
 	self:buildBanner(root)
 	self:buildToast(root)
 	self:buildPopup(root)
+	self:buildCrateReveal()
+	self:buildSettings()
 	return self
 end
 
@@ -216,11 +221,15 @@ end
 function UI:buildRightTop(root)
 	local box = Style.panel({ Position = UDim2.fromOffset(RIGHT_X, 10), Size = UDim2.fromOffset(COL_W, 108), Parent = root })
 	self.zoneBox = box
-	self.zoneLabel = fit(label({ Position = UDim2.fromOffset(12, 8), Size = UDim2.new(1, -84, 0, 24), Text = "ZONE 1", TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, Parent = box }), 20)
+	self.zoneLabel = fit(label({ Position = UDim2.fromOffset(12, 8), Size = UDim2.new(1, -112, 0, 24), Text = "ZONE 1", TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, Parent = box }), 20)
 	-- sound on/off (also the M key)
 	self.muteBtn = Style.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.fromOffset(56, 24), Text = "SOUND", TextSize = 7, Color = Colors.blue, Parent = box }, function()
 		self.app:setMuted(not self.app.muted)
 	end)
+	local gear = Style.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -70, 0, 8), Size = UDim2.fromOffset(28, 24), Text = "", Color = Colors.blue, Parent = box }, function()
+		self:openSettings()
+	end)
+	Style.image({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(18, 18), Parent = gear }, "icon_gear", Colors.text)
 	self.pickLabel = fit(label({ Position = UDim2.fromOffset(12, 32), Size = UDim2.new(1, -24, 0, 16), Text = "", TextSize = 9, TextColor3 = Colors.textDim, TextXAlignment = Enum.TextXAlignment.Left, Parent = box }), 13)
 	-- next goal pill (tap to open the section that finishes it)
 	local pill = make("TextButton", { Position = UDim2.fromOffset(10, 54), Size = UDim2.new(1, -20, 0, 44), Text = "", AutoButtonColor = false, BackgroundColor3 = Colors.slot, Parent = box })
@@ -261,7 +270,7 @@ function UI:computeGoal()
 		return { text = "ASCEND FOR +" .. Config.stardustFor(st.ascCoins) .. " STARDUST!", have = 1, need = 1, icon = "icon_ascend", tab = "ascend" }
 	end
 	if st.zone >= Config.Rebirth.minZone and (st.rebirths or 0) == 0 then
-		return { text = "REBIRTH FOR +" .. Config.rebirthGems(st.zone, st.runCoins) .. " GEMS", have = 1, need = 1, icon = "icon_rebirth", tab = "rebirth" }
+		return { text = "REBIRTH FOR +" .. Format.num(Config.rebirthGems(st.zone, st.runCoins)) .. " GEMS", have = 1, need = 1, icon = "icon_rebirth", tab = "rebirth" }
 	end
 	if hard and pickCost then
 		return { text = "GET " .. Stats.pickaxeTitle(stats.pickTier + 1), have = coins, need = pickCost, icon = Stats.pickaxeImage(stats.pickTier + 1), tab = "shop" }
@@ -273,7 +282,7 @@ function UI:computeGoal()
 	if nxt then
 		return { text = "DIG TO " .. nxt.name, have = coins, need = nxt.digCost, icon = "icon_dig", tab = "dig" }
 	end
-	return { text = "REBIRTH FOR +" .. Config.rebirthGems(st.zone, st.runCoins) .. " GEMS", have = 1, need = 1, icon = "icon_rebirth", tab = "rebirth" }
+	return { text = "REBIRTH FOR +" .. Format.num(Config.rebirthGems(st.zone, st.runCoins)) .. " GEMS", have = 1, need = 1, icon = "icon_rebirth", tab = "rebirth" }
 end
 
 function UI:refreshGoal()
@@ -398,6 +407,9 @@ function UI:buildColumns(root)
 	self:buildGoals()
 	self:buildDaily()
 	self:buildStore()
+	self:buildRelics()
+	self:buildQuests()
+	self:buildBoards()
 	for id in self.sections do
 		self:paintSection(id)
 	end
@@ -748,7 +760,7 @@ function UI:refreshRebirth()
 	local can = st.zone >= Config.Rebirth.minZone
 	local gems = Config.rebirthGems(st.zone, st.runCoins)
 	if can then
-		self.rebirthInfo.Text = "START OVER FOR +" .. gems .. " GEMS AND x" .. string.format("%.2f", 1 + 0.25 * ((st.rebirths or 0) + 1) ^ 0.7) .. " COINS FOREVER!\nMORE COINS THIS RUN = MORE GEMS (" .. Format.num(st.runCoins or 0) .. ")"
+		self.rebirthInfo.Text = "START OVER FOR +" .. Format.num(gems) .. " GEMS AND x" .. string.format("%.2f", 1 + 0.25 * ((st.rebirths or 0) + 1) ^ 0.7) .. " COINS FOREVER!\nMORE COINS THIS RUN = MORE GEMS (" .. Format.num(st.runCoins or 0) .. ")"
 		self.rebirthRecolor(Colors.purple)
 	else
 		self.rebirthInfo.Text = "REACH ZONE " .. Config.Rebirth.minZone .. " (" .. Config.Zones[Config.Rebirth.minZone].name .. ") TO REBIRTH.\nRESETS COINS, UPGRADES, CARTS, PICKAXE, ZONE. KEEPS GEMS, PERKS, SKILLS, TRAILS."
@@ -762,10 +774,11 @@ function UI:refreshRebirth()
 			r.recolor(Colors.grey)
 		else
 			local c = Stats.perkCost(pk.id, lvl)
-			r.btn.Text = c .. " GEMS"
+			r.btn.Text = Format.num(c) .. " GEMS"
 			r.recolor(st.gems >= c and Colors.gem or Colors.grey)
 		end
-		r.desc.Text = pk.desc .. (lvl > 0 and ("  (LV " .. lvl .. ")") or "")
+		r.name.Text = pk.name .. "  LV " .. lvl .. "/" .. pk.max
+		r.desc.Text = pk.desc
 	end
 end
 
@@ -831,7 +844,7 @@ function UI:refreshSkills()
 		else
 			r.val.Text = "LV " .. lvl .. "  " .. Stats.describeSkill(sk.id, lvl) .. " > " .. Stats.describeSkill(sk.id, lvl + 1)
 			local c = Stats.skillUpgradeCost(sk.id, lvl)
-			r.btn.Text = c .. " GEMS"
+			r.btn.Text = Format.num(c) .. " GEMS"
 			r.recolor(st.gems >= c and Colors.gem or Colors.grey)
 		end
 	end
@@ -900,7 +913,7 @@ function UI:refreshAscend()
 		self.ascendInfo.Text = "ASCEND FOR +" .. dust .. " STARDUST!\nRESETS EVERYTHING, EVEN REBIRTHS, GEMS AND PERKS.\nKEEPS LEVEL, SKILLS, TRAILS, ORE-DEX AND CONSTELLATIONS.\nCOINS THIS ASCENSION: " .. Format.num(st.ascCoins or 0)
 		self.ascendRecolor(Colors.gold)
 	else
-		self.ascendInfo.Text = "THE ENDGAME! REACH ZONE " .. Config.Ascend.minZone .. " (" .. Config.Zones[Config.Ascend.minZone].name .. ") TO ASCEND.\nASCENDING GIVES STARDUST FOR HUGE PERMANENT CONSTELLATIONS.\nRIGHT NOW: +" .. dust .. " STARDUST"
+		self.ascendInfo.Text = "THE ENDGAME! REACH ZONE " .. Config.Ascend.minZone .. " (" .. Config.Zones[Config.Ascend.minZone].name .. ") TO ASCEND.\nASCENDING GIVES STARDUST FOR HUGE PERMANENT CONSTELLATIONS.\nRIGHT NOW: +" .. Format.num(dust) .. " STARDUST"
 		self.ascendRecolor(Colors.grey)
 	end
 	for _, c in Config.Constellations do
@@ -911,7 +924,7 @@ function UI:refreshAscend()
 			r.recolor(Colors.grey)
 		else
 			local cost = Stats.constellationCost(c.id, lvl)
-			r.btn.Text = cost .. " DUST"
+			r.btn.Text = Format.num(cost) .. " DUST"
 			r.recolor((st.stardust or 0) >= cost and Colors.gold or Colors.grey)
 		end
 		r.desc.Text = c.desc .. (lvl > 0 and ("  (LV " .. lvl .. ")") or "")
@@ -1004,7 +1017,7 @@ function UI:refreshGoals()
 			r.recolor(Colors.grey)
 			r.row.LayoutOrder = 10000 + g.tier
 		elseif done then
-			r.btn.Text = "+" .. g.reward .. " GEMS"
+			r.btn.Text = "+" .. Format.num(g.reward) .. " GEMS"
 			r.recolor(Colors.gem)
 			r.row.LayoutOrder = g.tier
 		else
@@ -1194,6 +1207,9 @@ local REFRESH = {
 	goals = "refreshGoals",
 	daily = "refreshDaily",
 	store = "refreshStore",
+	relics = "refreshRelics",
+	quests = "refreshQuests",
+	leaders = "refreshBoards",
 }
 
 function UI:refresh()
@@ -1252,6 +1268,8 @@ function UI:refresh()
 	badges.rebirth = st.zone >= Config.Rebirth.minZone
 	badges.goals = self:claimableGoals() > 0
 	badges.daily = st.dailyReady == true
+	badges.relics = (st.keys or 0) > 0
+	badges.quests = self:claimableQuests() > 0
 	badges.ascend = st.zone >= Config.Ascend.minZone
 	for _, c in Config.Constellations do
 		local lvl = (st.constellations or {})[c.id] or 0
@@ -1321,5 +1339,7 @@ function UI:tick(clock)
 		self:refreshHotbar()
 	end
 end
+
+require(script.Parent.Extras)(UI)
 
 return UI

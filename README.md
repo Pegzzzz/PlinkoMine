@@ -1,6 +1,14 @@
-# Plinko Miner (v0.8)
+# Plinko Miner (v0.9)
 
 A 2D neon pixel-art Roblox game. Drop pickaxes into a classic plinko triangle of round ore orbs. Each ore a pickaxe touches drops a nugget (ores never break), and nuggets fall into 13 minecarts that multiply them. Corner carts are rare but start higher and grow the most per upgrade. Upgrade MORE ORE! to turn plain rocks into ore, SHINY SNIFFER for fancier ores, and each cart on its own. Bonk the golem guarding each zone to dig deeper (15 zones, from PEBBLE PIT to THE END?), rebirth for gems, buy permanent perks, and do it again. Menus are foldable sections on both sides of the board.
+
+New in v0.9:
+- **Relic pickaxes**: 16 unique collectible pickaxes (BANANA BONKER, PIZZA PICK, GALAXY BRAIN, SIR QUACKS-A-LOT...) in 6 rarities from COMMON to SECRET. Open MINER crates (coins, luckier in deeper zones), GEM crates or COSMIC crates (store). Equip 3 (5 with the pass) for big coin / golem / gem / luck / XP bonuses. Duplicates add stars (+40% each, max 5). Every relic you own adds +3% coins. Your first equipped relic becomes the look of your falling pickaxes. Spinning reel reveal, server-wide shout for MYTHIC and SECRET finds.
+- **Daily quests**: 3 a day, each pays gems + a free gem crate, plus 2 bonus crates for finishing all three.
+- **Leaderboards**: RICHEST (lifetime coins), ASCENDED, COLLECTORS (relic score) and PLAY TIME, global, with avatars.
+- **Settings** (gear button): music and sound-effect volume, separate switches for ore-hit, drop and coin sounds, small number popups, screen shake, low effects and the relic look. Saved per player.
+- Big numbers everywhere are short now ("MISSING 1.6T COINS"), perk levels sit next to the perk name instead of under the button.
+- New store items: TRIPLE OPEN, +2 RELIC SLOTS and AUTO OPEN passes; COSMIC CRATE, 5 COSMIC CRATES and 5 GEM CRATES products. Golems drop free gem crates sometimes, and lucky stars have a FREE CRATE event.
 
 New in v0.8:
 - **Quality of life**: UPGRADE ALL carts (buys the cheapest cart over and over), AUTO carts, AUTO DIG (digs the moment you can afford the next zone, on by default), AUTO SKILLS (store pass, or free after your first ascension).
