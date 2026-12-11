@@ -94,7 +94,7 @@ def ore_clusters(g, rnd, col, hi, lo, n=5, sizes=(5, 6, 7), glow=False):
     while placed < n and tries < 200:
         tries += 1
         cx, cy = rnd.randint(2, 12), rnd.randint(2, 12)
-        if any(abs(cx - a) < 4 and abs(cy - b) < 4 for a, b in taken):
+        if any(abs(cx - a) < 3 and abs(cy - b) < 3 for a, b in taken):
             continue
         taken.add((cx, cy))
         placed += 1
@@ -121,9 +121,9 @@ def ore_clusters(g, rnd, col, hi, lo, n=5, sizes=(5, 6, 7), glow=False):
 
 ORES = {
     # id: (cluster, highlight, shadow, base stone, clusters, glow)
-    "coal": ((38, 38, 44), (78, 78, 86), (16, 16, 20), None, 6, False),
-    "copper": ((214, 116, 62), (246, 170, 110), (150, 70, 38), None, 5, False),
-    "iron": ((214, 172, 142), (240, 212, 192), (160, 120, 96), None, 5, False),
+    "coal": ((30, 30, 40), (110, 110, 140), (10, 10, 16), None, 6, False),
+    "copper": ((255, 120, 40), (255, 190, 120), (170, 60, 20), None, 5, True),
+    "iron": ((255, 196, 160), (255, 236, 220), (190, 120, 90), None, 5, True),
     "gold": ((252, 208, 44), (255, 248, 160), (196, 140, 16), None, 5, False),
     "sapphire": ((40, 96, 236), (130, 176, 255), (20, 50, 150), None, 5, False),
     "ruby": ((226, 28, 64), (255, 122, 140), (140, 8, 32), None, 5, False),
@@ -137,20 +137,68 @@ ORES = {
 }
 
 
+def in_circle(x, y, r=7.6):
+    return (x - 7.5) ** 2 + (y - 7.5) ** 2 <= r * r
+
+
+def round_ore(g, rnd, base, var, col=None, hi=None, lo=None, n=0, glow=False):
+    """A round pebble (so pickaxes roll off it smoothly) with neon ore bits."""
+    for y in range(16):
+        for x in range(16):
+            if not in_circle(x, y):
+                continue
+            n_ = rnd.randint(-var, var)
+            # sphere shading: light from the top-left
+            d = ((x - 5) ** 2 + (y - 5) ** 2) ** 0.5
+            f = 1.32 - d * 0.055
+            c = tuple(clamp((base[i] + n_) * f) for i in range(3))
+            g.set(x, y, c)
+    if col:
+        ore_clusters(g, rnd, col, hi, lo, n=n, sizes=(6, 7, 8), glow=glow)
+        # clip to the circle
+        for y in range(16):
+            for x in range(16):
+                if not in_circle(x, y):
+                    g.set(x, y, T)
+    # shiny highlight
+    for (x, y) in ((4, 3), (5, 3), (3, 4), (3, 5)):
+        g.set(x, y, mix(g.get(x, y)[:3], (255, 255, 255), 0.55))
+    # rim
+    for y in range(16):
+        for x in range(16):
+            if in_circle(x, y) and not in_circle(x, y, 6.6):
+                g.set(x, y, shade(g.get(x, y)[:3], 0.75))
+    outline(g)
+
+
 def make_blocks():
     rnd = random.Random(7)
-    g = Grid(16, 16)
-    stone_base(g, rnd)
-    g.save("ore_stone")
+    g = Grid(18, 18)
+    g2 = Grid(16, 16)
+    round_ore(g2, rnd, (150, 140, 170), 14)
+    g2.save("ore_stone")
     for oid, (col, hi, lo, base, n, glow) in ORES.items():
         rnd = random.Random(hash(oid) & 0xFFFF)
         g = Grid(16, 16)
-        if base:
-            stone_base(g, rnd, base=base, var=10)
-        else:
-            stone_base(g, rnd)
-        ore_clusters(g, rnd, col, hi, lo, n=n, glow=glow)
+        round_ore(g, rnd, base or mix((120, 112, 140), col, 0.38), 10 if base else 12, col, hi, lo, n=n + 3, glow=True)
         g.save("ore_" + oid)
+
+
+def make_glow():
+    """Soft round glow + a ring, used for neon halos and shockwaves (not pixelated)."""
+    size = 128
+    img = Image.new("RGBA", (size, size))
+    ring = Image.new("RGBA", (size, size))
+    c = (size - 1) / 2
+    for y in range(size):
+        for x in range(size):
+            d = ((x - c) ** 2 + (y - c) ** 2) ** 0.5 / c
+            a = max(0.0, 1 - d) ** 1.8
+            img.putpixel((x, y), (255, 255, 255, int(255 * a)))
+            r = max(0.0, 1 - abs(d - 0.82) / 0.14)
+            ring.putpixel((x, y), (255, 255, 255, int(255 * r ** 1.5)))
+    img.save(os.path.join(OUT, "glow.png"))
+    ring.save(os.path.join(OUT, "ring.png"))
 
 
 def make_chest():
@@ -636,6 +684,7 @@ def make_icons():
 
 if __name__ == "__main__":
     make_blocks()
+    make_glow()
     make_chest()
     make_golem()
     make_nugget()

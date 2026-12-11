@@ -153,7 +153,7 @@ function App:applyState(st)
 	end
 	self.lastCoins = st.coins
 	if old and st.pick > (old.pick or 0) then
-		self.ui:showBanner(Stats.pickaxe(st.pick).name .. " PICKAXE!", Colors.gold)
+		self.ui:showBanner(Stats.pickaxeTitle(st.pick) .. "!", Colors.gold)
 		self.board:celebrate(Colors.gold)
 	end
 	self.board:setZone(st.zone)
@@ -251,7 +251,7 @@ end
 -- tapping a cart on the board upgrades it
 function App:onCartTap(k)
 	self:buyCart(k)
-	if self.ui.open ~= "carts" then
+	if not self.ui:isOpen("carts") then
 		self.ui:show("carts")
 	end
 end
@@ -260,8 +260,8 @@ function App:dig()
 	local ok, res = Remotes.Dig:InvokeServer()
 	if ok then
 		self:sound("golem", 0)
-		self.ui:showBanner("A GOLEM BLOCKS THE WAY!", Color3.fromRGB(255, 90, 160))
-		self.ui:close()
+		local z = Config.Zones[(self.state.zone or 1) + 1]
+		self.ui:showBanner(((z and z.golem) or "A GOLEM") .. " BLOCKS THE WAY!", Color3.fromRGB(255, 90, 160))
 	else
 		fail(res)
 	end

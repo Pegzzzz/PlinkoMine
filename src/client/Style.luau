@@ -1,4 +1,5 @@
--- Blocky pixel UI: square stone panels with a 2px bevel, pixel font, crisp sprites.
+-- Neon arcade UI: dark glossy panels with glowing edges, chunky rounded buttons,
+-- bubbly font, crisp pixel sprites.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
@@ -7,24 +8,27 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 local C = Color3.fromRGB
 local Style = {}
 
-Style.Font = Enum.Font.Arcade
+Style.Font = Enum.Font.FredokaOne
+Style.TextScale = 1.3 -- sizes in the code were picked for the old pixel font
 
 Style.Colors = {
-	panel = C(62, 62, 68),
-	panelLight = C(104, 104, 112),
-	panelDark = C(34, 34, 38),
-	slot = C(46, 46, 52),
-	outline = C(10, 10, 12),
+	panel = C(34, 22, 72),
+	panelLight = C(80, 50, 150),
+	panelDark = C(16, 10, 36),
+	slot = C(24, 16, 52),
+	outline = C(8, 4, 22),
+	neon = C(110, 240, 255),
 	text = C(255, 255, 255),
-	textDim = C(176, 176, 186),
-	gold = C(255, 214, 60),
-	gem = C(255, 90, 210),
-	green = C(76, 176, 60),
-	red = C(200, 50, 50),
-	blue = C(60, 120, 210),
-	grey = C(110, 110, 118),
-	purple = C(150, 80, 220),
-	xp = C(120, 230, 60),
+	textDim = C(196, 186, 236),
+	gold = C(255, 222, 40),
+	gem = C(255, 70, 220),
+	green = C(40, 214, 90),
+	red = C(255, 60, 100),
+	blue = C(40, 150, 255),
+	grey = C(86, 80, 120),
+	purple = C(170, 80, 255),
+	orange = C(255, 140, 30),
+	xp = C(120, 255, 80),
 }
 
 function Style.lighten(c, a)
@@ -62,47 +66,57 @@ function Style.stroke(parent, thickness, color)
 	return make("UIStroke", {
 		Thickness = thickness or 2,
 		Color = color or Style.Colors.outline,
-		LineJoinMode = Enum.LineJoinMode.Miter,
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 		Parent = parent,
 	})
 end
 
--- 2px light edge on top/left, dark edge on bottom/right (classic block look).
--- Returns a function that recolours the bevel for a new base colour.
-function Style.bevel(frame, base, px)
-	px = px or 2
-	local z = frame.ZIndex
-	local hi = make("Frame", { Name = "BevelHi", Size = UDim2.new(1, 0, 0, px), BackgroundColor3 = Style.lighten(base, 0.3), ZIndex = z, Parent = frame })
-	local hiL = make("Frame", { Name = "BevelHiL", Size = UDim2.new(0, px, 1, 0), BackgroundColor3 = Style.lighten(base, 0.3), ZIndex = z, Parent = frame })
-	local lo = make("Frame", { Name = "BevelLo", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, px), BackgroundColor3 = Style.darken(base, 0.4), ZIndex = z, Parent = frame })
-	local loR = make("Frame", { Name = "BevelLoR", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0, px, 1, 0), BackgroundColor3 = Style.darken(base, 0.4), ZIndex = z, Parent = frame })
+function Style.corner(parent, r)
+	return make("UICorner", { CornerRadius = UDim.new(0, r or 8), Parent = parent })
+end
+
+-- glossy top highlight
+local function gloss(frame)
+	return make("UIGradient", {
+		Rotation = 90,
+		Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, C(255, 255, 255)),
+			ColorSequenceKeypoint.new(0.5, C(225, 225, 235)),
+			ColorSequenceKeypoint.new(1, C(160, 160, 180)),
+		}),
+		Parent = frame,
+	})
+end
+
+-- kept for older call sites: returns a recolour function
+function Style.bevel(frame, base)
 	return function(c)
 		frame.BackgroundColor3 = c
-		hi.BackgroundColor3 = Style.lighten(c, 0.3)
-		hiL.BackgroundColor3 = Style.lighten(c, 0.3)
-		lo.BackgroundColor3 = Style.darken(c, 0.4)
-		loR.BackgroundColor3 = Style.darken(c, 0.4)
 	end
 end
 
+-- dark panel with a glowing neon edge
 function Style.panel(props)
+	local edge = props.Edge or Style.Colors.neon
+	props.Edge = nil
 	props.BackgroundColor3 = props.BackgroundColor3 or Style.Colors.panel
 	local f = make("Frame", props)
-	Style.stroke(f, 2)
-	Style.bevel(f, props.BackgroundColor3, 3)
+	Style.corner(f, 10)
+	make("UIStroke", { Thickness = 3, Color = edge, Transparency = 0.15, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = f })
+	make("UIGradient", {
+		Rotation = 90,
+		Color = ColorSequence.new(C(255, 255, 255), C(170, 160, 200)),
+		Parent = f,
+	})
 	return f
 end
 
--- sunken slot (like an inventory square)
+-- sunken slot (a row inside a panel)
 function Style.slot(props)
 	props.BackgroundColor3 = props.BackgroundColor3 or Style.Colors.slot
 	local f = make("Frame", props)
-	local base = props.BackgroundColor3
-	make("Frame", { Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = Style.darken(base, 0.5), ZIndex = f.ZIndex, Parent = f })
-	make("Frame", { Size = UDim2.new(0, 2, 1, 0), BackgroundColor3 = Style.darken(base, 0.5), ZIndex = f.ZIndex, Parent = f })
-	make("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = Style.lighten(base, 0.18), ZIndex = f.ZIndex, Parent = f })
-	make("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0, 2, 1, 0), BackgroundColor3 = Style.lighten(base, 0.18), ZIndex = f.ZIndex, Parent = f })
+	Style.corner(f, 8)
+	make("UIStroke", { Thickness = 1.5, Color = Style.Colors.panelLight, Transparency = 0.35, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = f })
 	return f
 end
 
@@ -110,13 +124,13 @@ function Style.label(props)
 	props.BackgroundTransparency = 1
 	props.Font = props.Font or Style.Font
 	props.TextColor3 = props.TextColor3 or Style.Colors.text
-	props.TextStrokeTransparency = props.TextStrokeTransparency or 0.35
+	props.TextStrokeTransparency = props.TextStrokeTransparency or 0.2
 	props.TextStrokeColor3 = props.TextStrokeColor3 or Style.Colors.outline
-	props.TextSize = props.TextSize or 12
+	props.TextSize = math.floor((props.TextSize or 12) * Style.TextScale)
 	return make("TextLabel", props)
 end
 
--- Blocky button. Returns the TextButton and a recolour function.
+-- Chunky glossy button. Returns the TextButton and a recolour function.
 function Style.button(props, onClick)
 	local color = props.Color or Style.Colors.green
 	props.Color = nil
@@ -124,25 +138,31 @@ function Style.button(props, onClick)
 	props.AutoButtonColor = false
 	props.Font = Style.Font
 	props.TextColor3 = props.TextColor3 or Style.Colors.text
-	props.TextStrokeTransparency = 0.35
+	props.TextStrokeTransparency = 0.1
 	props.TextStrokeColor3 = Style.Colors.outline
-	props.TextSize = props.TextSize or 12
+	props.TextSize = math.floor((props.TextSize or 12) * Style.TextScale)
 	local b = make("TextButton", props)
-	Style.stroke(b, 2)
-	local recolor = Style.bevel(b, color, 2)
+	Style.corner(b, 8)
+	Style.stroke(b, 2.5)
+	gloss(b)
 	local scale = make("UIScale", { Parent = b })
 	b.MouseButton1Down:Connect(function()
-		scale.Scale = 0.93
+		scale.Scale = 0.9
 	end)
 	local function up()
-		TweenService:Create(scale, TweenInfo.new(0.12, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+		TweenService:Create(scale, TweenInfo.new(0.15, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 	end
 	b.MouseButton1Up:Connect(up)
 	b.MouseLeave:Connect(up)
+	b.MouseEnter:Connect(function()
+		TweenService:Create(scale, TweenInfo.new(0.1), { Scale = 1.05 }):Play()
+	end)
 	if onClick then
 		b.Activated:Connect(onClick)
 	end
-	return b, recolor
+	return b, function(c)
+		b.BackgroundColor3 = c
+	end
 end
 
 function Style.imageId(name)
@@ -171,6 +191,16 @@ function Style.setImage(im, name, fallback)
 	if fallback then
 		im.BackgroundColor3 = fallback
 	end
+end
+
+-- Soft glow / ring texture (smooth, not pixelated). Invisible if not uploaded.
+function Style.glow(props, color, name)
+	local id = Style.imageId(name or "glow")
+	props.BackgroundTransparency = 1
+	props.Image = id or ""
+	props.ImageColor3 = color or C(255, 255, 255)
+	props.ResampleMode = Enum.ResamplerMode.Default
+	return make("ImageLabel", props)
 end
 
 function Style.coin(props)

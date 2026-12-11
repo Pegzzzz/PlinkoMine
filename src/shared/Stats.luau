@@ -37,6 +37,12 @@ function Stats.pickaxe(tier)
 	return Config.Pickaxes[(tier or 0) + 1] or Config.Pickaxes[1]
 end
 
+-- the funny display name ("ROCK BONKER")
+function Stats.pickaxeTitle(tier)
+	local p = Stats.pickaxe(tier)
+	return p.title or (p.name .. " PICKAXE")
+end
+
 function Stats.pickaxeImage(tier)
 	return "pick_" .. string.lower(Stats.pickaxe(tier).name)
 end
@@ -51,7 +57,8 @@ end
 function Stats.cartMult(k, level, perkLevel)
 	local e = Mine.cartEdge(k) + 1
 	local step = Config.Carts.step[e] or Config.Carts.step[#Config.Carts.step]
-	return (1 + (level or 0) * step) * (1 + 0.1 * (perkLevel or 0))
+	local base = Config.Carts.base[e] or 1
+	return (base + (level or 0) * step) * (1 + 0.1 * (perkLevel or 0))
 end
 
 function Stats.cartCost(k, level)

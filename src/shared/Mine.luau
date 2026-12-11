@@ -35,27 +35,30 @@ for i, ore in Config.Ores do
 end
 
 ---------------------------------------------------------------- layout
+-- Plinko triangle: row r (0-based) has r + 3 round ores, centred on the board.
+-- The carts sit under the last row, one per gap between its ores.
 local B = Config.Board
-local LANE = B.W / B.Carts
-Mine.LANE = LANE
+local GAP = B.Gap
+local CX = B.W / 2
+local LEFT = CX - B.Carts * GAP / 2 -- left edge of cart 1
+Mine.GAP = GAP
+Mine.LANE = GAP
+Mine.CX = CX
+Mine.LEFT = LEFT
+Mine.RIGHT = LEFT + B.Carts * GAP
 
 Mine.pegs = {}
 do
 	for row = 0, B.Rows - 1 do
+		local n = row + 3
 		local y = B.Top + row * B.RowGap
-		if row % 2 == 0 then
-			for k = 0, B.Carts - 1 do
-				table.insert(Mine.pegs, { x = LANE * (k + 0.5), y = y, row = row })
-			end
-		else
-			for k = 1, B.Carts - 1 do
-				table.insert(Mine.pegs, { x = LANE * k, y = y, row = row })
-			end
+		for c = 0, n - 1 do
+			table.insert(Mine.pegs, { x = CX + (c - (n - 1) / 2) * GAP, y = y, row = row })
 		end
 	end
-	local gx, gy = B.W / 2, B.Top + B.BossRow * B.RowGap + B.RowGap / 2
+	local gx, gy = CX, B.Top + B.BossRow * B.RowGap + B.RowGap / 2
 	Mine.golemPos = { x = gx, y = gy }
-	local reach = B.BossSize / 2 + B.Block / 2 + 6
+	local reach = B.BossSize / 2 + B.PegRadius + 4
 	for i, p in Mine.pegs do
 		p.i = i
 		p.underGolem = math.abs(p.x - gx) < reach and math.abs(p.y - gy) < reach
@@ -63,11 +66,23 @@ do
 end
 Mine.pegCount = #Mine.pegs
 
-function Mine.cartAt(x)
-	return math.clamp(math.floor(x / LANE) + 1, 1, B.Carts)
+-- x of the centre of cart k
+function Mine.cartX(k)
+	return LEFT + (k - 0.5) * GAP
 end
 
--- distance of cart k from the centre cart: 0 (centre) .. 4 (edge)
+function Mine.cartAt(x)
+	return math.clamp(math.floor((x - LEFT) / GAP) + 1, 1, B.Carts)
+end
+
+-- left/right edge of the triangle at height y (pickaxes bounce off these)
+function Mine.sideAt(y)
+	local t = math.clamp((y - B.Top) / ((B.Rows - 1) * B.RowGap), 0, 1)
+	local half = (1 + t * (B.Rows - 1)) * GAP / 2 + GAP * 0.95
+	return CX - half, CX + half
+end
+
+-- distance of cart k from the centre cart: 0 (centre) .. 6 (corner)
 function Mine.cartEdge(k)
 	return math.abs(k - (B.Carts + 1) / 2)
 end
