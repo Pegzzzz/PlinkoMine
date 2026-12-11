@@ -77,7 +77,7 @@ return function(UI)
 			for i, z in Config.Zones do
 				local seen = i <= best + 1
 				local row = rowFrame(L, 64, i)
-				local boss = i > 1 and ("boss_" .. i) or "ore_stone"
+				local boss = i > 1 and (z.boss or ("boss_" .. i)) or "ore_stone"
 				Style.image({ Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(52, 52), ImageColor3 = seen and C(255, 255, 255) or C(0, 0, 0), Parent = row }, boss, z.tint)
 				fit(left({ Position = UDim2.fromOffset(64, 4), Size = UDim2.new(1, -70, 0, 18), Text = i .. ". " .. (seen and z.name or "???"), TextSize = 11, TextColor3 = seen and z.tint or Colors.grey, Parent = row }), 13)
 				local bossTxt = i == 1 and "NO BOSS: THE START" or ("BOSS: " .. (seen and (z.golem or "?") or "???") .. (seen and z.bossDesc and ("  - " .. z.bossDesc) or ""))

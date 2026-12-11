@@ -297,23 +297,30 @@ Config.Pickaxes = {
 
 -- Zones. Dig deeper (coins) -> a golem blocks the board -> break it -> new zone.
 -- maxOre = best ore that can appear here. mult = value multiplier for every nugget.
+-- v0.12: 21 zones. The six themed worlds are real zones you dig into (3, 6, 9, 12, 15, 18).
+-- old = index in the 15-zone layout (art, music and save migration).
 Config.Zones = {
-	{ name = "PEBBLE PIT", maxOre = 5, mult = 1, digCost = 0, golemHp = 0, tint = C(170, 140, 255), sky = C(36, 16, 70), ambient = "dust", amb = C(200, 180, 150) },
-	{ name = "GLOOMY GLOOMS", golem = "BOULDER BOB", bossDesc = "STOMPS AND SHAKES THE BOARD", maxOre = 6, mult = 2, digCost = 3000, golemHp = 120, tint = C(90, 170, 255), sky = C(14, 30, 80), ambient = "dust", amb = C(180, 190, 220) },
-	{ name = "BRRR-ZONE", golem = "CHILLY GARY", bossDesc = "BLOWS A FREEZING WIND", maxOre = 7, mult = 4, digCost = 120000, golemHp = 900, tint = C(140, 230, 255), sky = C(10, 60, 110), ambient = "snow", amb = C(230, 245, 255) },
-	{ name = "SPARKLE GROTTO", golem = "SHINY STEVE", bossDesc = "BLINDS YOU WITH SPARKLES", maxOre = 8, mult = 8, digCost = 5e+06, golemHp = 6000, tint = C(230, 120, 255), sky = C(60, 10, 110), ambient = "sparkle", amb = C(170, 240, 255) },
-	{ name = "SPICY MAGMA", golem = "MAGMA MIKE", bossDesc = "ERUPTS IN LAVA EMBERS", maxOre = 9, mult = 16, digCost = 2e+08, golemHp = 40000, tint = C(255, 110, 60), sky = C(110, 20, 30), ambient = "ember", amb = C(255, 140, 50) },
-	{ name = "MUSHROOM MADNESS", golem = "SPORE-LORD", bossDesc = "PUFFS CLOUDS OF SPORES", maxOre = 10, mult = 32, digCost = 8e+09, golemHp = 250000, tint = C(80, 255, 170), sky = C(10, 80, 60), ambient = "spore", amb = C(140, 255, 200) },
-	{ name = "GRANDPA RUINS", golem = "MUMMY ROCK", bossDesc = "KICKS UP A SANDSTORM", maxOre = 11, mult = 64, digCost = 3.2e+11, golemHp = 1.6e+06, tint = C(255, 210, 100), sky = C(90, 60, 10), ambient = "sand", amb = C(255, 220, 150) },
-	{ name = "HOT CORE", golem = "KING KABOOM", bossDesc = "BLOWS UP ORES (FREE NUGGETS!)", maxOre = 12, mult = 128, digCost = 1.3e+13, golemHp = 1e+07, tint = C(255, 150, 40), sky = C(120, 40, 0), ambient = "ember", amb = C(255, 230, 120) },
-	{ name = "THE VOID-O", golem = "NOTHING NED", bossDesc = "FADES IN AND OUT OF EXISTENCE", maxOre = 13, mult = 256, digCost = 5e+14, golemHp = 3e+07, tint = C(200, 90, 255), sky = C(40, 0, 80), ambient = "star", amb = C(220, 180, 255) },
-	{ name = "COSMIC DISCO", golem = "GALAXY GUS", bossDesc = "SUMMONS SHOOTING STARS", maxOre = 14, mult = 512, digCost = 5e+15, golemHp = 8e+07, tint = C(120, 140, 255), sky = C(10, 0, 50), ambient = "star", amb = C(255, 255, 255) },
-	-- endgame zones (after the first ascension most players live here)
-	{ name = "CANDY CAVERNS", golem = "GUMMY GOLIATH", bossDesc = "BOUNCES ALL OVER THE PLACE", maxOre = 16, mult = 1024, digCost = 1.5e+17, golemHp = 3e+08, tint = C(255, 140, 220), sky = C(90, 20, 80), ambient = "sparkle", amb = C(255, 200, 240) },
-	{ name = "ROBOT FACTORY", golem = "BEEP-BOOP 3000", bossDesc = "FIRES LASER BEAMS", maxOre = 17, mult = 2048, digCost = 1e+19, golemHp = 2e+09, tint = C(120, 255, 200), sky = C(10, 40, 50), ambient = "ember", amb = C(120, 255, 220) },
-	{ name = "DREAMLAND", golem = "SNOOZE KING", bossDesc = "FALLS ASLEEP MID-FIGHT", maxOre = 18, mult = 4096, digCost = 6e+20, golemHp = 1.2e+10, tint = C(180, 160, 255), sky = C(40, 30, 100), ambient = "spore", amb = C(220, 210, 255) },
-	{ name = "GLITCH ZONE", golem = "ERR0R GOLEM", bossDesc = "GLITCHES THROUGH REALITY", maxOre = 19, mult = 8192, digCost = 4e+22, golemHp = 7e+10, tint = C(60, 255, 120), sky = C(0, 30, 10), ambient = "sparkle", amb = C(60, 255, 120) },
-	{ name = "THE END?", golem = "THE LAST ROCK", bossDesc = "GOES INTO A RAGE AT LOW HP", maxOre = 20, mult = 16384, digCost = 3e+24, golemHp = 4e+11, tint = C(255, 255, 255), sky = C(30, 30, 40), ambient = "star", amb = C(255, 255, 255) },
+	{ old = 1, boss = "boss_1", bg = "bg_zone_1", music = 1, name = "PEBBLE PIT", maxOre = 5, mult = 1, digCost = 0, golemHp = 0, tint = C(170, 140, 255), sky = C(36, 16, 70), ambient = "dust", amb = C(200, 180, 150) },
+	{ old = 2, boss = "boss_2", bg = "bg_zone_2", music = 2, name = "GLOOMY GLOOMS", golem = "BOULDER BOB", bossDesc = "STOMPS AND SHAKES THE BOARD", maxOre = 6, mult = 1.6, digCost = 1100, golemHp = 70, tint = C(90, 170, 255), sky = C(14, 30, 80), ambient = "dust", amb = C(180, 190, 220) },
+	{ name = "BLOCKLANDS", theme = "blocklands", golem = "KING CUBEBEARD", bossDesc = "STACKS BLOCKS AND THROWS TNT", boss = "boss_blocklands", bg = "bg_world_blocklands", music = "world_blocklands", maxOre = 7, mult = 2.6, digCost = 13000, golemHp = 270, tint = C(120, 220, 90), sky = C(110, 180, 255), ambient = "dust", amb = C(200, 255, 170) },
+	{ old = 3, boss = "boss_3", bg = "bg_zone_3", music = 3, name = "BRRR-ZONE", golem = "CHILLY GARY", bossDesc = "BLOWS A FREEZING WIND", maxOre = 8, mult = 4.3, digCost = 170000, golemHp = 1100, tint = C(140, 230, 255), sky = C(10, 60, 110), ambient = "snow", amb = C(230, 245, 255) },
+	{ old = 4, boss = "boss_4", bg = "bg_zone_4", music = 4, name = "SPARKLE GROTTO", golem = "SHINY STEVE", bossDesc = "BLINDS YOU WITH SPARKLES", maxOre = 8, mult = 7, digCost = 2.4e+6, golemHp = 4100, tint = C(230, 120, 255), sky = C(60, 10, 110), ambient = "sparkle", amb = C(170, 240, 255) },
+	{ name = "THE BACKROOMS", theme = "backrooms", golem = "FLICKER FRANK", bossDesc = "TURNS THE LIGHTS OFF", boss = "boss_backrooms", bg = "bg_world_backrooms", music = "world_backrooms", maxOre = 9, mult = 11, digCost = 3.2e+7, golemHp = 15000, tint = C(255, 230, 120), sky = C(70, 60, 20), ambient = "dust", amb = C(255, 240, 160) },
+	{ old = 5, boss = "boss_5", bg = "bg_zone_5", music = 5, name = "SPICY MAGMA", golem = "MAGMA MIKE", bossDesc = "ERUPTS IN LAVA EMBERS", maxOre = 10, mult = 18, digCost = 4.2e+8, golemHp = 58000, tint = C(255, 110, 60), sky = C(110, 20, 30), ambient = "ember", amb = C(255, 140, 50) },
+	{ old = 6, boss = "boss_6", bg = "bg_zone_6", music = 6, name = "MUSHROOM MADNESS", golem = "SPORE-LORD", bossDesc = "PUFFS CLOUDS OF SPORES", maxOre = 10, mult = 30, digCost = 5.5e+9, golemHp = 210000, tint = C(80, 255, 170), sky = C(10, 80, 60), ambient = "spore", amb = C(140, 255, 200) },
+	{ name = "PIXEL KINGDOM", theme = "pixel", golem = "THE PIXEL TYRANT", bossDesc = "STOMPS AND SPITS 8-BIT FIRE", boss = "boss_pixel", bg = "bg_world_pixel", music = "world_pixel", maxOre = 11, mult = 49, digCost = 7.3e+10, golemHp = 760000, tint = C(255, 200, 60), sky = C(90, 140, 255), ambient = "sparkle", amb = C(255, 230, 120) },
+	{ old = 7, boss = "boss_7", bg = "bg_zone_7", music = 7, name = "GRANDPA RUINS", golem = "MUMMY ROCK", bossDesc = "KICKS UP A SANDSTORM", maxOre = 12, mult = 79, digCost = 9.7e+11, golemHp = 2.8e+6, tint = C(255, 210, 100), sky = C(90, 60, 10), ambient = "sand", amb = C(255, 220, 150) },
+	{ old = 8, boss = "boss_8", bg = "bg_zone_8", music = 8, name = "HOT CORE", golem = "KING KABOOM", bossDesc = "BLOWS UP ORES (FREE NUGGETS!)", maxOre = 12, mult = 130, digCost = 1.3e+13, golemHp = 1e+7, tint = C(255, 150, 40), sky = C(120, 40, 0), ambient = "ember", amb = C(255, 230, 120) },
+	{ name = "BRAINROT BAY", theme = "brainrot", golem = "CHEF SHARKUCCINO", bossDesc = "SHUFFLES THE CARTS WITH CHAOS", boss = "boss_brainrot", bg = "bg_world_brainrot", music = "world_brainrot", maxOre = 13, mult = 210, digCost = 1.7e+14, golemHp = 2.2e+7, tint = C(255, 150, 220), sky = C(60, 140, 220), ambient = "spore", amb = C(255, 200, 240) },
+	{ old = 9, boss = "boss_9", bg = "bg_zone_9", music = 9, name = "THE VOID-O", golem = "NOTHING NED", bossDesc = "FADES IN AND OUT OF EXISTENCE", maxOre = 14, mult = 340, digCost = 1.3e+15, golemHp = 4.4e+7, tint = C(200, 90, 255), sky = C(40, 0, 80), ambient = "star", amb = C(220, 180, 255) },
+	{ old = 10, boss = "boss_10", bg = "bg_zone_10", music = 10, name = "COSMIC DISCO", golem = "GALAXY GUS", bossDesc = "SUMMONS SHOOTING STARS", maxOre = 15, mult = 550, digCost = 7e+15, golemHp = 9.1e+7, tint = C(120, 140, 255), sky = C(10, 0, 50), ambient = "star", amb = C(255, 255, 255) },
+	{ name = "ORBIT STATION", theme = "orbit", golem = "COMMANDER ZORP", bossDesc = "BEAMS UP YOUR PICKAXES", boss = "boss_orbit", bg = "bg_world_orbit", music = "world_orbit", maxOre = 16, mult = 890, digCost = 7.6e+16, golemHp = 2.3e+8, tint = C(120, 200, 255), sky = C(8, 8, 36), ambient = "star", amb = C(200, 230, 255) },
+	{ old = 11, boss = "boss_11", bg = "bg_zone_11", music = 11, name = "CANDY CAVERNS", golem = "GUMMY GOLIATH", bossDesc = "BOUNCES ALL OVER THE PLACE", maxOre = 17, mult = 1400, digCost = 1.2e+18, golemHp = 7.7e+8, tint = C(255, 140, 220), sky = C(90, 20, 80), ambient = "sparkle", amb = C(255, 200, 240) },
+	{ old = 12, boss = "boss_12", bg = "bg_zone_12", music = 12, name = "ROBOT FACTORY", golem = "BEEP-BOOP 3000", bossDesc = "FIRES LASER BEAMS", maxOre = 18, mult = 2400, digCost = 2.3e+19, golemHp = 2.9e+9, tint = C(120, 255, 200), sky = C(10, 40, 50), ambient = "ember", amb = C(120, 255, 220) },
+	{ name = "SKY OBBY", theme = "obby", golem = "THE OBBY OVERLORD", bossDesc = "BUILDS LAVA BRICKS", boss = "boss_obby", bg = "bg_world_obby", music = "world_obby", maxOre = 18, mult = 3800, digCost = 4e+20, golemHp = 1e+10, tint = C(255, 110, 110), sky = C(130, 200, 255), ambient = "sparkle", amb = C(255, 220, 220) },
+	{ old = 13, boss = "boss_13", bg = "bg_zone_13", music = 13, name = "DREAMLAND", golem = "SNOOZE KING", bossDesc = "FALLS ASLEEP MID-FIGHT", maxOre = 19, mult = 6200, digCost = 7.5e+21, golemHp = 3.5e+10, tint = C(180, 160, 255), sky = C(40, 30, 100), ambient = "spore", amb = C(220, 210, 255) },
+	{ old = 14, boss = "boss_14", bg = "bg_zone_14", music = 14, name = "GLITCH ZONE", golem = "ERR0R GOLEM", bossDesc = "GLITCHES THROUGH REALITY", maxOre = 20, mult = 10000, digCost = 1.5e+23, golemHp = 1.2e+11, tint = C(60, 255, 120), sky = C(0, 30, 10), ambient = "sparkle", amb = C(60, 255, 120) },
+	{ old = 15, boss = "boss_15", bg = "bg_zone_15", music = 15, name = "THE END?", golem = "THE LAST ROCK", bossDesc = "GOES INTO A RAGE AT LOW HP", maxOre = 20, mult = 16000, digCost = 3e+24, golemHp = 4e+11, tint = C(255, 255, 255), sky = C(30, 30, 40), ambient = "star", amb = C(255, 255, 255) },
 }
 function Config.golemGems(zone)
 	return 2 + zone
@@ -337,7 +344,7 @@ Config.Upgrades = {
 	{ id = "luck", name = "LUCKY CHARM", desc = "More golden & rainbow nuggets", icon = "icon_clover", baseCost = 1e+06, growth = 2.2, max = 20 },
 }
 
-Config.UpgradeCapZone = 10 -- upgrade caps: 25% of max at zone 1, growing to 100% at this zone
+Config.UpgradeCapZone = 14 -- upgrade caps: 25% of max at zone 1, growing to 100% at this zone
 
 -- Minecarts: each one is upgraded on its own (tap a cart). Carts are indexed by
 -- distance from the centre (0 = middle, 6 = corner). Corners are hard to reach,
@@ -355,13 +362,13 @@ Config.Carts = {
 -- Equip the ones you like into your skill slots (4, more with constellations).
 Config.Skills = {
 	{ id = "multiball", name = "PICKAXE PARTY", desc = "Drop a whole bunch of pickaxes", unlock = 2, cooldown = 25, color = C(220, 225, 240), maxLevel = 10, upBase = 2, upGrowth = 1.5 },
-	{ id = "tnt", name = "BOOM BOOM", desc = "Next pickaxes explode", unlock = 3, cooldown = 30, color = C(232, 64, 60), maxLevel = 10, upBase = 3, upGrowth = 1.5 },
-	{ id = "goldrush", name = "MONEY MADNESS", desc = "x2 coins for a while", unlock = 4, cooldown = 60, color = C(255, 206, 60), maxLevel = 10, upBase = 4, upGrowth = 1.5 },
-	{ id = "punch", name = "GOLEM PUNCH", desc = "One mega punch to the golem", unlock = 4, cooldown = 35, color = C(255, 90, 60), maxLevel = 10, upBase = 4, upGrowth = 1.5 },
-	{ id = "drill", name = "DRILLZILLA", desc = "Grinds straight down, never breaks", unlock = 5, cooldown = 40, color = C(90, 222, 255), maxLevel = 10, upBase = 5, upGrowth = 1.5 },
-	{ id = "magnet", name = "MAGNET MANIA", desc = "Nuggets fly to the best cart nearby", unlock = 6, cooldown = 45, color = C(255, 60, 100), maxLevel = 10, upBase = 6, upGrowth = 1.5 },
-	{ id = "warp", name = "SLOW-MO", desc = "Pickaxes float down, hitting more", unlock = 7, cooldown = 50, color = C(150, 130, 255), maxLevel = 10, upBase = 7, upGrowth = 1.5 },
-	{ id = "meteor", name = "METEOR SHOWER", desc = "Meteors smash the whole board", unlock = 8, cooldown = 60, color = C(255, 150, 40), maxLevel = 10, upBase = 8, upGrowth = 1.5 },
+	{ id = "tnt", name = "BOOM BOOM", desc = "Next pickaxes explode", unlock = 4, cooldown = 30, color = C(232, 64, 60), maxLevel = 10, upBase = 3, upGrowth = 1.5 },
+	{ id = "goldrush", name = "MONEY MADNESS", desc = "x2 coins for a while", unlock = 5, cooldown = 60, color = C(255, 206, 60), maxLevel = 10, upBase = 4, upGrowth = 1.5 },
+	{ id = "punch", name = "GOLEM PUNCH", desc = "One mega punch to the golem", unlock = 5, cooldown = 35, color = C(255, 90, 60), maxLevel = 10, upBase = 4, upGrowth = 1.5 },
+	{ id = "drill", name = "DRILLZILLA", desc = "Grinds straight down, never breaks", unlock = 7, cooldown = 40, color = C(90, 222, 255), maxLevel = 10, upBase = 5, upGrowth = 1.5 },
+	{ id = "magnet", name = "MAGNET MANIA", desc = "Nuggets fly to the best cart nearby", unlock = 8, cooldown = 45, color = C(255, 60, 100), maxLevel = 10, upBase = 6, upGrowth = 1.5 },
+	{ id = "warp", name = "SLOW-MO", desc = "Pickaxes float down, hitting more", unlock = 10, cooldown = 50, color = C(150, 130, 255), maxLevel = 10, upBase = 7, upGrowth = 1.5 },
+	{ id = "meteor", name = "METEOR SHOWER", desc = "Meteors smash the whole board", unlock = 11, cooldown = 60, color = C(255, 150, 40), maxLevel = 10, upBase = 8, upGrowth = 1.5 },
 }
 Config.SkillSlots = 4
 
@@ -384,7 +391,26 @@ Config.PowerupOrder = { "power", "frenzy", "lucky" }
 
 -- Rebirth: needs zone `minZone`. Gems grow with the cube root of coins earned this run,
 -- so going further always pays more (but with diminishing returns).
-Config.Rebirth = { minZone = 3, gemScale = 3, coinUnit = 1e5 }
+Config.Rebirth = { minZone = 4, gemScale = 3, coinUnit = 1e5 }
+-- v0.12: zone index -> "depth" on the old 15-zone scale (keeps gem rewards balanced)
+function Config.zoneDepth(z)
+	return 1 + ((z or 1) - 1) * 14 / 20
+end
+
+-- v0.12: the themed world id of a zone (nil for normal mine zones)
+function Config.zoneTheme(z)
+	local zz = Config.Zones[z or 1]
+	return zz and zz.theme or nil
+end
+
+-- old 15-zone index -> new 21-zone index (save migration)
+Config.ZoneFromOld = {}
+for i, z in Config.Zones do
+	if z.old then
+		Config.ZoneFromOld[z.old] = i
+	end
+end
+
 function Config.rebirthGems(zone, runCoins)
 	if zone < Config.Rebirth.minZone then
 		return 0
@@ -406,9 +432,9 @@ Config.Perks = {
 	{ id = "autobuy", name = "ROBO BUYER", desc = "Unlock automatic upgrades", icon = "icon_rebirth", baseCost = 12, growth = 1, max = 1 },
 }
 
--- ASCENSION (endgame): reach zone 10 to ascend. Resets rebirths, gems and perks
+-- ASCENSION (endgame): reach zone 14 to ascend. Resets rebirths, gems and perks
 -- too, for STARDUST. Stardust buys constellations: huge permanent upgrades.
-Config.Ascend = { minZone = 10, unit = 1e15, scale = 3 }
+Config.Ascend = { minZone = 14, unit = 1e15, scale = 3 }
 function Config.stardustFor(ascCoins)
 	return math.max(1, math.floor(Config.Ascend.scale * ((ascCoins or 0) / Config.Ascend.unit) ^ 0.3))
 end
@@ -444,19 +470,19 @@ Config.Skins = {
 	{ id = "classic", name = "DUST", trail = "square", trailColor = C(200, 200, 210), unlock = { kind = "default" } },
 	{ id = "ember", name = "EMBER", trail = "flame", trailColor = C(255, 140, 40), unlock = { kind = "level", value = 5 } },
 	{ id = "slime", name = "SLIME", trail = "drip", trailColor = C(90, 220, 90), unlock = { kind = "gems", value = 5 } },
-	{ id = "frost", name = "FROST", trail = "spark", trailColor = C(220, 245, 255), unlock = { kind = "zone", value = 3 } },
+	{ id = "frost", name = "FROST", trail = "spark", trailColor = C(220, 245, 255), unlock = { kind = "zone", value = 4 } },
 	{ id = "blood", name = "REDSTONE", trail = "square", trailColor = C(230, 40, 40), unlock = { kind = "rebirth", value = 1 } },
-	{ id = "nugget", name = "GOLD DUST", trail = "spark", trailColor = C(255, 220, 90), unlock = { kind = "zone", value = 4 } },
+	{ id = "nugget", name = "GOLD DUST", trail = "spark", trailColor = C(255, 220, 90), unlock = { kind = "zone", value = 5 } },
 	{ id = "crystal", name = "CRYSTAL", trail = "spark", trailColor = C(200, 160, 255), unlock = { kind = "gems", value = 20 } },
-	{ id = "toxic", name = "TOXIC", trail = "drip", trailColor = C(140, 255, 120), unlock = { kind = "zone", value = 6 } },
+	{ id = "toxic", name = "TOXIC", trail = "drip", trailColor = C(140, 255, 120), unlock = { kind = "zone", value = 8 } },
 	{ id = "magma", name = "MAGMA", trail = "flame", trailColor = C(255, 90, 20), unlock = { kind = "goal", value = "golems_3" } },
 	{ id = "galaxy", name = "GALAXY", trail = "star", trailColor = C(200, 160, 255), unlock = { kind = "rebirth", value = 5 } },
 	{ id = "rainbow", name = "RAINBOW", trail = "rainbow", trailColor = C(255, 255, 255), unlock = { kind = "level", value = 40 } },
-	{ id = "void", name = "VOID", trail = "star", trailColor = C(255, 60, 220), unlock = { kind = "zone", value = 9 } },
+	{ id = "void", name = "VOID", trail = "star", trailColor = C(255, 60, 220), unlock = { kind = "zone", value = 13 } },
 	{ id = "crown", name = "ROYAL", trail = "spark", trailColor = C(255, 230, 120), unlock = { kind = "pass", value = "vip" } },
-	{ id = "candy", name = "SPRINKLES", trail = "rainbow", trailColor = C(255, 140, 220), unlock = { kind = "zone", value = 11 } },
+	{ id = "candy", name = "SPRINKLES", trail = "rainbow", trailColor = C(255, 140, 220), unlock = { kind = "zone", value = 16 } },
 	{ id = "stardust", name = "STARDUST", trail = "star", trailColor = C(255, 240, 160), unlock = { kind = "ascend", value = 1 } },
-	{ id = "glitch", name = "GLITCH", trail = "spark", trailColor = C(60, 255, 120), unlock = { kind = "zone", value = 14 } },
+	{ id = "glitch", name = "GLITCH", trail = "spark", trailColor = C(60, 255, 120), unlock = { kind = "zone", value = 20 } },
 	{ id = "fever", name = "ON FIRE", trail = "flame", trailColor = C(255, 60, 140), unlock = { kind = "goal", value = "fevers_50" } },
 }
 Config.SkinCollectionBonus = 0.03
@@ -464,7 +490,7 @@ Config.SkinCollectionBonus = 0.03
 -- Goals (achievements). Rewards are gems.
 Config.Goals = {
 	{ stat = "mined", name = "MINER", desc = "Mine %s nuggets", goals = { 200, 2000, 20000, 200000, 2000000 } },
-	{ stat = "zone", name = "DEEP DIVER", desc = "Reach zone %s", goals = { 2, 3, 5, 7, 10 } },
+	{ stat = "zone", name = "DEEP DIVER", desc = "Reach zone %s", goals = { 2, 4, 7, 10, 14 } },
 	{ stat = "rebirths", name = "REBORN", desc = "Rebirth %s times", goals = { 1, 3, 5, 10, 25 } },
 	{ stat = "chests", name = "TREASURE HUNTER", desc = "Open %s chests", goals = { 5, 25, 100, 400 } },
 	{ stat = "golems", name = "GOLEM SMASHER", desc = "Smash %s golems", goals = { 1, 3, 10, 30 } },
@@ -574,12 +600,12 @@ end
 -- Ascending is the BIG reset: it changes how every future rebirth starts.
 Config.AscendMilestones = {
 	{ asc = 1, text = "Rebirths start at ZONE 2. Auto skills unlocked. Stardust crate unlocked." },
-	{ asc = 2, text = "Rebirths start at ZONE 3 and every minecart starts at level 5." },
+	{ asc = 2, text = "Rebirths start at ZONE 4 and every minecart starts at level 5." },
 	{ asc = 3, text = "+1 relic slot." },
 	{ asc = 4, text = "Rebirths KEEP your pickaxe." },
-	{ asc = 5, text = "Rebirths start at ZONE 5." },
+	{ asc = 5, text = "Rebirths start at ZONE 7." },
 	{ asc = 7, text = "Golems drop DOUBLE gems." },
-	{ asc = 10, text = "Rebirths start at ZONE 7." },
+	{ asc = 10, text = "Rebirths start at ZONE 10." },
 }
 
 ---------------------------------------------------------------- v0.11 LEVEL REWARDS
@@ -716,20 +742,20 @@ Config.RelicCollectionBonus = 0.03 -- +3% coins per different relic you own
 Config.Crates = {
 	-- coins: costMult x (cost of your next dig). luck grows +12% per zone for coin crates.
 	{ id = "miner", name = "MINER CRATE", currency = "coins", costMult = 0.2, icon = "crate_miner", luck = 1, desc = "Cheap. Deeper zones = luckier." },
-	{ id = "golden", name = "GOLDEN CRATE", currency = "coins", costMult = 1.5, icon = "crate_golden", luck = 4, unlockZone = 6, desc = "Pricey but much luckier." },
+	{ id = "golden", name = "GOLDEN CRATE", currency = "coins", costMult = 1.5, icon = "crate_golden", luck = 4, unlockZone = 8, desc = "Pricey but much luckier." },
 	{ id = "gem", name = "GEM CRATE", currency = "gems", cost = 120, icon = "crate_gem", luck = 3, desc = "Free crates you earn open this one." },
-	{ id = "void", name = "VOID CRATE", currency = "gems", cost = 1500, icon = "crate_void", luck = 12, unlockZone = 10, desc = "Lots of gems, lots of luck." },
+	{ id = "void", name = "VOID CRATE", currency = "gems", cost = 1500, icon = "crate_void", luck = 12, unlockZone = 14, desc = "Lots of gems, lots of luck." },
 	{ id = "stardust", name = "STARDUST CRATE", currency = "stardust", cost = 8, icon = "crate_stardust", luck = 30, unlockAsc = 1, desc = "Ascended miners only. Divine odds!" },
-	{ id = "backrooms", name = "BACKROOMS CRATE", currency = "coins", costMult = 0.5, icon = "crate_backrooms", luck = 3, world = "backrooms", desc = "Only in THE BACKROOMS. Exclusive loot!" },
-	{ id = "brainrot", name = "BRAINROT CRATE", currency = "coins", costMult = 0.5, icon = "crate_brainrot", luck = 3, world = "brainrot", desc = "Only in BRAINROT BAY. Exclusive loot!" },
-	{ id = "blocklands", name = "BLOCK CRATE", currency = "coins", costMult = 0.5, icon = "crate_blocklands", luck = 3, world = "blocklands", desc = "Only in BLOCKLANDS. Exclusive loot!" },
-	{ id = "pixel", name = "PIXEL CRATE", currency = "coins", costMult = 0.5, icon = "crate_pixel", luck = 3, world = "pixel", desc = "Only in PIXEL KINGDOM. Exclusive loot!" },
-	{ id = "orbit", name = "ORBIT CRATE", currency = "coins", costMult = 0.5, icon = "crate_orbit", luck = 3, world = "orbit", desc = "Only in ORBIT STATION. Exclusive loot!" },
-	{ id = "obby", name = "OBBY CRATE", currency = "coins", costMult = 0.5, icon = "crate_obby", luck = 3, world = "obby", desc = "Only in SKY OBBY. Exclusive loot!" },
+	{ id = "backrooms", name = "BACKROOMS CRATE", currency = "coins", costMult = 0.5, icon = "crate_backrooms", luck = 3, world = "backrooms", desc = "Unlocks when you reach THE BACKROOMS. Exclusive loot!" },
+	{ id = "brainrot", name = "BRAINROT CRATE", currency = "coins", costMult = 0.5, icon = "crate_brainrot", luck = 3, world = "brainrot", desc = "Unlocks when you reach BRAINROT BAY. Exclusive loot!" },
+	{ id = "blocklands", name = "BLOCK CRATE", currency = "coins", costMult = 0.5, icon = "crate_blocklands", luck = 3, world = "blocklands", desc = "Unlocks when you reach BLOCKLANDS. Exclusive loot!" },
+	{ id = "pixel", name = "PIXEL CRATE", currency = "coins", costMult = 0.5, icon = "crate_pixel", luck = 3, world = "pixel", desc = "Unlocks when you reach PIXEL KINGDOM. Exclusive loot!" },
+	{ id = "orbit", name = "ORBIT CRATE", currency = "coins", costMult = 0.5, icon = "crate_orbit", luck = 3, world = "orbit", desc = "Unlocks when you reach ORBIT STATION. Exclusive loot!" },
+	{ id = "obby", name = "OBBY CRATE", currency = "coins", costMult = 0.5, icon = "crate_obby", luck = 3, world = "obby", desc = "Unlocks when you reach SKY OBBY. Exclusive loot!" },
 	{ id = "cosmic", name = "COSMIC CRATE", currency = "robux", product = "cosmiccrate", icon = "crate_cosmic", luck = 15, desc = "Store crate: great Mythic & Secret odds." },
 	{ id = "vault", name = "MYTHIC VAULT", currency = "robux", product = "vault", icon = "crate_vault", luck = 60, desc = "The best odds in the game. Divine hunters!" },
 }
-Config.CrateZoneLuck = 0.12 -- +12% miner-crate luck per zone
+Config.CrateZoneLuck = 0.085 -- +8.5% miner-crate luck per zone (21 zones)
 
 ---------------------------------------------------------------- v0.9 DAILY QUESTS
 Config.Quests = {
@@ -835,39 +861,39 @@ Config.Studio = { GrantAllPasses = false, StartCoins = 0 }
 -- event: "entity" = one thing to click (gems), "rain" = critters to click (coins)
 Config.Worlds = {
 	{
-		id = "blocklands", name = "BLOCKLANDS", unlock = 3, mult = 1.3, crate = "blocklands",
+		id = "blocklands", name = "BLOCKLANDS", unlock = 3, crate = "blocklands",
 		sky = C(110, 180, 255), tint = C(120, 220, 90), music = "world_blocklands", blocky = true,
 		special = { kind = "tnt", count = 6, mult = 4, period = 15 },
 		event = { kind = "rain", sprites = { "critter_cubeslime", "critter_cubebee", "critter_cubeslime" }, text = "CUBE CRITTERS! CLICK THEM!" },
 		desc = "A blocky voxel land. TNT BLOCKS explode and blast the ores around them (x4 nuggets!). Click the falling CUBE CRITTERS for coins.",
 	},
 	{
-		id = "backrooms", name = "THE BACKROOMS", unlock = 5, mult = 1.5, crate = "backrooms",
+		id = "backrooms", name = "THE BACKROOMS", unlock = 6, crate = "backrooms",
 		sky = C(70, 60, 20), tint = C(255, 230, 120), music = "world_backrooms",
 		event = { kind = "entity", sprite = "entity", text = "THE ENTITY IS HERE... CLICK IT!" },
 		desc = "Endless yellow rooms. LIGHTS OUT every 30s: x3 coins in the dark! Pickaxes sometimes NOCLIP through ores. Click THE ENTITY for gems.",
 	},
 	{
-		id = "pixel", name = "PIXEL KINGDOM", unlock = 7, mult = 1.75, crate = "pixel",
+		id = "pixel", name = "PIXEL KINGDOM", unlock = 9, crate = "pixel",
 		sky = C(90, 140, 255), tint = C(255, 200, 60), music = "world_pixel",
 		special = { kind = "qblock", count = 5, mult = 6, period = 12 },
 		event = { kind = "entity", sprite = "critter_superstar", text = "SUPER STAR! CATCH IT!" },
 		desc = "A retro 8-bit platformer kingdom. Hit the glowing ? BLOCKS for x6 nuggets. Catch the bouncing SUPER STAR for gems!",
 	},
 	{
-		id = "brainrot", name = "BRAINROT BAY", unlock = 9, mult = 2, crate = "brainrot",
+		id = "brainrot", name = "BRAINROT BAY", unlock = 12, crate = "brainrot",
 		sky = C(60, 140, 220), tint = C(255, 150, 220), music = "world_brainrot",
 		event = { kind = "rain", sprites = { "critter_banana", "critter_rock", "critter_cup" }, text = "BRAINROT RAIN! CLICK THEM!" },
 		desc = "Pure chaos. CHAOS CARTS shuffle their multipliers every 20s. Brainrot critters rain down: click them for coins!",
 	},
 	{
-		id = "orbit", name = "ORBIT STATION", unlock = 11, mult = 4, crate = "orbit",
+		id = "orbit", name = "ORBIT STATION", unlock = 15, crate = "orbit",
 		sky = C(8, 8, 36), tint = C(120, 200, 255), music = "world_orbit", gravity = 0.6,
 		event = { kind = "entity", sprite = "critter_ufo", text = "A UFO! CLICK IT FOR GEMS!" },
 		desc = "Space station in orbit. LOW GRAVITY: pickaxes float down and smash way more ores. Click the passing UFO for gems.",
 	},
 	{
-		id = "obby", name = "SKY OBBY", unlock = 13, mult = 3, crate = "obby",
+		id = "obby", name = "SKY OBBY", unlock = 18, crate = "obby",
 		sky = C(130, 200, 255), tint = C(255, 110, 110), music = "world_obby",
 		special = { kind = "obby", count = 8, mult = 10, period = 10 },
 		event = { kind = "rain", sprites = { "critter_buddy", "critter_buddy", "critter_buddy" }, text = "BLOCK BUDDIES FELL OFF THE OBBY!" },

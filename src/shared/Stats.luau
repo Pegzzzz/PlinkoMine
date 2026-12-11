@@ -534,8 +534,8 @@ function Stats.crateOpen(crate, data)
 	if crate.unlockAsc and (data.ascensions or 0) < crate.unlockAsc then
 		return false, "ASCEND FIRST"
 	end
-	if crate.world and data.world ~= crate.world then
-		return false, "ONLY IN " .. Config.WorldById[crate.world].name
+	if crate.world and (data.bestZone or 1) < Config.WorldById[crate.world].unlock then
+		return false, "REACH " .. Config.WorldById[crate.world].name .. " (ZONE " .. Config.WorldById[crate.world].unlock .. ")"
 	end
 	return true
 end
@@ -565,11 +565,11 @@ end
 function Stats.rebirthStartZone(asc)
 	asc = asc or 0
 	if asc >= 10 then
-		return 7
+		return 10
 	elseif asc >= 5 then
-		return 5
+		return 7
 	elseif asc >= 2 then
-		return 3
+		return 4
 	elseif asc >= 1 then
 		return 2
 	end

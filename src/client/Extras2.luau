@@ -151,7 +151,7 @@ return function(UI)
 
 	---------------------------------------------------------------- WORLD TEASER + UNLOCK BANNER
 	function UI:nextWorld()
-		local best = self.app.state.bestZone or 1
+		local best = self.app.state.zone or 1
 		for _, w in Config.Worlds do
 			if best < w.unlock then
 				return w
@@ -160,26 +160,33 @@ return function(UI)
 		return nil
 	end
 
+	-- v0.12: themed worlds are zones. When you arrive in one, explain its gimmick.
 	function UI:checkWorldUnlocks()
-		local best = self.app.state.bestZone or 1
-		if self.lastBestZone and best > self.lastBestZone then
-			for _, w in Config.Worlds do
-				if w.unlock > self.lastBestZone and w.unlock <= best then
-					self:showBanner("NEW WORLD UNLOCKED: " .. w.name .. "!", w.tint)
-					self.app.board:celebrate(w.tint, 50)
-					self.newWorld = true
-				end
-			end
+		local st = self.app.state
+		local theme = Config.zoneTheme(st.zone)
+		if self.lastTheme ~= nil and theme and theme ~= self.lastTheme then
+			local w = Config.WorldById[theme]
+			task.delay(2.6, function()
+				self:showBanner("THEMED ZONE: " .. w.name .. "!", w.tint)
+				self:toast(w.desc, w.tint)
+				self.app.board:celebrate(w.tint, 50)
+			end)
 		end
-		self.lastBestZone = best
+		self.lastTheme = theme or false
 	end
 
 	function UI:worldTeaserText()
+		local st = self.app.state
+		local nz = Config.Zones[(st.zone or 1) + 1]
+		if nz and nz.theme then
+			local w = Config.WorldById[nz.theme]
+			return "THEMED ZONE! " .. w.desc
+		end
 		local w = self:nextWorld()
 		if not w then
-			return "ALL WORLDS UNLOCKED!"
+			return "ALL THEMED ZONES FOUND!"
 		end
-		return "NEXT WORLD: " .. w.name .. " AT ZONE " .. w.unlock
+		return "NEXT THEMED ZONE: " .. w.name .. " (ZONE " .. w.unlock .. ")"
 	end
 
 	function UI:formatGemsShort(n)

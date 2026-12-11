@@ -32,7 +32,6 @@ local SECTIONS = {
 	{ id = "shop", name = "UPGRADES", desc = "Spend coins to mine faster", icon = "icon_coin", side = "left", color = C(40, 214, 90) },
 	{ id = "carts", name = "MINECARTS", desc = "Bigger cart multipliers", icon = "icon_carts", side = "left", color = C(255, 160, 40) },
 	{ id = "dig", name = "DIG DEEPER", desc = "Beat the golem, reach new zones", icon = "icon_dig", side = "left", color = C(255, 90, 160) },
-	{ id = "worlds", name = "WORLDS", desc = "Special worlds with exclusive loot", icon = "bg_world_backrooms", side = "left", color = C(255, 230, 120) },
 	-- right side: grouped into tabs
 	{ id = "rebirth", name = "REBIRTH", desc = "Start over for gems + permanent perks", tab = "grow", icon = "icon_rebirth", side = "right", color = C(170, 80, 255) },
 	{ id = "skills", name = "SKILLS", desc = "Equip and level up active skills", tab = "grow", icon = "icon_skills", side = "right", color = C(40, 150, 255) },
@@ -427,7 +426,6 @@ function UI:buildColumns(root)
 	self:buildRelics()
 	self:buildQuests()
 	self:buildBoards()
-	self:buildWorlds()
 	self:buildGifts()
 	self:buildSpin()
 	self:buildIndex()
@@ -1324,7 +1322,6 @@ local REFRESH = {
 	relics = "refreshRelics",
 	quests = "refreshQuests",
 	leaders = "refreshBoards",
-	worlds = "refreshWorlds",
 	gifts = "refreshGifts",
 	spin = "refreshSpin",
 	index = "refreshIndex",
@@ -1361,7 +1358,7 @@ function UI:refresh()
 	self.bgGradient.Color = ColorSequence.new(Style.lighten(z.sky, 0.15), Style.darken(z.sky, 0.75))
 	if self.bgZone ~= st.zone then
 		self.bgZone = st.zone
-		Style.setImage(self.bgScene, "bg_zone_" .. st.zone, z.sky)
+		Style.setImage(self.bgScene, z.bg or ("bg_zone_" .. st.zone), z.sky)
 		self.bgScene.BackgroundTransparency = 1
 	end
 	self.pickLabel.Text = "PICKAXE: " .. Stats.pickaxeTitle(st.pick)
@@ -1394,7 +1391,6 @@ function UI:refresh()
 	badges.spin = self:freeSpins() + (st.spins or 0) > 0
 	badges.minerpass = self:claimablePass()
 	self:checkWorldUnlocks()
-	badges.worlds = self.newWorld == true
 	badges.ascend = st.zone >= Config.Ascend.minZone
 	for _, c in Config.Constellations do
 		local lvl = (st.constellations or {})[c.id] or 0

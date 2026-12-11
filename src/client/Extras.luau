@@ -80,7 +80,7 @@ return function(UI)
 			if ((self.app.state.relics or {})[rel.id] or 0) > 0 then
 				self.app:equipRelic(rel.id)
 			else
-				self.app.ui:toast("NOT FOUND YET - " .. (rel.pass and "MINER PASS EXCLUSIVE" or (rel.world and ("ONLY IN " .. Config.WorldById[rel.world].name) or "OPEN CRATES!")), Colors.grey)
+				self.app.ui:toast("NOT FOUND YET - " .. (rel.pass and "MINER PASS EXCLUSIVE" or (rel.world and ("FROM THE " .. Config.WorldById[rel.world].name .. " CRATE") or "OPEN CRATES!")), Colors.grey)
 			end
 		end)
 		self.relicCells[rel.id] = { cell = cell, img = img, name = name, stars = stars, bonus = bonus, tag = tag, stroke = stroke }
@@ -190,14 +190,14 @@ return function(UI)
 		for _, cr in Config.Crates do
 			local r = self.crateRows[cr.id]
 			local visible = true
-			if cr.world and st.world ~= cr.world then
-				visible = false -- world crates only show inside their world
+			if cr.world and (st.bestZone or 1) < Config.WorldById[cr.world].unlock then
+				visible = false -- themed-zone crates unlock once you reach that zone
 			end
 			if cr.currency == "robux" and st.paidRandom == false then
 				visible = false -- paid random items are not allowed for this player
 			end
 			r.row.Visible = visible
-			r.row.LayoutOrder = (cr.world and 0 or 1) + table.find(Config.Crates, cr) -- world crate first while there
+			r.row.LayoutOrder = (cr.world and (st.world == cr.world and -100 or 100) or 0) + table.find(Config.Crates, cr) -- this zone's crate first
 			if visible then
 				local odds = Stats.rarityOdds(Stats.crateLuck(cr, st, st.passes))
 				local function pct(i)
@@ -640,48 +640,6 @@ return function(UI)
 					self:hideCrateReveal()
 				end
 			end)
-		end
-	end
-
-	---------------------------------------------------------------- WORLDS
-	function UI:buildWorlds()
-		local p = self:page("worlds")
-		self.worldRows = {}
-		self.worldBack, self.worldBackRecolor = Style.button({ Size = UDim2.new(1, -4, 0, 36), Text = "BACK TO THE MINE", TextSize = 10, Color = Colors.orange, LayoutOrder = 0, Parent = p }, function()
-			self.app:enterWorld(nil)
-		end)
-		for i, w in Config.Worlds do
-			local row = rowFrame(p, 150, i)
-			local pic = Style.image({ Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(88, 97), ScaleType = Enum.ScaleType.Crop, Parent = row }, "bg_world_" .. w.id, w.sky)
-			Style.corner(pic, 6)
-			Style.stroke(pic, 2, w.tint)
-			fit(label({ Position = UDim2.fromOffset(102, 4), Size = UDim2.new(1, -108, 0, 18), Text = w.name, TextSize = 12, TextColor3 = w.tint, TextXAlignment = Enum.TextXAlignment.Left, Parent = row }), 15)
-			fit(label({ Position = UDim2.fromOffset(102, 22), Size = UDim2.new(1, -108, 0, 14), Text = "x" .. w.mult .. " COINS  +  EXCLUSIVE CRATE", TextSize = 8, TextColor3 = Colors.gold, TextXAlignment = Enum.TextXAlignment.Left, Parent = row }), 10)
-			fit(label({ Position = UDim2.fromOffset(102, 38), Size = UDim2.new(1, -108, 0, 64), Text = w.desc, TextSize = 8, TextColor3 = Colors.textDim, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Parent = row }), 10)
-			local btn, recolor = Style.button({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -6), Size = UDim2.new(1, -16, 0, 36), Text = "ENTER", TextSize = 11, Parent = row }, function()
-				self.app:enterWorld(w.id)
-			end)
-			self.worldRows[w.id] = { btn = btn, recolor = recolor }
-		end
-		fit(label({ Size = UDim2.new(1, -4, 0, 30), Text = "YOUR ZONE PROGRESS WAITS FOR YOU. NO GOLEMS IN WORLDS: COME BACK TO DIG DEEPER.", TextSize = 8, TextColor3 = Colors.textDim, TextWrapped = true, LayoutOrder = 9, Parent = p }), 10)
-	end
-
-	function UI:refreshWorlds()
-		local st = self.app.state
-		self.newWorld = false
-		self.worldBack.Visible = st.world ~= nil
-		for _, w in Config.Worlds do
-			local r = self.worldRows[w.id]
-			if st.world == w.id then
-				r.btn.Text = "YOU ARE HERE"
-				r.recolor(Colors.blue)
-			elseif (st.bestZone or 1) < w.unlock then
-				r.btn.Text = "LOCKED: REACH ZONE " .. w.unlock
-				r.recolor(Colors.grey)
-			else
-				r.btn.Text = "ENTER " .. w.name
-				r.recolor(Colors.green)
-			end
 		end
 	end
 

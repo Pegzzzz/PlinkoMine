@@ -72,7 +72,6 @@ local ClaimQuest = func("ClaimQuest")
 local GetBoards = func("GetBoards")
 local SaveSettings = event("SaveSettings")
 local CrateEvent = event("Crate")
-local EnterWorld = func("EnterWorld")
 local ClaimGift = func("ClaimGift")
 local SpinFn = func("Spin")
 local ClaimPassFn = func("ClaimPass")
@@ -110,8 +109,10 @@ local function refill(s, now)
 end
 
 ---------------------------------------------------------------- worlds (v0.10)
+-- v0.12: worlds are zones now; the theme comes from the zone you are in
 local function worldOf(s)
-	return s.data.world and Config.WorldById[s.data.world] or nil
+	local t = Config.zoneTheme(s.data.zone)
+	return t and Config.WorldById[t] or nil
 end
 
 local function lightsOut()
@@ -123,7 +124,7 @@ end
 local function cartMultFor(s, st, cart)
 	local d = s.data
 	local k = cart
-	if d.world == "brainrot" then
+	if Config.zoneTheme(d.zone) == "brainrot" then
 		k = Mine.chaosCart(cart, math.floor(os.time() / Config.ChaosPeriod))
 	end
 	return Stats.cartMult(k, d.carts[k], st.cartPerk, st.cartStar)
@@ -132,7 +133,7 @@ end
 -- v0.11 world special blocks (TNT, ? blocks, checkpoints): a hit on one is worth more.
 -- Accept this epoch and the previous one (clock skew / the block moved mid-fall).
 local function specialMultFor(d, pegIndex)
-	local w = d.world and Config.WorldById[d.world]
+	local w = Config.WorldById[Config.zoneTheme(d.zone) or ""]
 	if not w or not w.special then
 		return 1
 	end
@@ -151,7 +152,6 @@ local function tempCoinMult(s, now)
 	local m = 1
 	local w = worldOf(s)
 	if w then
-		m *= w.mult
 		if w.id == "backrooms" and lightsOut() then
 			m *= Config.LightsOut.mult
 		end
@@ -194,7 +194,7 @@ local function ensureQuests(d, userId)
 			local i = r:NextInteger(1, #pool)
 			local def = table.remove(pool, i)
 			-- later zones ask for a bit more
-			local scale = 1 + math.floor((d.bestZone or 1) / 5) * 0.5
+			local scale = 1 + math.floor(Config.zoneDepth(d.bestZone) / 5) * 0.5
 			table.insert(list, { stat = def.stat, n = math.max(1, math.floor(def.n * scale)), text = def.text, base = questStat(d, def.stat), claimed = false })
 		end
 		d.quests = { day = day, list = list, bonus = false }
@@ -278,7 +278,7 @@ local function buildState(s)
 		quests = questState(d),
 		settings = d.settings,
 		lifeCoins = d.lifeCoins or 0,
-		world = d.world,
+		world = Config.zoneTheme(d.zone),
 		nuggetSkin = d.nuggetSkin,
 		playSeconds = now - (s.joinTime or now),
 		gifts = s.gifts,
@@ -386,7 +386,7 @@ local function grantReward(s, r)
 	local d = s.data
 	local now = os.clock()
 	if r.kind == "gems" then
-		return "+" .. Format.num(addGems(s, r.amount * (1 + math.floor((d.bestZone or 1) / 3)))) .. " GEMS"
+		return "+" .. Format.num(addGems(s, r.amount * (1 + math.floor(Config.zoneDepth(d.bestZone) / 3)))) .. " GEMS"
 	elseif r.kind == "keys" then
 		d.keys = (d.keys or 0) + r.amount
 		return "+" .. r.amount .. " GEM CRATES"
@@ -1001,9 +1001,6 @@ DigFn.OnServerInvoke = function(player)
 		return false, "Not ready"
 	end
 	local d = s.data
-	if d.world then
-		return false, "LEAVE THE WORLD TO DIG DEEPER"
-	end
 	local nxt = Config.Zones[d.zone + 1]
 	if not nxt then
 		return false, "DEEPEST ZONE REACHED"
@@ -1378,6 +1375,20 @@ local function onPlayerAdded(player)
 	data.perm = type(data.perm) == "table" and data.perm or {}
 	data.bp = type(data.bp) == "table" and data.bp or {}
 	data.levelRewards = type(data.levelRewards) == "table" and data.levelRewards or {}
+	-- v0.12 save migration: 15 zones -> 21 zones (the six worlds became zones 3/6/9/12/15/18)
+	if data.zoneVer == nil then
+		data.zone = Config.ZoneFromOld[data.zone or 1] or 1
+		data.bestZone = Config.ZoneFromOld[data.bestZone or 1] or data.zone
+		if data.digging then
+			local nxt = Config.Zones[data.zone + 1]
+			data.golemHp = nxt and math.min(data.golemHp or 0, nxt.golemHp) or 0
+			data.digging = nxt ~= nil and data.golemHp > 0
+		end
+		data.world = nil
+		data.zoneVer = 2
+	end
+	data.zone = math.clamp(data.zone or 1, 1, #Config.Zones)
+	data.bestZone = math.clamp(math.max(data.bestZone or 1, data.zone), 1, #Config.Zones)
 	data.spinMark = type(data.spinMark) == "number" and data.spinMark or (os.time() - Config.Spin.every) -- first spin is free
 	data.relicEquip = type(data.relicEquip) == "table" and data.relicEquip or {}
 	data.settings = type(data.settings) == "table" and data.settings or {}
@@ -1531,7 +1542,7 @@ task.spawn(function()
 			if now >= s.nextStar then
 				spawnStar(s, now)
 			end
-			local w = s.data.world
+			local w = Config.zoneTheme(s.data.zone)
 			if w and now >= s.nextWorldEvent and not (s.event and now < s.event.expires) then
 				s.starCount += 1
 				local ev = Config.WorldById[w] and Config.WorldById[w].event
@@ -1633,7 +1644,7 @@ local productHandlers = {
 	starter = function(s)
 		local d = s.data
 		d.starterBought = true
-		d.gems += math.floor(250 * (1 + ((d.bestZone or 1) - 1) / 2) * 3 ^ math.min(30, d.ascensions or 0))
+		d.gems += math.floor(250 * (1 + (Config.zoneDepth(d.bestZone) - 1) / 2) * 3 ^ math.min(30, d.ascensions or 0))
 		s.megaUntil = math.max(os.clock(), s.megaUntil) + 1800
 		openCrateFor(s, "cosmic", 3, true)
 	end,
@@ -1645,11 +1656,11 @@ local productHandlers = {
 	end,
 	gems = function(s)
 		local d = s.data
-		d.gems += math.floor(25 * (1 + ((d.bestZone or 1) - 1) / 2) * 3 ^ math.min(30, d.ascensions or 0))
+		d.gems += math.floor(25 * (1 + (Config.zoneDepth(d.bestZone) - 1) / 2) * 3 ^ math.min(30, d.ascensions or 0))
 	end,
 	gemsbig = function(s)
 		local d = s.data
-		d.gems += math.floor(250 * (1 + ((d.bestZone or 1) - 1) / 2) * 3 ^ math.min(30, d.ascensions or 0))
+		d.gems += math.floor(250 * (1 + (Config.zoneDepth(d.bestZone) - 1) / 2) * 3 ^ math.min(30, d.ascensions or 0))
 	end,
 	skipgolem = function(s)
 		if not skipGolem(s) then
@@ -1871,7 +1882,7 @@ ClaimQuest.OnServerInvoke = function(player, i)
 		return false, "NOT DONE YET"
 	end
 	it.claimed = true
-	local gems = addGems(s, Config.QuestReward.gems * (1 + math.floor((d.bestZone or 1) / 3)))
+	local gems = addGems(s, Config.QuestReward.gems * (1 + math.floor(Config.zoneDepth(d.bestZone) / 3)))
 	d.keys = (d.keys or 0) + Config.QuestReward.keys
 	local msg = "+" .. Format.num(gems) .. " GEMS  +1 GEM CRATE"
 	local all = true
@@ -1996,32 +2007,6 @@ GetBoards.OnServerInvoke = function(player)
 end
 
 ---------------------------------------------------------------- worlds + playtime gifts (v0.10)
-EnterWorld.OnServerInvoke = function(player, id)
-	local s = sessions[player]
-	if not s then
-		return false, "Not ready"
-	end
-	local d = s.data
-	if id == nil or id == "" then
-		d.world = nil
-		s.event = nil
-		s.dirty = true
-		return true
-	end
-	local w = type(id) == "string" and Config.WorldById[id]
-	if not w then
-		return false, "UNKNOWN WORLD"
-	end
-	if (d.bestZone or 1) < w.unlock then
-		return false, "REACH ZONE " .. w.unlock .. " TO UNLOCK"
-	end
-	d.world = w.id
-	s.event = nil
-	s.nextWorldEvent = os.clock() + 12
-	s.dirty = true
-	return true
-end
-
 ClaimGift.OnServerInvoke = function(player, i)
 	local s = sessions[player]
 	local g = type(i) == "number" and Config.PlaytimeGifts[i]
@@ -2038,7 +2023,7 @@ ClaimGift.OnServerInvoke = function(player, i)
 	local d = s.data
 	local msg
 	if g.kind == "gems" then
-		msg = "+" .. Format.num(addGems(s, g.amount * (1 + math.floor((d.bestZone or 1) / 3)))) .. " GEMS"
+		msg = "+" .. Format.num(addGems(s, g.amount * (1 + math.floor(Config.zoneDepth(d.bestZone) / 3)))) .. " GEMS"
 	elseif g.kind == "crate" then
 		d.keys = (d.keys or 0) + g.amount
 		msg = "+" .. g.amount .. " GEM CRATE" .. (g.amount > 1 and "S" or "")
@@ -2094,7 +2079,7 @@ SpinFn.OnServerInvoke = function(player)
 	local p = sp.prizes[idx]
 	local msg
 	if p.kind == "gems" then
-		msg = "+" .. Format.num(addGems(s, p.amount * (1 + math.floor((d.bestZone or 1) / 3)))) .. " GEMS"
+		msg = "+" .. Format.num(addGems(s, p.amount * (1 + math.floor(Config.zoneDepth(d.bestZone) / 3)))) .. " GEMS"
 	elseif p.kind == "coins" then
 		local c = incomeCoins(s, p.minutes)
 		addCoins(s, c)

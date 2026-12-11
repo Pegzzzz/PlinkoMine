@@ -599,7 +599,7 @@ function Board:setGolem(alive, hp, max)
 	if g.alive and not was then
 		-- v0.11: every zone has its own boss
 		local zi = (self.app.state.zone or 1) + 1
-		Style.setImage(self.golemV.im, "boss_" .. zi, C(255, 255, 255))
+		Style.setImage(self.golemV.im, (Config.Zones[zi] or {}).boss or ("boss_" .. zi), C(255, 255, 255))
 		self.golemV.im.ImageColor3 = C(255, 255, 255)
 		self.golemV.im.ImageTransparency = 0
 		self.bossT = 0
@@ -675,10 +675,7 @@ function Board:setZone(zone, worldId)
 	self.worldId = worldId
 	local z = Mine.zone(zone)
 	local w = worldId and Config.WorldById[worldId]
-	if w then
-		z = { sky = w.sky, tint = w.tint, amb = w.tint }
-	end
-	Style.setImage(self.backdrop, w and ("bg_world_" .. w.id) or ("bg_zone_" .. zone), z.sky)
+	Style.setImage(self.backdrop, z.bg or ("bg_zone_" .. zone), z.sky)
 	if self.darkOverlay then
 		self.darkOverlay.BackgroundTransparency = 1
 	end
@@ -703,7 +700,7 @@ function Board:setZone(zone, worldId)
 		self:flash()
 	end
 	if self.app.onZoneLook then
-		self.app:onZoneLook(w and ("world_" .. w.id) or zone)
+		self.app:onZoneLook(z.music or zone)
 	end
 	if w and not first then
 		self:floatText(CX, H * 0.35, "WELCOME TO " .. w.name .. "!", z.tint, 22)

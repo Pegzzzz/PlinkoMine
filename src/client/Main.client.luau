@@ -233,17 +233,6 @@ function App:openCrate(id, quiet)
 	return ok
 end
 
-function App:enterWorld(id)
-	local ok, res = Remotes.EnterWorld:InvokeServer(id or "")
-	if ok then
-		self:sound("levelup", 0)
-		self.board:flash()
-		self.ui:showBanner(id and ("ENTERED " .. Config.WorldById[id].name) or "BACK TO THE MINE!", Colors.neon)
-	else
-		fail(res)
-	end
-end
-
 function App:buyProduct(key)
 	for _, p in Config.Products do
 		if p.key == key then
@@ -367,7 +356,7 @@ function App:applyState(st)
 	self.expiry.fever = now + (st.feverLeft or 0)
 	self.expiry.golden = now + (st.goldenLeft or 0)
 	self.board:setZone(st.zone, st.world)
-	self.board:setGolem(st.digging and not st.world, st.golemHp or 0, st.golemMax or 1)
+	self.board:setGolem(st.digging, st.golemHp or 0, st.golemMax or 1)
 	self.board:refreshOres(old ~= nil)
 	self.board:refreshCarts()
 	self.ui:refresh()
