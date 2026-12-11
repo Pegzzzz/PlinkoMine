@@ -1,6 +1,13 @@
-# Plinko Miner (v0.7)
+# Plinko Miner (v0.8)
 
 A 2D neon pixel-art Roblox game. Drop pickaxes into a classic plinko triangle of round ore orbs. Each ore a pickaxe touches drops a nugget (ores never break), and nuggets fall into 13 minecarts that multiply them. Corner carts are rare but start higher and grow the most per upgrade. Upgrade MORE ORE! to turn plain rocks into ore, SHINY SNIFFER for fancier ores, and each cart on its own. Bonk the golem guarding each zone to dig deeper (15 zones, from PEBBLE PIT to THE END?), rebirth for gems, buy permanent perks, and do it again. Menus are foldable sections on both sides of the board.
+
+New in v0.8:
+- **Quality of life**: UPGRADE ALL carts (buys the cheapest cart over and over), AUTO carts, AUTO DIG (digs the moment you can afford the next zone, on by default), AUTO SKILLS (store pass, or free after your first ascension).
+- **Lucky stars**: a star flies across the board every minute or two. Click it for a random event: GOLDEN HOUR (coins x3), PICKAXE FRENZY, METEOR SHOWER, GIANT PICKAXE, GEM GOBLIN (catch him!), PINATA (whack it 10 times) or CASH RAIN.
+- **4 new upgrades**: GOLEM GRINDER, CRITICAL BONK (x10 nuggets), STAR CATCHER, LUCKY CHARM.
+- **3 new ores** (Bubblegumite, Robotium Beep, Infinitite) and **3 new pickaxes** (VOID BREAKER: black hole, CHRONO CHOPPER: echo hits, INFINITY PICK: all powers x3 and coins x2).
+- **Store**: 7 game passes and 10 developer products with icons and prices (see below to switch them on).
 
 New in v0.7:
 - **Living ores**: every ore has googly eyes that follow the pickaxes, blinks, and wobbles when hit. Plain rocks sleep (and snore) until MORE ORE! wakes them up.
@@ -40,7 +47,8 @@ Install [Rojo](https://rojo.space) (the VS Code extension plus the Studio plugin
 | `src/client/UI.luau` | Shop, rebirth, store, skills and drop controls |
 
 ## Turning on monetization
-Create the Game Passes and Developer Products on the Creator Dashboard, then paste their IDs into `Config.GamePasses` / `Config.Products`. Items with id `0` show as "SOON".
+Every pass and product is listed in `Config.GamePasses` / `Config.Products` with its price. Items with id `0` show as "SOON".
+Either create them on the Creator Dashboard and paste their IDs in, or give the Open Cloud API key the **game-pass** and **developer-product** read/write permissions so they can be created automatically.
 
 ## Testing helpers
 In `Config.Studio`: `GrantAllPasses = true` gives you every pass in Studio, and `StartCoins = 1e6` gives you coins in Studio.

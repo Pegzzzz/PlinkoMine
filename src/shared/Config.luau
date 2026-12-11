@@ -8,7 +8,7 @@ local C = Color3.fromRGB
 
 local Config = {}
 
-Config.Version = "0.7.0"
+Config.Version = "0.8.0"
 Config.DataStoreName = "PlinkoMine_v3"
 
 -- Board geometry (design pixels; the UI scales it to the screen).
@@ -35,6 +35,19 @@ Config.Board = {
 
 -- Uploaded sprite ids ("rbxassetid://123"). Empty = drawn with coloured squares instead.
 Config.Images = {
+	goblin = "rbxassetid://132386172552653",
+	pinata = "rbxassetid://81912780013714",
+	lucky_star = "rbxassetid://125334616647156",
+	icon_x2 = "rbxassetid://86587698099213",
+	icon_gift = "rbxassetid://108451727746848",
+	icon_clover = "rbxassetid://111047383278494",
+	icon_skip = "rbxassetid://90176831888265",
+	ore_bubblegum = "rbxassetid://125292897068382",
+	ore_robotium = "rbxassetid://102418833179326",
+	ore_infinitite = "rbxassetid://114091232509934",
+	pick_void = "rbxassetid://113142514959453",
+	pick_chrono = "rbxassetid://81394959032255",
+	pick_infinity = "rbxassetid://121566178290248",
 	bg_zone_1 = "rbxassetid://106704345293155",
 	bg_zone_2 = "rbxassetid://139425404950339",
 	bg_zone_3 = "rbxassetid://119556739904453",
@@ -136,6 +149,9 @@ Config.Ores = {
 	{ id = "prismite", name = "Prismite Pop", value = 220000, hard = 8, color = C(90, 255, 220) },
 	{ id = "chronium", name = "Chronium Tick-Tock", value = 550000, hard = 9, color = C(255, 170, 40) },
 	{ id = "omeganite", name = "Omeganite", value = 1400000, hard = 10, color = C(255, 240, 255) },
+	{ id = "bubblegum", name = "Bubblegumite", value = 3600000, hard = 11, color = C(255, 110, 200) },
+	{ id = "robotium", name = "Robotium Beep", value = 9000000, hard = 12, color = C(80, 255, 160) },
+	{ id = "infinitite", name = "Infinitite", value = 24000000, hard = 13, color = C(255, 230, 80) },
 }
 
 -- Pickaxe tiers (bought in the shop). Tier n mines ores with hard <= n.
@@ -154,6 +170,9 @@ Config.Pickaxes = {
 	{ name = "RAINBOW", title = "RAINBOW RAKER", cost = 4e+16, power = 11000, trait = "rainbow", traitName = "RAINBOW LUCK", traitDesc = "2% of nuggets are RAINBOW (x25)" },
 	{ name = "DRAGON", title = "DRAGON DIGGER", cost = 3e+18, power = 30000, trait = "twin", traitName = "TWIN DROP", traitDesc = "Every drop throws 2 pickaxes" },
 	{ name = "OMEGA", title = "OMEGA OBLITERATOR", cost = 2e+20, power = 85000, trait = "omega", traitName = "OMEGA", traitDesc = "All powers twice as strong" },
+	{ name = "VOID", title = "VOID BREAKER", cost = 1.5e+22, power = 240000, trait = "gravity", traitName = "BLACK HOLE", traitDesc = "Nuggets get sucked into the best cart nearby" },
+	{ name = "CHRONO", title = "CHRONO CHOPPER", cost = 1.2e+24, power = 700000, trait = "echo", traitName = "ECHO HIT", traitDesc = "12% of hits happen twice" },
+	{ name = "INFINITY", title = "INFINITY PICK", cost = 1e+26, power = 2000000, trait = "infinity", traitName = "INFINITY", traitDesc = "All powers x3 and coins x2" },
 }
 
 -- Zones. Dig deeper (coins) -> a golem blocks the board -> break it -> new zone.
@@ -170,11 +189,11 @@ Config.Zones = {
 	{ name = "THE VOID-O", golem = "NOTHING NED", maxOre = 13, mult = 256, digCost = 5e+14, golemHp = 3e+07, tint = C(200, 90, 255), sky = C(40, 0, 80), ambient = "star", amb = C(220, 180, 255) },
 	{ name = "COSMIC DISCO", golem = "GALAXY GUS", maxOre = 14, mult = 512, digCost = 5e+15, golemHp = 8e+07, tint = C(120, 140, 255), sky = C(10, 0, 50), ambient = "star", amb = C(255, 255, 255) },
 	-- endgame zones (after the first ascension most players live here)
-	{ name = "CANDY CAVERNS", golem = "GUMMY GOLIATH", maxOre = 15, mult = 1024, digCost = 1.5e+17, golemHp = 3e+08, tint = C(255, 140, 220), sky = C(90, 20, 80), ambient = "sparkle", amb = C(255, 200, 240) },
-	{ name = "ROBOT FACTORY", golem = "BEEP-BOOP 3000", maxOre = 15, mult = 2048, digCost = 5e+18, golemHp = 1.2e+09, tint = C(120, 255, 200), sky = C(10, 40, 50), ambient = "ember", amb = C(120, 255, 220) },
-	{ name = "DREAMLAND", golem = "SNOOZE KING", maxOre = 16, mult = 4096, digCost = 1.6e+20, golemHp = 5e+09, tint = C(180, 160, 255), sky = C(40, 30, 100), ambient = "spore", amb = C(220, 210, 255) },
-	{ name = "GLITCH ZONE", golem = "ERR0R GOLEM", maxOre = 16, mult = 8192, digCost = 5e+21, golemHp = 2e+10, tint = C(60, 255, 120), sky = C(0, 30, 10), ambient = "sparkle", amb = C(60, 255, 120) },
-	{ name = "THE END?", golem = "THE LAST ROCK", maxOre = 17, mult = 16384, digCost = 1.6e+23, golemHp = 8e+10, tint = C(255, 255, 255), sky = C(30, 30, 40), ambient = "star", amb = C(255, 255, 255) },
+	{ name = "CANDY CAVERNS", golem = "GUMMY GOLIATH", maxOre = 16, mult = 1024, digCost = 1.5e+17, golemHp = 3e+08, tint = C(255, 140, 220), sky = C(90, 20, 80), ambient = "sparkle", amb = C(255, 200, 240) },
+	{ name = "ROBOT FACTORY", golem = "BEEP-BOOP 3000", maxOre = 17, mult = 2048, digCost = 1e+19, golemHp = 2e+09, tint = C(120, 255, 200), sky = C(10, 40, 50), ambient = "ember", amb = C(120, 255, 220) },
+	{ name = "DREAMLAND", golem = "SNOOZE KING", maxOre = 18, mult = 4096, digCost = 6e+20, golemHp = 1.2e+10, tint = C(180, 160, 255), sky = C(40, 30, 100), ambient = "spore", amb = C(220, 210, 255) },
+	{ name = "GLITCH ZONE", golem = "ERR0R GOLEM", maxOre = 19, mult = 8192, digCost = 4e+22, golemHp = 7e+10, tint = C(60, 255, 120), sky = C(0, 30, 10), ambient = "sparkle", amb = C(60, 255, 120) },
+	{ name = "THE END?", golem = "THE LAST ROCK", maxOre = 20, mult = 16384, digCost = 3e+24, golemHp = 4e+11, tint = C(255, 255, 255), sky = C(30, 30, 40), ambient = "star", amb = C(255, 255, 255) },
 }
 function Config.golemGems(zone)
 	return 2 + zone
@@ -192,6 +211,10 @@ Config.Upgrades = {
 	{ id = "combo", name = "COMBO CRAZE", desc = "Fast catches build a combo", icon = "icon_trails", baseCost = 1500, growth = 1.9, max = 20 },
 	{ id = "blast", name = "KABOOM!", desc = "Hits can blow up nearby ores", icon = "skill_tnt", baseCost = 5000, growth = 2, max = 20 },
 	{ id = "treasure", name = "TREASURE NOSE", desc = "Chests pop up more often", icon = "chest", baseCost = 3000, growth = 2, max = 15 },
+	{ id = "grinder", name = "GOLEM GRINDER", desc = "Hit golems harder", icon = "skill_punch", baseCost = 2000, growth = 2.4, max = 25 },
+	{ id = "crit", name = "CRITICAL BONK", desc = "Chance a nugget is worth x10", icon = "icon_fever", baseCost = 20000, growth = 2.1, max = 25 },
+	{ id = "stars", name = "STAR CATCHER", desc = "Lucky stars fly by more often", icon = "lucky_star", baseCost = 8000, growth = 2.3, max = 10 },
+	{ id = "luck", name = "LUCKY CHARM", desc = "More golden & rainbow nuggets", icon = "icon_clover", baseCost = 1e+06, growth = 2.2, max = 20 },
 }
 
 -- Minecarts: each one is upgraded on its own (tap a cart). Carts are indexed by
@@ -340,17 +363,37 @@ Config.Combo = { window = 1.0, perCatch = 0.01 }
 -- Monetization. Put your real IDs here after creating them on the Creator Dashboard.
 -- An id of 0 shows the item as "SOON" and it can't be bought.
 Config.GamePasses = {
-	{ key = "x2coins", id = 0, name = "2X COINS", desc = "Double coins forever" },
-	{ key = "autodrop", id = 0, name = "AUTO DROP", desc = "Auto-drop from the start" },
-	{ key = "extraballs", id = 0, name = "+2 PICKAXES", desc = "Two extra pickaxes on the board" },
-	{ key = "vip", id = 0, name = "VIP", desc = "x1.5 coins, ROYAL trail, chat tag" },
-	{ key = "x2gems", id = 0, name = "2X GEMS", desc = "Double gems from everything" },
+	{ key = "x2coins", id = 0, price = 249, icon = "icon_x2", name = "2X COINS", desc = "Double coins forever" },
+	{ key = "vip", id = 0, price = 399, icon = "icon_ascend", name = "VIP", desc = "x1.5 coins, ROYAL trail, chat tag" },
+	{ key = "lucky", id = 0, price = 299, icon = "icon_clover", name = "LUCKY", desc = "x2 golden/rainbow nuggets, x2 lucky stars" },
+	{ key = "extraballs", id = 0, price = 199, icon = "skill_multiball", name = "+2 PICKAXES", desc = "Two extra pickaxes on the board" },
+	{ key = "x2gems", id = 0, price = 199, icon = "icon_gem", name = "2X GEMS", desc = "Double gems from everything" },
+	{ key = "autobuy", id = 0, price = 149, icon = "icon_coin", name = "AUTO BUY", desc = "Auto-buys upgrades from the start" },
+	{ key = "autoskills", id = 0, price = 149, icon = "icon_skills", name = "AUTO SKILLS", desc = "Uses your skills when ready" },
 }
 Config.Products = {
-	{ key = "coins", id = 0, name = "COIN BAG", desc = "Coins (scales with progress)" },
-	{ key = "gems", id = 0, name = "25 GEMS", desc = "Spend on perks, skills & trails" },
-	{ key = "cooldowns", id = 0, name = "RECHARGE", desc = "Reset all skill cooldowns" },
-	{ key = "megarush", id = 0, name = "MEGA RUSH", desc = "x2 coins for 10 minutes" },
+	{ key = "coins", id = 0, price = 25, icon = "icon_coin", name = "COIN BAG", desc = "10 minutes of coins" },
+	{ key = "coinsbig", id = 0, price = 99, icon = "icon_x2", name = "COIN VAULT", desc = "1 hour of coins" },
+	{ key = "megarush", id = 0, price = 49, icon = "icon_fever", name = "2X COINS 15 MIN", desc = "Stacks with everything" },
+	{ key = "skipgolem", id = 0, price = 29, icon = "golem", name = "SKIP GOLEM", desc = "Smash the golem right now" },
+	{ key = "skipzone", id = 0, price = 79, icon = "icon_skip", name = "SKIP ZONE", desc = "Jump straight to the next zone" },
+	{ key = "gems", id = 0, price = 49, icon = "icon_gem", name = "25 GEMS", desc = "Spend on perks, skills & trails" },
+	{ key = "gemsbig", id = 0, price = 299, icon = "icon_gift", name = "200 GEMS", desc = "A big pile of gems" },
+	{ key = "fever", id = 0, price = 25, icon = "icon_fever", name = "FEVER NOW", desc = "Start a FEVER right away" },
+	{ key = "star", id = 0, price = 19, icon = "lucky_star", name = "LUCKY STAR", desc = "Summon a lucky star" },
+	{ key = "cooldowns", id = 0, price = 15, icon = "icon_skills", name = "RECHARGE", desc = "Reset all skill cooldowns" },
+}
+
+-- LUCKY STARS fly across the board every so often. Click one for a random event.
+Config.Stars = { minGap = 70, maxGap = 140, life = 9 }
+Config.Events = {
+	{ id = "golden", name = "GOLDEN HOUR!", desc = "Coins x3 for 30s", weight = 3, duration = 30 },
+	{ id = "frenzy", name = "PICKAXE FRENZY!", desc = "Way more pickaxes", weight = 3, duration = 20 },
+	{ id = "meteors", name = "METEOR SHOWER!", desc = "Meteors smash the ores", weight = 2 },
+	{ id = "giant", name = "GIANT PICKAXE!", desc = "A huge pickaxe crashes down", weight = 2 },
+	{ id = "goblin", name = "GEM GOBLIN!", desc = "Catch him for gems!", weight = 2, duration = 8 },
+	{ id = "pinata", name = "PINATA!", desc = "Click it 10 times!", weight = 2, duration = 12, clicks = 10 },
+	{ id = "cash", name = "CASH RAIN!", desc = "Free coins!", weight = 2 },
 }
 
 -- Optional sound asset ids, e.g. "rbxassetid://12345". Empty = silent.

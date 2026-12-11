@@ -98,6 +98,9 @@ local App = {
 	auto = false,
 	autoBuy = false,
 	buyMode = "one",
+	autoDig = true,
+	autoCarts = false,
+	autoSkills = false,
 	expiry = {},
 	cooldownEnd = {},
 	skillTotal = {},
@@ -199,6 +202,7 @@ function App:applyState(st)
 	end
 	self.board:setFeverProgress(st.fever or 0, st.feverLeft or 0)
 	self.expiry.fever = now + (st.feverLeft or 0)
+	self.expiry.golden = now + (st.goldenLeft or 0)
 	self.board:setZone(st.zone)
 	self.board:setGolem(st.digging, st.golemHp or 0, st.golemMax or 1)
 	self.board:refreshOres(old ~= nil)
@@ -398,6 +402,77 @@ function App:claimDaily()
 	end
 end
 
+function App:buyAllCarts(quiet)
+	local ok, res = Remotes.BuyAllCarts:InvokeServer()
+	if ok then
+		self:sound("buy", 0.05)
+		if not quiet then
+			self.ui:toast("CARTS +" .. res .. " LEVELS", C3(40, 90, 40))
+		end
+	elseif not quiet then
+		fail(res)
+	end
+end
+
+function App:toggleAutoSkills()
+	if not self.stats.autoSkills then
+		fail("AUTO SKILLS: GET THE PASS IN THE STORE, OR ASCEND ONCE")
+		self.ui:show("store")
+		return
+	end
+	self.autoSkills = not self.autoSkills
+	self.ui:refresh()
+end
+
+-- lucky star clicked: the server picks a random event
+function App:clickStar(n)
+	local res = Remotes.ClickStar:InvokeServer(n)
+	if not res then
+		return
+	end
+	local def
+	for _, e in Config.Events do
+		if e.id == res.id then
+			def = e
+		end
+	end
+	self:sound("rainbow", 0)
+	self.ui:showBanner(def and def.name or "LUCKY!", Color3.fromHSV(math.random(), 0.6, 1))
+	local b = self.board
+	b:celebrate(nil, 50)
+	if res.id == "golden" then
+		self.expiry.golden = os.clock() + (res.duration or 30)
+	elseif res.id == "frenzy" then
+		self.expiry.frenzy = os.clock() + (res.duration or 20)
+	elseif res.id == "meteors" then
+		b:meteorShower(6 + math.floor((self.state.zone or 1) / 3))
+	elseif res.id == "giant" then
+		b:spawnGiant()
+	elseif res.id == "goblin" then
+		b:showGoblin(res.n, res.duration)
+	elseif res.id == "pinata" then
+		b:showPinata(res.n, res.duration)
+	elseif res.id == "cash" then
+		b:cashRain(res.coins)
+	end
+end
+
+function App:eventClick(n)
+	local res = Remotes.EventClick:InvokeServer(n)
+	if not res then
+		return nil
+	end
+	if res.done then
+		self:sound("jackpot", 0)
+		if res.gems then
+			self.ui:showBanner("GOBLIN CAUGHT! +" .. res.gems .. " GEMS", Colors.gem)
+		elseif res.coins then
+			self.ui:showBanner("PINATA POPPED! +" .. Format.num(res.coins), Colors.gold)
+		end
+	end
+	return res
+end
+
 function App:toggleAutoBuy()
 	if not self.stats.autoBuy then
 		fail("UNLOCK AUTO BUY WITH GEMS (REBIRTH)")
@@ -536,6 +611,9 @@ end)
 Remotes.Chest.OnClientEvent:Connect(function(n, peg, life)
 	App.board:showChest(n, peg, life)
 end)
+Remotes.Star.OnClientEvent:Connect(function(n, life)
+	App.board:showStar(n, life)
+end)
 
 Remotes.Notify.OnClientEvent:Connect(function(text)
 	App.ui:showBanner(text, Colors.gold)
@@ -571,6 +649,30 @@ task.spawn(function()
 		task.wait(0.4)
 		if App.autoBuy then
 			pcall(App.autoBuyStep, App)
+		end
+		local st = App.state
+		-- auto dig: start digging the moment the next zone is affordable
+		local nxt = Config.Zones[(st.zone or 1) + 1]
+		if App.autoDig and nxt and not st.digging and st.coins >= nxt.digCost and not App.digBusy then
+			App.digBusy = true
+			pcall(App.dig, App)
+			App.digBusy = false
+		end
+		-- auto carts
+		if App.autoCarts and os.clock() >= (App.nextAutoCarts or 0) then
+			App.nextAutoCarts = os.clock() + 1.5
+			pcall(App.buyAllCarts, App, true)
+		end
+		-- auto skills
+		if App.autoSkills and App.stats.autoSkills then
+			for _, id in st.loadout or {} do
+				if id ~= "" and App:skillRemaining(id) <= 0 and Stats.skillById[id] and (st.bestZone or 1) >= Stats.skillById[id].unlock then
+					if id ~= "punch" or st.digging then
+						task.spawn(App.useSkill, App, id)
+						break
+					end
+				end
+			end
 		end
 	end
 end)

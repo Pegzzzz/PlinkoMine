@@ -43,6 +43,7 @@ local GOLD = Style.Colors.gold
 local TIER_GLOW = {
 	C(200, 160, 100), C(180, 180, 190), C(230, 230, 240), C(255, 220, 60), C(80, 240, 240), C(200, 130, 255),
 	C(255, 160, 40), C(255, 80, 220), C(60, 255, 200), C(255, 120, 200), C(255, 60, 40), C(255, 255, 255),
+	C(170, 60, 255), C(255, 200, 80), C(255, 140, 230),
 }
 
 local Board = {}
@@ -724,7 +725,7 @@ function Board:bindInput()
 	self.container.InputBegan:Connect(function(input)
 		local t = input.UserInputType
 		if t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch then
-			if self:inCartArea(input.Position.Y) then
+			if self:inCartArea(input.Position.Y) or self.overClickable then
 				return
 			end
 			self.holding = true
@@ -834,7 +835,14 @@ function Board:spawnPick(x, kind, y)
 		b.vx = 0
 	end
 	b.tier = st.pickTier or 0
+	b.r = PR
+	if b.kind == "giant" then
+		b.r = 26
+		b.energy = math.huge
+		b.vx = 0
+	end
 	local f = self:getPickFrame()
+	f.Size = UDim2.fromOffset(b.kind == "giant" and 84 or 22, b.kind == "giant" and 84 or 22)
 	Style.setImage(f, Stats.pickaxeImage(st.pickTier), C(200, 160, 100))
 	f.ImageColor3 = C(255, 255, 255)
 	local glow = f.Glow
@@ -915,7 +923,11 @@ function Board:spawnNugget(peg, id, vx)
 	local lane0 = Mine.cartAt(peg.x)
 	local magnetSkill = self.app:active("magnet")
 	local reach = magnetSkill and 2 or 1
-	if magnetSkill or (Stats.hasTrait(self.app.stats.pickTier or 0, "magnet") and self.rng:NextNumber() < 0.25 * (self.app.stats.traitPower or 1)) then
+	local gravity = Stats.hasTrait(self.app.stats.pickTier or 0, "gravity") and self.rng:NextNumber() < 0.3
+	if gravity then
+		reach = 3
+	end
+	if magnetSkill or gravity or (Stats.hasTrait(self.app.stats.pickTier or 0, "magnet") and self.rng:NextNumber() < 0.25 * (self.app.stats.traitPower or 1)) then
 		local best, bm = lane0, (self.carts[lane0] and self.carts[lane0].mult or 1)
 		for k = math.max(1, lane0 - reach), math.min(B.Carts, lane0 + reach) do
 			local m = self.carts[k] and self.carts[k].mult or 1
@@ -1024,13 +1036,16 @@ function Board:stepPick(b, h)
 	if b.kind == "drill" then
 		b.vx = 0
 		b.vy = 300
+	elseif b.kind == "giant" then
+		b.vx = math.sin(b.life * 2) * 60
+		b.vy = 230
 	else
 		local slow = self.app:active("warp")
 		b.vy = math.min(b.vy + B.Gravity * (slow and 0.3 or 1) * h, slow and 260 or 950)
 	end
 	b.x += b.vx * h
 	b.y += b.vy * h
-	collideWalls(b, PR)
+	collideWalls(b, b.r or PR)
 
 	if b.y > B.Top - B.RowGap and b.y < B.CartTop then
 		local ri = math.floor((b.y - B.Top) / B.RowGap + 0.5)
@@ -1054,7 +1069,7 @@ function Board:stepPick(b, h)
 		end
 	end
 
-	if b.kind ~= "drill" then
+	if b.kind ~= "drill" and b.kind ~= "giant" then
 		unstick(b, h, self.rng)
 	end
 	if b.y > B.CartTop then
@@ -1065,14 +1080,18 @@ function Board:stepPick(b, h)
 end
 
 function Board:pickVsPeg(b, peg)
-	local reach = PEGR + PR
+	local reach = PEGR + (b.r or PR)
 	if math.abs(b.x - peg.x) > reach or math.abs(b.y - peg.y) > reach then
 		return
 	end
-	if b.kind == "drill" then
+	if b.kind == "drill" or b.kind == "giant" then
 		if not b.hitCd[peg] and (b.x - peg.x) ^ 2 + (b.y - peg.y) ^ 2 < reach * reach then
-			b.hitCd[peg] = 0.5
+			b.hitCd[peg] = b.kind == "giant" and 99 or 0.5
 			self:hitPeg(b, peg)
+			if b.kind == "giant" then
+				self:mineBlock(peg, b)
+				self.shake = math.max(self.shake, 3)
+			end
 		end
 		return
 	end
@@ -1114,7 +1133,7 @@ function Board:pickVsGolem(b)
 	if d >= PR then
 		return
 	end
-	if b.kind ~= "drill" then
+	if b.kind ~= "drill" and b.kind ~= "giant" then
 		local nx, ny = 0, -1
 		if d > 0.001 then
 			nx, ny = dx / d, dy / d
@@ -1129,7 +1148,7 @@ function Board:pickVsGolem(b)
 		b.vx += (self.rng:NextNumber() - 0.5) * 120
 	end
 	if not b.hitCd.golem then
-		b.hitCd.golem = b.kind == "drill" and 0.08 or 0.15
+		b.hitCd.golem = (b.kind == "drill" or b.kind == "giant") and 0.08 or 0.15
 		self:hitGolem(b)
 	end
 end
@@ -1139,6 +1158,8 @@ function Board:hitGolem(b)
 	local mult = 1
 	if b.kind == "tnt" then
 		mult = 5
+	elseif b.kind == "giant" then
+		mult = 10
 	elseif b.kind == "drill" then
 		mult = 1
 	end
@@ -1154,7 +1175,7 @@ function Board:hitGolem(b)
 	self.app:sound("golem", 0.15)
 	if b.kind == "tnt" then
 		self:explode(b, b.x, b.y, 60)
-	elseif b.kind ~= "drill" then
+	elseif b.kind ~= "drill" and b.kind ~= "giant" then
 		b.energy -= 1
 		if b.energy <= 0 then
 			self:shatterPick(b)
@@ -1212,7 +1233,16 @@ function Board:hitPeg(b, peg)
 		end
 		self:floatText(peg.x, peg.y - 16, "ZAP!", C(80, 255, 220), 12)
 	end
-	if b and b.kind ~= "drill" then
+	-- CHRONO power: the hit echoes a moment later
+	if Stats.hasTrait(tier, "echo") and self.rng:NextNumber() < 0.12 then
+		task.delay(0.25, function()
+			if self:pegActive(peg) then
+				self:mineBlock(peg, nil)
+				self:ring(peg.x, peg.y, C(255, 200, 80), 46)
+			end
+		end)
+	end
+	if b and b.kind ~= "drill" and b.kind ~= "giant" then
 		b.energy -= 1
 		if b.energy <= 0 then
 			self:shatterPick(b)
@@ -1568,6 +1598,9 @@ function Board:showRewards(list)
 				self:floatText(x, y - 32, "GOLDEN x5!", GOLD, 15)
 				self:ring(x, B.CartTop, GOLD, 120)
 				self:burst(x, B.CartTop, GOLD, 16)
+			elseif special == "crit" then
+				self:floatText(x, y - 32, "CRIT x10!", C(255, 90, 60), 15)
+				self:ring(x, B.CartTop, C(255, 90, 60), 100)
 			elseif special == "rainbow" then
 				self.app:sound("rainbow", 0)
 				self:floatText(x, y - 40, "RAINBOW x25!!", Color3.fromHSV((self.time * 2) % 1, 0.7, 1), 19)
@@ -1608,6 +1641,205 @@ function Board:showRewards(list)
 			self.golemV.holder.Visible = false
 			self.app:onGolemSmashed(zone, gems)
 		end
+	end
+end
+
+---------------------------------------------------------------- lucky stars & events
+-- a clickable sprite on the board; hovering it stops the click from dropping a pickaxe
+function Board:clickable(name, size, color, onClick)
+	local btn = make("ImageButton", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Size = UDim2.fromOffset(size, size),
+		BackgroundTransparency = 1,
+		Image = Style.imageId(name) or "",
+		ResampleMode = Enum.ResamplerMode.Pixelated,
+		ZIndex = 10,
+		Parent = self.world,
+	})
+	if not Style.imageId(name) then
+		btn.BackgroundTransparency = 0
+		btn.BackgroundColor3 = color
+	end
+	Style.glow({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(2.2, 2.2), ImageTransparency = 0.35, ZIndex = 9, Parent = btn }, color)
+	local sc = make("UIScale", { Parent = btn })
+	btn.MouseEnter:Connect(function()
+		self.overClickable = true
+	end)
+	btn.MouseLeave:Connect(function()
+		self.overClickable = false
+	end)
+	btn.Activated:Connect(onClick)
+	return btn, sc
+end
+
+function Board:showStar(n, life)
+	if self.star then
+		self.star.btn:Destroy()
+	end
+	local fromLeft = self.rng:NextNumber() < 0.5
+	local st = { n = n, t = 0, life = life, fromLeft = fromLeft, y0 = 120 + self.rng:NextNumber() * 260 }
+	st.btn, st.sc = self:clickable("lucky_star", 56, GOLD, function()
+		if self.star ~= st then
+			return
+		end
+		self.star = nil
+		self.overClickable = false
+		local x, y = st.btn.Position.X.Offset, st.btn.Position.Y.Offset
+		st.btn:Destroy()
+		self:burst(x, y, GOLD, 30)
+		self:ring(x, y, GOLD, 160)
+		self.shake = math.max(self.shake, 6)
+		task.spawn(function()
+			self.app:clickStar(n)
+		end)
+	end)
+	self.star = st
+	self:floatText(fromLeft and 110 or W - 110, st.y0 - 44, "LUCKY STAR! CLICK IT!", GOLD, 12)
+	self.app:sound("chest", 0)
+end
+
+function Board:meteorShower(n)
+	for k = 1, n do
+		table.insert(self.meteors, {
+			x = Mine.CX + (self.rng:NextNumber() - 0.5) * 460,
+			y = -40 - k * 70,
+			ty = B.Top + self.rng:NextInteger(2, B.Rows - 1) * B.RowGap,
+		})
+	end
+end
+
+function Board:spawnGiant()
+	local b = self:spawnPick(CX + (self.rng:NextNumber() - 0.5) * 60, "giant", -40)
+	b.frame.Glow.BackgroundColor3 = GOLD
+	b.frame.Glow.BackgroundTransparency = 0.5
+	self.shake = math.max(self.shake, 10)
+end
+
+function Board:cashRain(coins)
+	for _ = 1, 60 do
+		self:particle(self.rng:NextNumber() * W, -10 - self.rng:NextNumber() * 60, (self.rng:NextNumber() - 0.5) * 40, 200 + self.rng:NextNumber() * 200, self.rng:NextNumber() < 0.7 and GOLD or C(255, 255, 255), self.rng:NextInteger(4, 7), 2.2, 300)
+	end
+	self:floatText(CX, H * 0.4, "+" .. Format.num(coins or 0), GOLD, 26)
+	self.app:sound("jackpot", 0)
+end
+
+function Board:endCritter()
+	local c = self.critter
+	if c and c.btn then
+		c.btn:Destroy()
+	end
+	if c and c.rope then
+		c.rope:Destroy()
+	end
+	self.critter = nil
+	self.overClickable = false
+end
+
+function Board:showGoblin(n, dur)
+	self:endCritter()
+	local gb = { n = n, t = 0, life = dur or 8, kind = "goblin", dir = self.rng:NextNumber() < 0.5 and 1 or -1 }
+	gb.btn, gb.sc = self:clickable("goblin", 54, C(90, 220, 90), function()
+		if self.critter ~= gb then
+			return
+		end
+		local x, y = gb.btn.Position.X.Offset, gb.btn.Position.Y.Offset
+		self:endCritter()
+		self:burst(x, y, Style.Colors.gem, 40)
+		self:ring(x, y, Style.Colors.gem, 180)
+		task.spawn(function()
+			self.app:eventClick(n)
+		end)
+	end)
+	self.critter = gb
+	self:floatText(CX, B.CartTop - 110, "CATCH THE GEM GOBLIN!", C(120, 255, 120), 15)
+end
+
+function Board:showPinata(n, dur)
+	self:endCritter()
+	local pn = { n = n, t = 0, life = dur or 12, kind = "pinata", clicks = 0 }
+	pn.btn, pn.sc = self:clickable("pinata", 80, C(255, 120, 200), function()
+		if self.critter ~= pn then
+			return
+		end
+		pn.sc.Scale = 1.3
+		pn.hitT = 0.3
+		local x, y = pn.btn.Position.X.Offset, pn.btn.Position.Y.Offset
+		self:burst(x, y, Color3.fromHSV(self.rng:NextNumber(), 0.7, 1), 10)
+		self.app:sound("hit", 0, 0.8 + pn.clicks * 0.08)
+		task.spawn(function()
+			local res = self.app:eventClick(n)
+			if self.critter ~= pn or not res then
+				return
+			end
+			if res.clicks then
+				pn.clicks = res.clicks
+				pn.count.Text = res.clicks .. " / 10"
+			end
+			if res.done then
+				self:endCritter()
+				self:celebrate(nil, 120)
+				self:ring(x, y, C(255, 120, 200), 260)
+				self.shake = math.max(self.shake, 12)
+			end
+		end)
+	end)
+	pn.rope = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(CX, 75), Size = UDim2.fromOffset(2, 150), BackgroundColor3 = C(240, 230, 210), ZIndex = 9, Parent = self.world })
+	pn.count = Style.label({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 4), Size = UDim2.fromOffset(100, 18), Text = "0 / 10", TextSize = 12, ZIndex = 11, Parent = pn.btn })
+	self.critter = pn
+	self:floatText(CX, 270, "WHACK THE PINATA!", C(255, 150, 220), 15)
+end
+
+function Board:updateEvents(dt)
+	local st = self.star
+	if st then
+		st.t += dt
+		local p = st.t / st.life
+		if p >= 1 then
+			st.btn:Destroy()
+			self.star = nil
+			self.overClickable = false
+		else
+			local x = st.fromLeft and (-30 + p * (W + 60)) or (W + 30 - p * (W + 60))
+			local y = st.y0 + math.sin(st.t * 2.4) * 40
+			st.btn.Position = UDim2.fromOffset(x, y)
+			st.btn.Rotation = st.t * 120
+			st.sc.Scale = 1 + 0.12 * math.sin(st.t * 10)
+			if self.rng:NextNumber() < 0.6 then
+				self:particle(x, y, (st.fromLeft and -1 or 1) * 60, (self.rng:NextNumber() - 0.5) * 40, self.rng:NextNumber() < 0.5 and GOLD or C(255, 255, 255), 4, 0.6, 0)
+			end
+		end
+	end
+	local c = self.critter
+	if not c then
+		return
+	end
+	c.t += dt
+	if c.t >= c.life then
+		local kind = c.kind
+		self:endCritter()
+		self:floatText(CX, H * 0.45, kind == "goblin" and "THE GOBLIN GOT AWAY!" or "THE PINATA FLEW OFF!", C(200, 200, 220), 13)
+	elseif c.kind == "goblin" then
+		-- zig-zags along the bottom, hopping
+		local p = c.t / c.life
+		local x = c.dir > 0 and (40 + p * (W - 80)) or (W - 40 - p * (W - 80))
+		x += math.sin(c.t * 3) * 50
+		local y = B.CartTop - 40 - math.abs(math.sin(c.t * 8)) * 26
+		c.btn.Position = UDim2.fromOffset(x, y)
+		c.btn.Rotation = math.sin(c.t * 16) * 10
+		if self.rng:NextNumber() < 0.3 then
+			self:particle(x, y + 20, 0, -40, Style.Colors.gem, 3, 0.5)
+		end
+	else
+		-- pinata swings on its rope
+		local a = math.sin(c.t * 2.2) * 0.35
+		local x, y = CX + math.sin(a) * 190, 190 * math.cos(a)
+		-- GUI objects rotate around their centre, so the rope is placed at its midpoint
+		c.rope.Position = UDim2.fromOffset(CX + math.sin(a) * 75, 75 * math.cos(a))
+		c.rope.Rotation = -math.deg(a)
+		c.btn.Position = UDim2.fromOffset(x, y)
+		c.btn.Rotation = -math.deg(a) + ((c.hitT or 0) > 0 and math.sin(c.t * 60) * 15 or 0)
+		c.hitT = (c.hitT or 0) - dt
+		c.sc.Scale = 1 + (c.sc.Scale - 1) * math.exp(-dt * 10)
 	end
 end
 
@@ -1795,6 +2027,7 @@ function Board:update(dt)
 
 	self:updateAmbient(dt)
 	self:stepMeteors(dt)
+	self:updateEvents(dt)
 	for _, bl in self.blobs do
 		local a = self.time * bl.sp + bl.ph
 		bl.f.Position = UDim2.fromOffset(CX + math.cos(a) * W * 0.35, H * 0.5 + math.sin(a * 1.3) * H * 0.35)
@@ -1912,7 +2145,12 @@ function Board:update(dt)
 	if self.flashFrame.BackgroundTransparency < 1 then
 		self.flashFrame.BackgroundTransparency = math.min(1, self.flashFrame.BackgroundTransparency + dt * 3)
 	end
-	if app:active("rush") or app:active("mega") or app:active("lucky") then
+	if app:active("golden") then
+		self.rushOverlay.BackgroundTransparency = 0.82 + 0.08 * math.sin(self.time * 8)
+		if self.rng:NextNumber() < 0.3 then
+			self:particle(self.rng:NextNumber() * W, -6, 0, 120 + self.rng:NextNumber() * 80, GOLD, 4, 2, 40)
+		end
+	elseif app:active("rush") or app:active("mega") or app:active("lucky") then
 		self.rushOverlay.BackgroundTransparency = 0.9 + 0.05 * math.sin(self.time * 6)
 	else
 		self.rushOverlay.BackgroundTransparency = 1

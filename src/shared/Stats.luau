@@ -67,14 +67,17 @@ function Stats.hasTrait(tier, trait)
 	return t ~= nil and (tier or 0) >= t
 end
 
--- OMEGA doubles every power
+-- OMEGA doubles every power, INFINITY triples them
 function Stats.traitPower(tier)
+	if Stats.hasTrait(tier, "infinity") then
+		return 3
+	end
 	return Stats.hasTrait(tier, "omega") and 2 or 1
 end
 
 -- chance of a GOLDEN (x5) or RAINBOW (x25) nugget
-function Stats.specialRoll(tier, r)
-	local pw = Stats.traitPower(tier)
+function Stats.specialRoll(tier, r, luck)
+	local pw = Stats.traitPower(tier) * (luck or 1)
 	if Stats.hasTrait(tier, "rainbow") and r < 0.02 * pw then
 		return "rainbow", 25
 	end
@@ -126,6 +129,12 @@ function Stats.upgradeValue(id, level)
 		return math.min(40, 2 * level) -- % chance
 	elseif id == "treasure" then
 		return 1 + 0.2 * level -- chest rate multiplier
+	elseif id == "grinder" then
+		return 1 + 0.15 * level -- golem damage multiplier
+	elseif id == "crit" then
+		return math.min(25, level) -- % chance of a x10 nugget
+	elseif id == "stars" or id == "luck" then
+		return 1 + 0.1 * level
 	end
 	return 0
 end
@@ -141,9 +150,9 @@ local function fmt(id, v)
 		return tostring(v)
 	elseif id == "speed" then
 		return string.format("%.2fs", v)
-	elseif id == "haul" or id == "treasure" then
+	elseif id == "haul" or id == "treasure" or id == "grinder" or id == "stars" or id == "luck" then
 		return string.format("x%.2f", v)
-	elseif id == "fortune" or id == "blast" then
+	elseif id == "fortune" or id == "blast" or id == "crit" then
 		return string.format("%d%%", v)
 	elseif id == "combo" then
 		return string.format("x%.2f", 1 + v)
@@ -364,7 +373,7 @@ function Stats.derive(data, passes)
 	local cs = data.constellations or {}
 	local s = {}
 	s.pickTier = data.pick or 0
-	s.golemDamage = Stats.pickaxe(s.pickTier).power * (1 + 0.25 * (pk.power or 0)) * 1.6 ^ (cs.hercules or 0)
+	s.golemDamage = Stats.pickaxe(s.pickTier).power * (1 + 0.25 * (pk.power or 0)) * 1.6 ^ (cs.hercules or 0) * Stats.upgradeValue("grinder", up.grinder)
 	s.durability = Stats.upgradeValue("durability", up.durability) + (Stats.hasTrait(s.pickTier, "sturdy") and 2 * Stats.traitPower(s.pickTier) or 0)
 	s.veins = Mine.veinCount(up.veins, pk.veinstart)
 	s.prospect = up.prospect or 0
@@ -375,6 +384,9 @@ function Stats.derive(data, passes)
 	s.comboMax = Stats.upgradeValue("combo", up.combo)
 	s.blastChance = Stats.upgradeValue("blast", up.blast) / 100
 	s.chestRate = Stats.upgradeValue("treasure", up.treasure)
+	s.crit = Stats.upgradeValue("crit", up.crit) / 100
+	s.luck = Stats.upgradeValue("luck", up.luck) * (passes.lucky and 2 or 1)
+	s.starRate = Stats.upgradeValue("stars", up.stars) * (passes.lucky and 2 or 1)
 	s.cartPerk = pk.cartstart or 0
 	s.cartStar = 1 + 0.25 * (cs.bigcarts or 0)
 	s.traitPower = Stats.traitPower(s.pickTier)
@@ -386,11 +398,13 @@ function Stats.derive(data, passes)
 		* (passes.x2coins and 2 or 1)
 		* (passes.vip and 1.5 or 1)
 		* 1.5 ^ (cs.dipper or 0)
+		* (Stats.hasTrait(s.pickTier, "infinity") and 2 or 1)
 	s.cooldownMult = 0.94 ^ (pk.haste or 0) * 0.95 ^ (cs.skillstar or 0)
 	s.durationMult = 1 + 0.15 * (pk.duration or 0)
 	s.xpMult = 1 + 0.25 * (pk.wisdom or 0)
 	s.autoDrop = (passes.autodrop == true) or ((data.bestZone or 1) >= 2) or ((data.rebirths or 0) >= 1)
-	s.autoBuy = (pk.autobuy or 0) >= 1
+	s.autoBuy = (pk.autobuy or 0) >= 1 or passes.autobuy == true
+	s.autoSkills = passes.autoskills == true or (data.ascensions or 0) >= 1
 	return s
 end
 

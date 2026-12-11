@@ -58,8 +58,13 @@ local ClaimDaily = func("ClaimDaily")
 local EquipSkill = func("EquipSkill")
 local AscendFn = func("Ascend")
 local BuyConstellation = func("BuyConstellation")
+local BuyAllCarts = func("BuyAllCarts")
+local ClickStar = func("ClickStar")
+local EventClick = func("EventClick")
+local StarEvent = event("Star")
 Remotes.Parent = ReplicatedStorage
 
+local spawnStar
 ---------------------------------------------------------------- sessions
 local sessions = {}
 local rng = Random.new()
@@ -76,7 +81,8 @@ end
 local function hitRate(s)
 	local st = derive(s)
 	local twin = Stats.hasTrait(st.pickTier, "twin") and 2 or 1
-	return (st.maxBalls + 6) * 60 * twin
+	local echo = Stats.hasTrait(st.pickTier, "echo") and 1.4 or 1
+	return (st.maxBalls + 6) * 60 * twin * echo
 end
 
 local function refill(s, now)
@@ -100,6 +106,9 @@ local function tempCoinMult(s, now)
 	end
 	if s.feverUntil > now then
 		m *= Config.Fever.mult
+	end
+	if (s.goldenUntil or 0) > now then
+		m *= 3
 	end
 	return m
 end
@@ -164,6 +173,7 @@ local function buildState(s)
 		constellations = d.constellations,
 		fever = s.feverUntil > now and 1 or math.clamp(s.feverHits / s.feverNeed, 0, 1),
 		feverLeft = math.max(0, s.feverUntil - now),
+		goldenLeft = math.max(0, (s.goldenUntil or 0) - now),
 	}
 end
 
@@ -277,7 +287,10 @@ HitEvent.OnServerEvent:Connect(function(player, list)
 		local ore = Mine.oreFor(d.seed, i, st.veins, st.prospect, d.zone)
 		local value, mined = Mine.nuggetValue(ore, st.pickTier, d.zone)
 		value *= Stats.dexMult(d.oreDex, mined)
-		local special, smult = Stats.specialRoll(st.pickTier, rng:NextNumber())
+		local special, smult = Stats.specialRoll(st.pickTier, rng:NextNumber(), st.luck)
+		if not special and rng:NextNumber() < st.crit then
+			special, smult = "crit", 10
+		end
 		local double = rng:NextNumber() < st.fortune
 		if (s.powerups.power or 0) > now then
 			double = true
@@ -472,6 +485,138 @@ ChestHitEvent.OnServerEvent:Connect(function(player, n)
 	RewardsEvent:FireClient(player, { { "chest", id } })
 	s.dirty = true
 end)
+
+---------------------------------------------------------------- lucky stars & events
+local eventById = {}
+local eventWeight = 0
+for _, e in Config.Events do
+	eventById[e.id] = e
+	eventWeight += e.weight
+end
+
+spawnStar = function(s, now)
+	local st = derive(s)
+	s.starCount += 1
+	s.star = { n = s.starCount, expires = now + Config.Stars.life + 1 }
+	local gap = Config.Stars.minGap + rng:NextNumber() * (Config.Stars.maxGap - Config.Stars.minGap)
+	s.nextStar = now + gap / st.starRate
+	StarEvent:FireClient(s.player, s.starCount, Config.Stars.life)
+end
+
+-- coins worth `minutes` of the player's current income (never tiny)
+local function incomeCoins(s, minutes)
+	local nxt = Config.Zones[s.data.zone + 1]
+	return math.floor(math.max(300, (s.data.cpm or 0) * minutes, nxt and nxt.digCost * 0.02 * minutes or 0))
+end
+
+local function startEvent(s, id)
+	local now = os.clock()
+	local e = eventById[id]
+	local res = { id = id }
+	if id == "golden" then
+		s.goldenUntil = math.max(now, s.goldenUntil) + e.duration
+		res.duration = e.duration
+	elseif id == "frenzy" then
+		s.powerups.frenzy = math.max(now, s.powerups.frenzy or 0) + e.duration
+		res.duration = e.duration
+	elseif id == "cash" then
+		local c = incomeCoins(s, 3)
+		addCoins(s, c)
+		res.coins = c
+	elseif id == "goblin" or id == "pinata" then
+		s.starCount += 1
+		s.event = { n = s.starCount, id = id, expires = now + e.duration + 1, clicks = 0, last = 0 }
+		res.n = s.starCount
+		res.duration = e.duration
+	end
+	s.burst += hitRate(s) * 2
+	s.dirty = true
+	return res
+end
+
+local function rollEvent()
+	local r = rng:NextNumber() * eventWeight
+	for _, e in Config.Events do
+		r -= e.weight
+		if r <= 0 then
+			return e.id
+		end
+	end
+	return Config.Events[1].id
+end
+
+ClickStar.OnServerInvoke = function(player, n)
+	local s = sessions[player]
+	if not s or type(n) ~= "number" or not s.star or s.star.n ~= n or os.clock() > s.star.expires then
+		return nil
+	end
+	s.star = nil
+	s.data.stats.luckyStars = (s.data.stats.luckyStars or 0) + 1
+	return startEvent(s, rollEvent())
+end
+
+EventClick.OnServerInvoke = function(player, n)
+	local s = sessions[player]
+	local ev = s and s.event
+	local now = os.clock()
+	if not ev or type(n) ~= "number" or ev.n ~= n or now > ev.expires then
+		return nil
+	end
+	if ev.id == "goblin" then
+		s.event = nil
+		local gems = addGems(s, 3 + math.floor(s.data.zone / 2))
+		s.dirty = true
+		return { done = true, gems = gems }
+	elseif ev.id == "pinata" then
+		if now - ev.last < 0.05 then
+			return { clicks = ev.clicks }
+		end
+		ev.last = now
+		ev.clicks += 1
+		if ev.clicks >= eventById.pinata.clicks then
+			s.event = nil
+			local c = incomeCoins(s, 6)
+			addCoins(s, c)
+			s.dirty = true
+			return { done = true, coins = c, clicks = ev.clicks }
+		end
+		return { clicks = ev.clicks }
+	end
+	return nil
+end
+
+-- spends coins on whichever cart is cheapest, over and over
+BuyAllCarts.OnServerInvoke = function(player)
+	local s = sessions[player]
+	if not s then
+		return false, "Not ready"
+	end
+	local d = s.data
+	local bought = 0
+	for _ = 1, 5000 do
+		local best, bc
+		for k = 1, NCARTS do
+			local lvl = d.carts[k] or 0
+			if lvl < Config.Carts.max then
+				local c = Stats.cartCost(k, lvl)
+				if not bc or c < bc then
+					best, bc = k, c
+				end
+			end
+		end
+		if not best or d.coins < bc then
+			break
+		end
+		d.coins -= bc
+		d.carts[best] = (d.carts[best] or 0) + 1
+		bought += 1
+	end
+	if bought == 0 then
+		return false, "NOT ENOUGH COINS"
+	end
+	push(s)
+	return true, bought
+end
 
 -- tidy old nugget records
 task.spawn(function()
@@ -959,6 +1104,9 @@ local function onPlayerAdded(player)
 		hitCount = 0,
 		hitsPerMin = 0,
 		nextChest = os.clock() + 20,
+		nextStar = os.clock() + 40,
+		starCount = 0,
+		goldenUntil = 0,
 	}
 	sessions[player] = s
 
@@ -1053,6 +1201,9 @@ task.spawn(function()
 				ChestEvent:FireClient(s.player, s.chestCount, peg, 14)
 				scheduleChest(s, now)
 			end
+			if now >= s.nextStar then
+				spawnStar(s, now)
+			end
 		end
 		if now - lastCpm >= 30 then
 			local minutes = (now - lastCpm) / 60
@@ -1087,19 +1238,74 @@ MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, passI
 	end
 end)
 
+local function skipGolem(s)
+	local d = s.data
+	if not golemAlive(d) then
+		return false
+	end
+	d.golemHp = 0.0001
+	local p = s.powerups.power
+	s.powerups.power = nil
+	damageGolem(s, math.huge)
+	s.powerups.power = p
+	return true
+end
+
 local productHandlers = {
 	coins = function(s)
-		local nxt = Config.Zones[s.data.zone + 1]
-		addCoins(s, math.max(500, (s.data.cpm or 0) * 15, nxt and nxt.digCost * 0.25 or 0))
+		addCoins(s, incomeCoins(s, 10))
+	end,
+	coinsbig = function(s)
+		addCoins(s, incomeCoins(s, 60))
 	end,
 	gems = function(s)
 		s.data.gems += 25
+	end,
+	gemsbig = function(s)
+		s.data.gems += 200
+	end,
+	skipgolem = function(s)
+		if not skipGolem(s) then
+			-- no golem right now: dig for free, then smash it
+			local nxt = Config.Zones[s.data.zone + 1]
+			if nxt then
+				s.data.digging = true
+				s.data.golemHp = nxt.golemHp
+				skipGolem(s)
+			else
+				addCoins(s, incomeCoins(s, 30))
+			end
+		end
+	end,
+	skipzone = function(s)
+		local d = s.data
+		local nxt = Config.Zones[d.zone + 1]
+		if not nxt then
+			addCoins(s, incomeCoins(s, 90))
+			return
+		end
+		if not golemAlive(d) then
+			d.digging = true
+			d.golemHp = nxt.golemHp
+		end
+		skipGolem(s)
+		-- a little head start in the new zone
+		addCoins(s, incomeCoins(s, 5))
+	end,
+	fever = function(s)
+		local dur = Stats.feverDuration(s.data)
+		s.feverUntil = math.max(os.clock(), s.feverUntil) + dur
+		s.feverHits = 0
+		RewardsEvent:FireClient(s.player, { { "fever", dur } })
+	end,
+	star = function(s)
+		spawnStar(s, os.clock())
 	end,
 	cooldowns = function(s)
 		s.cooldowns = {}
 	end,
 	megarush = function(s)
-		s.megaUntil = math.max(os.clock(), s.megaUntil) + 600
+		s.megaUntil = math.max(os.clock(), s.megaUntil) + 900
 	end,
 }
 local productKeyById = {}

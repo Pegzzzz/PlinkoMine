@@ -595,6 +595,14 @@ end
 
 function UI:buildCarts()
 	local p = self:page("carts")
+	local top = make("Frame", { Size = UDim2.new(1, -4, 0, 38), BackgroundTransparency = 1, LayoutOrder = -1, Parent = p })
+	self.allCartsBtn, self.allCartsRecolor = Style.button({ Size = UDim2.new(0.62, -3, 1, 0), Text = "UPGRADE ALL", TextSize = 10, Color = Colors.green, Parent = top }, function()
+		self.app:buyAllCarts()
+	end)
+	self.autoCartsBtn, self.autoCartsRecolor = Style.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.38, -3, 1, 0), Text = "AUTO: OFF", TextSize = 9, Color = Colors.grey, Parent = top }, function()
+		self.app.autoCarts = not self.app.autoCarts
+		self:refresh()
+	end)
 	fit(label({ Size = UDim2.new(1, -4, 0, 18), Text = "CORNER CARTS ARE RARE BUT GROW THE MOST!", TextSize = 8, TextColor3 = Colors.textDim, LayoutOrder = 0, Parent = p }), 11)
 	-- corners first: they are the exciting ones
 	local order = {}
@@ -620,6 +628,17 @@ end
 
 function UI:refreshCarts()
 	local st = self.app.state
+	self.autoCartsBtn.Text = self.app.autoCarts and "AUTO: ON" or "AUTO: OFF"
+	self.autoCartsRecolor(self.app.autoCarts and Colors.green or Colors.grey)
+	local cheapest
+	for k = 1, Config.Board.Carts do
+		local lvl = st.carts[k] or 0
+		if lvl < Config.Carts.max then
+			local c = Stats.cartCost(k, lvl)
+			cheapest = cheapest and math.min(cheapest, c) or c
+		end
+	end
+	self.allCartsRecolor(cheapest and st.coins >= cheapest and Colors.green or Colors.grey)
 	local perk = self.app.stats.cartPerk or 0
 	for k, r in self.cartRows do
 		local lvl = st.carts[k] or 0
@@ -655,10 +674,16 @@ function UI:buildDig()
 	self.digBtn, self.digRecolor = Style.button({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.new(1, -24, 0, 56), Text = "", TextSize = 11, Parent = box }, function()
 		self.app:dig()
 	end)
+	self.autoDigBtn, self.autoDigRecolor = Style.button({ Size = UDim2.new(1, -4, 0, 34), Text = "AUTO DIG: ON", TextSize = 9, Color = Colors.green, LayoutOrder = 1, Parent = p }, function()
+		self.app.autoDig = not self.app.autoDig
+		self:refresh()
+	end)
 end
 
 function UI:refreshDig()
 	local st = self.app.state
+	self.autoDigBtn.Text = self.app.autoDig and "AUTO DIG: ON (DIGS AS SOON AS YOU CAN)" or "AUTO DIG: OFF"
+	self.autoDigRecolor(self.app.autoDig and Colors.green or Colors.grey)
 	local nxt = Config.Zones[st.zone + 1]
 	if not nxt then
 		self.digTitle.Text = "THE VERY BOTTOM!"
@@ -747,6 +772,9 @@ end
 ---------------------------------------------------------------- skills
 function UI:buildSkills()
 	local p = self:page("skills")
+	self.autoSkillBtn, self.autoSkillRecolor = Style.button({ Size = UDim2.new(1, -4, 0, 34), Text = "AUTO SKILLS", TextSize = 9, Color = Colors.grey, LayoutOrder = -1, Parent = p }, function()
+		self.app:toggleAutoSkills()
+	end)
 	self.slotInfo = fit(label({ Size = UDim2.new(1, -4, 0, 18), Text = "", TextSize = 8, TextColor3 = Colors.textDim, LayoutOrder = 0, Parent = p }), 11)
 	for i, sk in Config.Skills do
 		local r = buyRow(p, i, "skill_" .. sk.id, sk.color, sk.name, function()
@@ -769,6 +797,13 @@ end
 
 function UI:refreshSkills()
 	local st = self.app.state
+	if self.app.stats.autoSkills then
+		self.autoSkillBtn.Text = self.app.autoSkills and "AUTO SKILLS: ON" or "AUTO SKILLS: OFF"
+		self.autoSkillRecolor(self.app.autoSkills and Colors.green or Colors.grey)
+	else
+		self.autoSkillBtn.Text = "AUTO SKILLS (STORE PASS OR ASCEND)"
+		self.autoSkillRecolor(Colors.grey)
+	end
 	local used = 0
 	for i, v in st.loadout or {} do
 		if i <= self.app.stats.skillSlots and v ~= "" then
@@ -1025,10 +1060,11 @@ function UI:buildStore()
 	local order = 0
 	local function add(item, isPass)
 		order += 1
-		local row = rowFrame(p, 50, order)
-		fit(label({ Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -120, 0, 18), Text = item.name, TextSize = 10, TextColor3 = isPass and Colors.gold or Colors.gem, TextXAlignment = Enum.TextXAlignment.Left, Parent = row }), 14)
-		fit(label({ Position = UDim2.fromOffset(10, 26), Size = UDim2.new(1, -120, 0, 14), Text = item.desc, TextSize = 8, TextColor3 = Colors.textDim, TextXAlignment = Enum.TextXAlignment.Left, Parent = row }), 11)
-		local btn, recolor = Style.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(90, 36), Text = item.id == 0 and "SOON" or "BUY", TextSize = 10, Color = item.id == 0 and Colors.grey or Colors.green, Parent = row }, function()
+		local row = rowFrame(p, 54, order)
+		Style.image({ Position = UDim2.fromOffset(8, 10), Size = UDim2.fromOffset(34, 34), Parent = row }, item.icon or "icon_store", Colors.gold)
+		fit(label({ Position = UDim2.fromOffset(50, 7), Size = UDim2.new(1, -150, 0, 18), Text = item.name, TextSize = 10, TextColor3 = isPass and Colors.gold or Colors.gem, TextXAlignment = Enum.TextXAlignment.Left, Parent = row }), 14)
+		fit(label({ Position = UDim2.fromOffset(50, 27), Size = UDim2.new(1, -150, 0, 14), Text = item.desc, TextSize = 8, TextColor3 = Colors.textDim, TextXAlignment = Enum.TextXAlignment.Left, Parent = row }), 11)
+		local btn, recolor = Style.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(90, 38), Text = item.id == 0 and "SOON" or ("R$ " .. tostring(item.price or "")), TextSize = 10, Color = item.id == 0 and Colors.grey or Colors.green, Parent = row }, function()
 			if item.id == 0 then
 				return
 			end
