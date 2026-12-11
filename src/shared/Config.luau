@@ -533,7 +533,7 @@ Config.StoreTags = { x2coins = "MOST POPULAR", vip = "BEST VALUE", starter = "ON
 -- 30 tiers per 30-day season. Earn pass points by playing; the free track is for everyone,
 -- the premium track needs MINER PASS PREMIUM for the current season.
 Config.Pass = {
-	epoch = 1764547200, -- 2025-12-01 UTC: season 1 starts here
+	epoch = 1796083200, -- 2026-12-01 UTC: season 1 starts here
 	days = 30,
 	tiers = 30,
 	perTier = 100,
