@@ -35,6 +35,8 @@ Config.Board = {
 
 -- Uploaded sprite ids ("rbxassetid://123"). Empty = drawn with coloured squares instead.
 Config.Images = {
+	cart_cosmic = "rbxassetid://90757627147027",
+	cart_rainbow = "rbxassetid://122532988054603",
 	icon_fever = "rbxassetid://73068948175429",
 	icon_dex = "rbxassetid://76390043398843",
 	icon_ascend = "rbxassetid://95548277041847",
@@ -150,14 +152,14 @@ Config.Zones = {
 	{ name = "MUSHROOM MADNESS", golem = "SPORE-LORD", maxOre = 10, mult = 32, digCost = 8e+09, golemHp = 250000, tint = C(80, 255, 170), sky = C(10, 80, 60), ambient = "spore", amb = C(140, 255, 200) },
 	{ name = "GRANDPA RUINS", golem = "MUMMY ROCK", maxOre = 11, mult = 64, digCost = 3.2e+11, golemHp = 1.6e+06, tint = C(255, 210, 100), sky = C(90, 60, 10), ambient = "sand", amb = C(255, 220, 150) },
 	{ name = "HOT CORE", golem = "KING KABOOM", maxOre = 12, mult = 128, digCost = 1.3e+13, golemHp = 1e+07, tint = C(255, 150, 40), sky = C(120, 40, 0), ambient = "ember", amb = C(255, 230, 120) },
-	{ name = "THE VOID-O", golem = "NOTHING NED", maxOre = 13, mult = 256, digCost = 5e+14, golemHp = 6e+07, tint = C(200, 90, 255), sky = C(40, 0, 80), ambient = "star", amb = C(220, 180, 255) },
-	{ name = "COSMIC DISCO", golem = "GALAXY GUS", maxOre = 14, mult = 512, digCost = 2e+16, golemHp = 4e+08, tint = C(120, 140, 255), sky = C(10, 0, 50), ambient = "star", amb = C(255, 255, 255) },
+	{ name = "THE VOID-O", golem = "NOTHING NED", maxOre = 13, mult = 256, digCost = 5e+14, golemHp = 3e+07, tint = C(200, 90, 255), sky = C(40, 0, 80), ambient = "star", amb = C(220, 180, 255) },
+	{ name = "COSMIC DISCO", golem = "GALAXY GUS", maxOre = 14, mult = 512, digCost = 5e+15, golemHp = 8e+07, tint = C(120, 140, 255), sky = C(10, 0, 50), ambient = "star", amb = C(255, 255, 255) },
 	-- endgame zones (after the first ascension most players live here)
-	{ name = "CANDY CAVERNS", golem = "GUMMY GOLIATH", maxOre = 15, mult = 1024, digCost = 8e+17, golemHp = 2.5e+09, tint = C(255, 140, 220), sky = C(90, 20, 80), ambient = "sparkle", amb = C(255, 200, 240) },
-	{ name = "ROBOT FACTORY", golem = "BEEP-BOOP 3000", maxOre = 15, mult = 2048, digCost = 3e+19, golemHp = 1.5e+10, tint = C(120, 255, 200), sky = C(10, 40, 50), ambient = "ember", amb = C(120, 255, 220) },
-	{ name = "DREAMLAND", golem = "SNOOZE KING", maxOre = 16, mult = 4096, digCost = 1.2e+21, golemHp = 9e+10, tint = C(180, 160, 255), sky = C(40, 30, 100), ambient = "spore", amb = C(220, 210, 255) },
-	{ name = "GLITCH ZONE", golem = "ERR0R GOLEM", maxOre = 16, mult = 8192, digCost = 5e+22, golemHp = 5e+11, tint = C(60, 255, 120), sky = C(0, 30, 10), ambient = "sparkle", amb = C(60, 255, 120) },
-	{ name = "THE END?", golem = "THE LAST ROCK", maxOre = 17, mult = 16384, digCost = 2e+24, golemHp = 3e+12, tint = C(255, 255, 255), sky = C(30, 30, 40), ambient = "star", amb = C(255, 255, 255) },
+	{ name = "CANDY CAVERNS", golem = "GUMMY GOLIATH", maxOre = 15, mult = 1024, digCost = 1.5e+17, golemHp = 3e+08, tint = C(255, 140, 220), sky = C(90, 20, 80), ambient = "sparkle", amb = C(255, 200, 240) },
+	{ name = "ROBOT FACTORY", golem = "BEEP-BOOP 3000", maxOre = 15, mult = 2048, digCost = 5e+18, golemHp = 1.2e+09, tint = C(120, 255, 200), sky = C(10, 40, 50), ambient = "ember", amb = C(120, 255, 220) },
+	{ name = "DREAMLAND", golem = "SNOOZE KING", maxOre = 16, mult = 4096, digCost = 1.6e+20, golemHp = 5e+09, tint = C(180, 160, 255), sky = C(40, 30, 100), ambient = "spore", amb = C(220, 210, 255) },
+	{ name = "GLITCH ZONE", golem = "ERR0R GOLEM", maxOre = 16, mult = 8192, digCost = 5e+21, golemHp = 2e+10, tint = C(60, 255, 120), sky = C(0, 30, 10), ambient = "sparkle", amb = C(60, 255, 120) },
+	{ name = "THE END?", golem = "THE LAST ROCK", maxOre = 17, mult = 16384, digCost = 1.6e+23, golemHp = 8e+10, tint = C(255, 255, 255), sky = C(30, 30, 40), ambient = "star", amb = C(255, 255, 255) },
 }
 function Config.golemGems(zone)
 	return 2 + zone
@@ -181,7 +183,7 @@ Config.Upgrades = {
 -- distance from the centre (0 = middle, 6 = corner). Corners are hard to reach,
 -- so they start a bit higher and gain more per level.
 Config.Carts = {
-	max = 60,
+	max = 100,
 	base = { 1, 1, 1.2, 1.5, 2, 2.5, 3 },
 	step = { 0.08, 0.1, 0.13, 0.18, 0.25, 0.35, 0.5 },
 	baseCost = 50,

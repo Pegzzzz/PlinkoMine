@@ -231,7 +231,11 @@ end
 
 ---------------------------------------------------------------- carts
 local function cartSprite(level)
-	if level >= 40 then
+	if level >= 80 then
+		return "cart_rainbow", Color3.fromHSV((os.clock() * 0.3) % 1, 0.7, 1)
+	elseif level >= 60 then
+		return "cart_cosmic", C(180, 100, 255)
+	elseif level >= 40 then
 		return "cart_diamond", C(100, 240, 240)
 	elseif level >= 25 then
 		return "cart_gold", C(255, 212, 50)

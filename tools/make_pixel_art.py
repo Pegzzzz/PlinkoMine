@@ -348,6 +348,8 @@ CARTS = {
     "iron": ((200, 204, 212), (240, 242, 248), (130, 134, 146)),
     "gold": ((250, 200, 40), (255, 240, 140), (180, 128, 14)),
     "diamond": ((70, 220, 224), (200, 255, 255), (24, 140, 150)),
+    "cosmic": ((150, 70, 255), (230, 180, 255), (70, 20, 150)),
+    "rainbow": ((255, 80, 80), (255, 255, 255), (60, 30, 90)),
 }
 
 
@@ -364,6 +366,12 @@ def make_cart(name, body, light, dark):
                 c = dark
             elif (x * 7 + y * 3) % 11 == 0:
                 c = shade(body, 0.9)
+            if name == "rainbow" and c == body:
+                import colorsys
+                r, gg, b = colorsys.hsv_to_rgb(((x - 1) / 22 + y * 0.02) % 1, 0.75, 1)
+                c = (int(r * 255), int(gg * 255), int(b * 255))
+            elif name == "cosmic" and (x * 5 + y * 11) % 17 == 0:
+                c = (255, 255, 255)
             g.set(x, y, c)
     # rim
     for x in range(0, 24):
