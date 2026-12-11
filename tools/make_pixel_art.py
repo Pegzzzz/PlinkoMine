@@ -1379,3 +1379,581 @@ if __name__ == "__main__":
     make_backdrop()
     make_icons()
     print("wrote", len(os.listdir(OUT)), "files to", os.path.abspath(OUT))
+
+
+# ------------------------------------------------------------------ v0.11 weapons, nugget skins, world blocks
+def seg(g, x0, y0, x1, y1, col, w=1.0):
+    """Thick line from (x0,y0) to (x1,y1)."""
+    import math
+    for y in range(g.h):
+        for x in range(g.w):
+            px, py = x + 0.5, y + 0.5
+            dx, dy = x1 - x0, y1 - y0
+            L = dx * dx + dy * dy
+            t = 0 if L == 0 else max(0, min(1, ((px - x0) * dx + (py - y0) * dy) / L))
+            qx, qy = x0 + t * dx, y0 + t * dy
+            if (px - qx) ** 2 + (py - qy) ** 2 <= (w / 2) ** 2:
+                g.set(x, y, col)
+
+
+def sword(g, blade, edge, guard, grip, x0=4.5, y0=15.5, x1=18, y1=2, w=2.6, gx=6.5, gy=13.5):
+    seg(g, gx - 0.5, gy + 0.5, x1, y1, blade, w)
+    seg(g, gx + 0.5, gy - 0.5, x1 - 0.5, y1 + 0.5, edge, 1)
+    seg(g, gx - 3, gy - 3, gx + 3, gy + 3, guard, 2)
+    seg(g, 1.5, 18.5, gx - 0.5, gy + 0.5, grip, 2)
+    disc(g, 1.5, 18.5, 1.1, guard)
+
+
+def gun(g, body, dark, accent, barrel_len=11, grip=(80, 60, 40), y=6):
+    rect(g, 3, y, 3 + barrel_len + 3, y + 4, body)
+    rect(g, 3, y, 3 + barrel_len + 3, y, shade(body, 1.3))
+    rect(g, 3 + barrel_len + 1, y + 1, 3 + barrel_len + 4, y + 3, dark)
+    poly(g, [(4, y + 4), (9, y + 4), (8, y + 12), (3, y + 12)], grip)
+    rect(g, 9, y + 5, 11, y + 6, dark)
+    g.set(10, y + 7, dark)
+    rect(g, 7, y + 1, 9, y + 2, accent)
+
+
+def karambit(g, c1, c2, c3, ring=(60, 60, 70)):
+    # thick curved claw blade (tapering to the tip on the right), ring handle bottom-left
+    for y in range(g.h):
+        for x in range(g.w):
+            px, py = x + 0.5, y + 0.5
+            outer = (px - 11) ** 2 + (py - 12) ** 2 <= 8.3 ** 2
+            inner = (px - 12.6) ** 2 + (py - 13.4) ** 2 <= 6.2 ** 2
+            if outer and not inner and py < 12.5 and px > 3.5:
+                t = max(0, min(1, (px - 3.5) / 15))
+                col = mix(c1, c2, t * 2) if t < 0.5 else mix(c2, c3, (t - 0.5) * 2)
+                g.set(x, y, col)
+    seg(g, 5.5, 11.5, 3.5, 16, (40, 40, 48), 3)
+    rect(g, 4, 11, 7, 12, (200, 200, 210))
+    disc(g, 3, 17.2, 2.4, ring)
+    disc(g, 3, 17.2, 1.1, T)
+
+
+def make_v11_sprites():
+    import math
+    W = (255, 255, 255)
+    # ---------------- weapons (relic pickaxes)
+    relic("foamsword", lambda g: sword(g, (90, 200, 255), (200, 240, 255), (255, 210, 60), (255, 90, 160), w=3.2))
+
+    def waterblaster(g):
+        gun(g, (60, 180, 255), (30, 90, 200), (255, 230, 60), grip=(255, 120, 40))
+        disc(g, 9, 4, 2.6, (120, 220, 255)); disc(g, 9, 4, 1.2, (200, 250, 255))
+        for (x, yy) in ((19, 7), (19, 9), (18, 11)):
+            g.set(x, yy, (150, 230, 255))
+    relic("waterblaster", waterblaster)
+
+    def cutlass(g):
+        for y in range(g.h):
+            for x in range(g.w):
+                px, py = x + 0.5, y + 0.5
+                if (px - 3) ** 2 + (py - 20) ** 2 <= 300 and (px - 0) ** 2 + (py - 23) ** 2 > 260 and px > 6 and py < 15:
+                    g.set(x, y, (210, 215, 225) if px + py > 21 else (240, 245, 255))
+        seg(g, 4, 11, 9, 17, (230, 180, 40), 1.6)
+        seg(g, 2, 18.5, 6.5, 14, (120, 60, 30), 2)
+    relic("cutlass", cutlass)
+
+    def dartgun(g):
+        gun(g, (255, 140, 40), (60, 60, 70), (60, 160, 255), barrel_len=12, grip=(60, 140, 255))
+        rect(g, 17, 3, 19, 5, (255, 60, 60)); rect(g, 13, 4, 16, 4, (240, 240, 240))
+    relic("dartgun", dartgun)
+
+    relic("katana", lambda g: sword(g, (225, 230, 240), W, (40, 40, 50), (160, 30, 40), w=2.2, gx=6, gy=14))
+
+    def laserpistol(g):
+        gun(g, (230, 235, 245), (90, 90, 110), (255, 60, 80), barrel_len=10)
+        rect(g, 16, 7, 19, 9, (255, 60, 80))
+        g.set(19, 8, W)
+    relic("laserpistol", laserpistol)
+
+    relic("karambit", lambda g: karambit(g, (255, 90, 200), (255, 220, 80), (80, 200, 255)))
+
+    def saber(g):
+        seg(g, 7.5, 12.5, 18.5, 1.5, (120, 220, 255), 3.4)
+        seg(g, 7.5, 12.5, 18.5, 1.5, (230, 250, 255), 1.3)
+        seg(g, 2, 18, 7, 13, (170, 170, 185), 3)
+        g.set(4, 15, (40, 40, 50)); g.set(5, 14, (255, 60, 60))
+    relic("saber", saber)
+
+    def handcannon(g):
+        gun(g, (255, 205, 50), (170, 120, 20), (255, 250, 200), barrel_len=12, grip=(60, 40, 30), y=5)
+        rect(g, 3, 5, 18, 5, (255, 250, 190))
+        for (x, y) in ((2, 2), (19, 3), (12, 16), (17, 14)):
+            g.set(x, y, (255, 255, 200))
+    relic("handcannon", handcannon)
+
+    def scythe(g):
+        seg(g, 3, 19, 14, 2, (110, 80, 140), 1.8)
+        for y in range(g.h):
+            for x in range(g.w):
+                px, py = x + 0.5, y + 0.5
+                if (px - 10) ** 2 + (py - 9) ** 2 <= 64 and (px - 9) ** 2 + (py - 11) ** 2 > 42 and py < 9 and px < 15:
+                    g.set(x, y, (170, 240, 255) if py < 4 else (120, 200, 255))
+        for (x, y) in ((17, 5), (2, 8), (16, 14)):
+            g.set(x, y, W)
+    relic("scythe", scythe)
+
+    def dragonkatana(g):
+        sword(g, (255, 120, 40), (255, 230, 120), (40, 20, 30), (120, 20, 20), w=2.4, gx=6, gy=14)
+        for (x, y) in ((12, 5), (15, 3), (9, 9)):
+            g.set(x, y, (255, 255, 200))
+        poly(g, [(3, 9), (6, 12), (2, 13)], (255, 80, 30))
+    relic("dragonkatana", dragonkatana)
+
+    relic("crystalknife", lambda g: karambit(g, (180, 240, 255), (120, 200, 255), (230, 250, 255), ring=(120, 200, 255)))
+
+    def rainbowknife(g):
+        import colorsys
+        karambit(g, (255, 0, 0), (0, 255, 0), (0, 0, 255), ring=(255, 255, 255))
+        for y in range(g.h):
+            for x in range(g.w):
+                c = g.get(x, y)
+                if c[3] and x > 6 and y < 12:
+                    r, gg, b = colorsys.hsv_to_rgb(((x + y) / 22) % 1, 0.75, 1)
+                    g.set(x, y, (int(r * 255), int(gg * 255), int(b * 255)))
+    relic("rainbowknife", rainbowknife)
+
+    def banhammer(g):
+        seg(g, 2, 18, 11, 9, (90, 60, 40), 2)
+        poly(g, [(8, 3), (13, 0), (19, 6), (14, 11)], (230, 40, 50))
+        poly(g, [(8, 3), (13, 0), (14, 1), (9, 4)], (255, 130, 130))
+        rect(g, 11, 4, 15, 6, W)
+        g.set(12, 5, (230, 40, 50)); g.set(14, 5, (230, 40, 50))
+    relic("banhammer", banhammer)
+
+    def blackhole(g):
+        gun(g, (60, 40, 90), (25, 15, 40), (200, 100, 255), barrel_len=10)
+        disc(g, 17.5, 8, 3, (20, 10, 30)); disc(g, 17.5, 8, 3.2, (200, 100, 255)); disc(g, 17.5, 8, 2.1, (10, 0, 20))
+        g.set(17, 7, (255, 200, 255))
+    relic("blackhole", blackhole)
+
+    # world exclusives
+    def cubesword(g):  # chunky blocky sword (pixel steps)
+        for i in range(10):
+            rect(g, 7 + i, 11 - i, 8 + i, 12 - i, (90, 230, 230))
+            g.set(8 + i, 11 - i, (200, 255, 255))
+        rect(g, 4, 11, 8, 12, (60, 50, 40)); rect(g, 6, 9, 7, 14, (60, 50, 40))
+        rect(g, 2, 14, 5, 16, (130, 90, 50))
+    relic("cubesword", cubesword)
+
+    def tntlauncher(g):
+        gun(g, (90, 110, 80), (50, 60, 40), (255, 200, 40), barrel_len=10)
+        rect(g, 13, 1, 19, 5, (220, 50, 40)); rect(g, 13, 3, 19, 3, W)
+        g.set(16, 0, (255, 230, 120))
+    relic("tntlauncher", tntlauncher)
+
+    def pixelblaster(g):
+        rect(g, 3, 6, 17, 10, (255, 200, 40)); rect(g, 15, 7, 19, 9, (230, 60, 60))
+        rect(g, 4, 10, 7, 16, (200, 80, 40)); rect(g, 9, 4, 12, 6, (90, 160, 255))
+    relic("pixelblaster", pixelblaster)
+
+    def pixelsword(g):
+        for i in range(11):
+            rect(g, 7 + i, 10 - i, 8 + i, 11 - i, (200, 210, 230))
+            g.set(8 + i, 10 - i, W)
+        rect(g, 4, 10, 8, 11, (90, 60, 200)); rect(g, 6, 8, 7, 13, (90, 60, 200))
+        rect(g, 2, 13, 5, 16, (170, 110, 50)); g.set(6, 10, (255, 220, 60))
+    relic("pixelsword", pixelsword)
+
+    def raygun(g):
+        rect(g, 4, 6, 13, 10, (220, 220, 235)); disc(g, 9, 8, 4, (220, 220, 235))
+        for k, c in enumerate(((120, 255, 160), (90, 220, 140), (60, 190, 120))):
+            rect(g, 13 + k * 2, 7, 14 + k * 2, 9, c)
+        rect(g, 5, 10, 8, 16, (90, 90, 110)); disc(g, 9, 8, 1.5, (255, 80, 80))
+    relic("raygun", raygun)
+
+    def astroaxe(g):
+        handle(g, (200, 200, 215))
+        crescent(g, (120, 200, 255), (220, 245, 255), (50, 110, 200))
+        for (x, y) in ((13, 4), (16, 9), (10, 3)):
+            g.set(x, y, (255, 255, 160))
+    relic("astroaxe", astroaxe)
+
+    def flag(g):
+        seg(g, 4, 19, 4, 2, (200, 200, 210), 1.6)
+        poly(g, [(5, 2), (18, 5), (5, 10)], (80, 230, 100))
+        rect(g, 7, 5, 9, 6, W)
+        rect(g, 1, 18, 7, 19, (120, 120, 130))
+    relic("flag", flag)
+
+    def gravhammer(g):
+        seg(g, 2, 18, 11, 9, (70, 70, 90), 2)
+        poly(g, [(8, 3), (13, 0), (19, 6), (14, 11)], (90, 40, 160))
+        disc(g, 13.5, 5.5, 2.4, (20, 0, 40)); disc(g, 13.5, 5.5, 1.2, (200, 120, 255))
+    relic("gravhammer", gravhammer)
+
+    # ---------------- nugget skins
+    def heart(g):
+        disc(g, 5.5, 6, 3.3, (255, 70, 110)); disc(g, 10.5, 6, 3.3, (255, 70, 110))
+        poly(g, [(2.3, 7), (13.7, 7), (8, 14)], (255, 70, 110))
+        g.set(5, 5, (255, 200, 210))
+    nug("heart", heart)
+
+    def skull(g):
+        disc(g, 8, 7, 5.5, (240, 235, 225)); rect(g, 5, 11, 11, 14, (240, 235, 225))
+        disc(g, 5.8, 7.5, 1.6, (30, 20, 30)); disc(g, 10.2, 7.5, 1.6, (30, 20, 30))
+        g.set(8, 10, (30, 20, 30)); g.set(6, 13, (120, 110, 100)); g.set(8, 13, (120, 110, 100)); g.set(10, 13, (120, 110, 100))
+    nug("skull", skull)
+
+    def fire(g):
+        disc(g, 8, 10, 5, (255, 80, 30))
+        poly(g, [(3, 10), (6, 2), (8, 6), (11, 1), (13, 10)], (255, 80, 30))
+        disc(g, 8, 11, 3, (255, 180, 40)); disc(g, 8, 12, 1.5, (255, 245, 150))
+    nug("fire", fire)
+
+    def bolt(g):
+        disc(g, 8, 8, 6.5, (40, 80, 160))
+        disc(g, 8, 8, 5.2, (90, 180, 255))
+        poly(g, [(9, 2), (5, 9), (8, 9), (7, 14), (11, 7), (8, 7)], (255, 255, 200))
+    nug("bolt", bolt)
+
+    def rainbow(g):
+        import colorsys
+        poly(g, star_pts(8, 8.5, 7.2, 3.2), (255, 255, 255))
+        for y in range(16):
+            for x in range(16):
+                if g.get(x, y)[3]:
+                    r, gg, b = colorsys.hsv_to_rgb(((x + y) / 26) % 1, 0.65, 1)
+                    g.set(x, y, (int(r * 255), int(gg * 255), int(b * 255)))
+        g.set(7, 7, W)
+    nug("rainbow", rainbow)
+
+    def void(g):
+        disc(g, 8, 8, 7, (170, 60, 255))
+        disc(g, 8, 8, 5.5, (60, 10, 110))
+        disc(g, 8, 8, 3.5, (5, 0, 12))
+        g.set(4, 5, (255, 200, 255)); g.set(12, 11, (255, 200, 255))
+    nug("void", void)
+
+    def grass(g):
+        rect(g, 2, 3, 13, 13, (130, 90, 55))
+        rect(g, 2, 3, 13, 6, (90, 200, 70))
+        for x in range(2, 14, 2):
+            g.set(x, 7, (90, 200, 70))
+        g.set(5, 10, (100, 70, 40)); g.set(10, 11, (160, 120, 80))
+    nug("grass", grass)
+
+    def pixelcoin(g):
+        rect(g, 5, 2, 10, 13, (255, 200, 40)); rect(g, 3, 4, 12, 11, (255, 200, 40))
+        rect(g, 7, 4, 8, 11, (255, 245, 170)); rect(g, 4, 4, 4, 11, (200, 140, 20))
+    nug("pixelcoin", pixelcoin)
+
+    def planet(g):
+        disc(g, 8, 8, 4.8, (255, 160, 80)); rect(g, 4, 7, 12, 7, (255, 210, 150))
+        for x in range(16):
+            y = 8 + (x - 8) * 0.35
+            if not (4 <= x <= 11 and y < 8):
+                g.set(x, int(round(y)), (180, 220, 255))
+    nug("planet", planet)
+
+    def brick(g):
+        rect(g, 1, 4, 14, 12, (255, 70, 70))
+        rect(g, 1, 4, 14, 5, (255, 150, 150))
+        for x in (4, 8, 11):
+            disc(g, x, 3.5, 1.2, (255, 110, 110))
+        rect(g, 1, 12, 14, 12, (180, 40, 40))
+    nug("brick", brick)
+
+    # ---------------- special world blocks (overlay on ores)
+    def block(name, draw):
+        g = Grid(16, 16)
+        draw(g)
+        outline(g)
+        g.save("peg_" + name)
+
+    def tnt(g):
+        rect(g, 1, 1, 14, 14, (220, 50, 40))
+        rect(g, 1, 6, 14, 9, W)
+        for x0 in (2, 6, 10):
+            rect(g, x0, 7, x0 + 2, 8, (30, 30, 30))
+        rect(g, 1, 1, 14, 2, (255, 120, 100)); rect(g, 1, 13, 14, 14, (160, 30, 25))
+    block("tnt", tnt)
+
+    def qblock(g):
+        rect(g, 1, 1, 14, 14, (255, 190, 40))
+        rect(g, 1, 1, 14, 1, (255, 240, 160)); rect(g, 1, 14, 14, 14, (190, 110, 20))
+        for (x, y) in ((2, 2), (13, 2), (2, 13), (13, 13)):
+            g.set(x, y, (140, 80, 20))
+        rect(g, 6, 3, 9, 4, W); rect(g, 10, 4, 10, 7, W); rect(g, 8, 7, 9, 8, W); rect(g, 7, 9, 8, 9, W); rect(g, 7, 11, 8, 12, W)
+        rect(g, 5, 4, 5, 5, W)
+    block("qblock", qblock)
+
+    def checkpoint(g):
+        rect(g, 1, 9, 14, 14, (60, 210, 90)); rect(g, 1, 9, 14, 10, (150, 255, 160))
+        rect(g, 4, 1, 4, 9, (230, 230, 240))
+        poly(g, [(5, 1), (13, 3.5), (5, 6)], (80, 255, 120))
+    block("checkpoint", checkpoint)
+
+    def lava(g):
+        rect(g, 1, 1, 14, 14, (230, 40, 30))
+        for (x, y, r) in ((5, 5, 2.2), (11, 9, 2.5), (4, 11, 1.6)):
+            disc(g, x, y, r, (255, 170, 40))
+        rect(g, 1, 1, 14, 1, (255, 140, 100))
+    block("lava", lava)
+
+    # ---------------- critters
+    def critter(name, draw, w=20, h=20):
+        g = Grid(w, h)
+        draw(g)
+        outline(g)
+        g.save("critter_" + name)
+
+    def cubeslime(g):
+        rect(g, 3, 5, 16, 17, (110, 220, 90)); rect(g, 3, 5, 16, 6, (180, 255, 160))
+        rect(g, 6, 9, 8, 11, (20, 40, 20)); rect(g, 11, 9, 13, 11, (20, 40, 20))
+        rect(g, 8, 14, 11, 14, (20, 60, 20))
+    critter("cubeslime", cubeslime)
+
+    def cubebee(g):
+        rect(g, 4, 6, 15, 15, (255, 210, 40))
+        for x in (7, 11):
+            rect(g, x, 6, x + 1, 15, (40, 30, 20))
+        rect(g, 5, 2, 9, 5, (220, 240, 255)); rect(g, 10, 2, 14, 5, (220, 240, 255))
+        rect(g, 13, 9, 14, 10, (20, 20, 30)); rect(g, 16, 11, 17, 11, (40, 30, 20))
+    critter("cubebee", cubebee)
+
+    def superstar(g):
+        poly(g, star_pts(10, 10.5, 9.5, 4.2), (255, 220, 40))
+        poly(g, star_pts(10, 10.5, 6.5, 2.8), (255, 250, 170))
+        rect(g, 8, 8, 8, 11, (30, 30, 40)); rect(g, 12, 8, 12, 11, (30, 30, 40))
+    critter("superstar", superstar)
+
+    def ufo(g):
+        disc(g, 10, 8, 4.5, (150, 230, 255))
+        for y in range(20):
+            for x in range(20):
+                if (x + 0.5 - 10) ** 2 / 90 + (y + 0.5 - 12) ** 2 / 9 <= 1:
+                    g.set(x, y, (180, 185, 200))
+        rect(g, 1, 12, 18, 12, (120, 125, 140))
+        for x in (4, 8, 12, 16):
+            g.set(x, 13, (255, 240, 120))
+        disc(g, 10, 8, 1.6, (90, 220, 110)); g.set(9, 7, (20, 20, 30)); g.set(11, 7, (20, 20, 30))
+    critter("ufo", ufo)
+
+    def buddy(g):  # blocky obby buddy
+        rect(g, 6, 1, 13, 7, (255, 220, 60))
+        g.set(8, 3, (20, 20, 30)); g.set(11, 3, (20, 20, 30)); rect(g, 8, 5, 11, 5, (20, 20, 30))
+        rect(g, 5, 8, 14, 13, (40, 140, 255))
+        rect(g, 2, 8, 4, 13, (255, 220, 60)); rect(g, 15, 8, 17, 13, (255, 220, 60))
+        rect(g, 5, 14, 9, 19, (90, 200, 90)); rect(g, 10, 14, 14, 19, (90, 200, 90))
+    critter("buddy", buddy)
+
+    # ---------------- crates
+    def crate(name, wood, band, glow):
+        g = Grid(16, 16)
+        rect(g, 1, 3, 14, 14, wood)
+        rect(g, 1, 3, 14, 5, shade(wood, 1.25))
+        rect(g, 1, 3, 1, 14, band); rect(g, 14, 3, 14, 14, band)
+        rect(g, 1, 8, 14, 8, band)
+        rect(g, 6, 7, 9, 10, glow)
+        g.set(7, 8, W)
+        for x in range(2, 14, 3):
+            g.set(x, 12, shade(wood, 0.7))
+        outline(g)
+        g.save("crate_" + name)
+    crate("blocklands", (110, 200, 80), (120, 85, 50), (255, 70, 60))
+    crate("pixel", (255, 190, 40), (200, 90, 30), (90, 160, 255))
+    crate("orbit", (60, 70, 110), (150, 220, 255), (120, 255, 160))
+    crate("obby", (255, 80, 80), (80, 220, 100), (255, 255, 120))
+
+    # ---------------- lucky wheel icon
+    g = Grid(16, 16)
+    cols = [(255, 90, 200), (90, 220, 255), (255, 210, 60), (80, 255, 140)]
+    for y in range(16):
+        for x in range(16):
+            dx, dy = x + 0.5 - 8, y + 0.5 - 8
+            if dx * dx + dy * dy <= 49:
+                a = (math.atan2(dy, dx) + math.pi) / (2 * math.pi)
+                g.set(x, y, cols[int(a * 8) % 4])
+    disc(g, 8, 8, 1.6, (255, 255, 255))
+    poly(g, [(6, 0), (10, 0), (8, 3)], (255, 60, 90))
+    outline(g)
+    g.save("icon_spin")
+
+
+if __name__ == "__main__" and os.environ.get("ONLY_V11"):
+    make_v11_sprites()
+
+
+# ------------------------------------------------------------------ v0.11 unique zone bosses (32x32)
+def make_bosses():
+    import math
+    W = (255, 255, 255)
+    K = (20, 14, 24)
+
+    def ell(g, cx, cy, rx, ry, col):
+        for y in range(g.h):
+            for x in range(g.w):
+                if ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 <= 1:
+                    g.set(x, y, col)
+
+    def eyes(g, y=14, col=W, pupil=K, gap=5, r=2.4, angry=False):
+        for sx in (-1, 1):
+            disc(g, 16 + sx * gap, y, r, col)
+            disc(g, 16 + sx * gap + 0.5, y + 0.5, r * 0.45, pupil)
+            if angry:
+                seg(g, 16 + sx * (gap + 3), y - 4, 16 + sx * (gap - 2), y - 2.5, K, 1.4)
+
+    def mouth(g, y=21, w=4, col=K):
+        rect(g, 16 - w, y, 15 + w, y, col)
+
+    def body(g, col, rx=13, ry=12, cy=18):
+        ell(g, 16, cy, rx, ry, col)
+        ell(g, 13, cy - 4, rx * 0.45, ry * 0.35, shade(col, 1.25))
+        for x in range(32):
+            for y in range(32):
+                c = g.get(x, y)
+                if c[3] and y > cy + ry * 0.55:
+                    g.set(x, y, shade(c[:3], 0.8))
+
+    bosses = {}
+
+    def b2(g):  # BOULDER BOB
+        body(g, (140, 135, 150)); rect(g, 8, 6, 22, 8, (80, 170, 70)); eyes(g, angry=True); mouth(g)
+        rect(g, 3, 20, 6, 26, (140, 135, 150)); rect(g, 26, 20, 29, 26, (140, 135, 150))
+    bosses[2] = b2
+
+    def b3(g):  # CHILLY GARY
+        body(g, (150, 220, 255))
+        for x in (9, 14, 19, 24):
+            poly(g, [(x - 2, 8), (x + 2, 8), (x, 1)], (220, 250, 255))
+        rect(g, 5, 23, 27, 25, (230, 50, 60)); rect(g, 22, 25, 24, 30, (230, 50, 60))
+        eyes(g, col=W, pupil=(30, 80, 160)); mouth(g, 20, 3)
+    bosses[3] = b3
+
+    def b4(g):  # SHINY STEVE
+        body(g, (170, 90, 230))
+        for (x, h) in ((8, 9), (14, 13), (21, 10), (26, 7)):
+            poly(g, [(x - 3, 10), (x + 3, 10), (x, 10 - h)], (230, 160, 255))
+            seg(g, x, 9, x, 10 - h + 2, W, 1)
+        eyes(g, col=(255, 255, 200)); mouth(g, 21, 3, (90, 30, 120))
+        for (x, y) in ((4, 4), (28, 6), (2, 16), (29, 22)):
+            g.set(x, y, (255, 255, 200))
+    bosses[4] = b4
+
+    def b5(g):  # MAGMA MIKE
+        body(g, (70, 40, 40))
+        for pts in (((8, 14), (13, 20), (11, 26)), ((22, 12), (19, 19), (24, 25)), ((15, 24), (18, 28))):
+            for a, b in zip(pts, pts[1:]):
+                seg(g, a[0], a[1], b[0], b[1], (255, 140, 30), 1.4)
+        for x in range(7, 26, 4):
+            poly(g, [(x - 3, 8), (x + 3, 8), (x + 1, 0)], (255, 120, 30)); poly(g, [(x - 1, 8), (x + 2, 8), (x + 1, 4)], (255, 230, 100))
+        eyes(g, col=(255, 220, 80), pupil=(150, 20, 10), angry=True); mouth(g, 21, 4, (255, 120, 30))
+    bosses[5] = b5
+
+    def b6(g):  # SPORE-LORD
+        ell(g, 16, 22, 9, 9, (240, 220, 190))
+        ell(g, 16, 11, 15, 9, (220, 50, 60)); rect(g, 1, 11, 31, 13, (180, 30, 40))
+        for (x, y, r) in ((8, 8, 2), (16, 5, 2.4), (24, 9, 2), (12, 12, 1.4), (21, 12, 1.4)):
+            disc(g, x, y, r, W)
+        eyes(g, 20, gap=4, r=2); mouth(g, 26, 2)
+    bosses[6] = b6
+
+    def b7(g):  # MUMMY ROCK
+        body(g, (220, 200, 150))
+        for y in range(9, 30, 4):
+            seg(g, 3, y, 29, y + 2, (245, 240, 220), 1.6)
+        disc(g, 20, 14, 2.8, W); disc(g, 20.5, 14.5, 1.2, (40, 200, 120))
+        rect(g, 8, 13, 13, 14, (150, 130, 90))
+    bosses[7] = b7
+
+    def b8(g):  # KING KABOOM
+        disc(g, 16, 19, 11, (40, 40, 55)); disc(g, 12, 15, 3, (90, 90, 110))
+        seg(g, 22, 10, 26, 4, (180, 140, 90), 1.6); disc(g, 27, 3, 2, (255, 200, 40)); g.set(27, 2, W)
+        poly(g, [(9, 9), (11, 3), (14, 7), (16, 2), (18, 7), (21, 3), (23, 9)], (255, 210, 40))
+        eyes(g, 19, col=W, angry=True); mouth(g, 25, 3, (255, 80, 60))
+    bosses[8] = b8
+
+    def b9(g):  # NOTHING NED
+        body(g, (25, 10, 45))
+        for x in range(32):
+            for y in range(32):
+                if g.get(x, y)[3] and (x + y) % 7 == 0:
+                    g.set(x, y, (80, 30, 140))
+        disc(g, 11, 15, 2.6, W); disc(g, 21, 15, 2.6, W)
+    bosses[9] = b9
+
+    def b10(g):  # GALAXY GUS
+        body(g, (40, 40, 120))
+        for (x, y) in ((8, 16), (22, 22), (13, 25), (25, 13), (10, 21)):
+            g.set(x, y, W)
+        disc(g, 16, 6, 4.5, (255, 170, 80)); seg(g, 7, 8, 25, 4, (180, 220, 255), 1.4)
+        eyes(g, 15, col=(200, 230, 255)); mouth(g, 21, 3, (255, 150, 220))
+    bosses[10] = b10
+
+    def b11(g):  # GUMMY GOLIATH
+        disc(g, 9, 6, 3.5, (255, 110, 170)); disc(g, 23, 6, 3.5, (255, 110, 170))
+        body(g, (255, 110, 170), rx=12, ry=13)
+        ell(g, 16, 22, 6, 5, (255, 170, 210))
+        eyes(g, 13, col=K, pupil=W, r=1.8); mouth(g, 18, 2, (150, 30, 80))
+    bosses[11] = b11
+
+    def b12(g):  # BEEP-BOOP 3000
+        rect(g, 5, 8, 26, 28, (170, 180, 195)); rect(g, 5, 8, 26, 9, (220, 225, 235)); rect(g, 5, 26, 26, 28, (120, 125, 140))
+        seg(g, 16, 8, 16, 2, (120, 125, 140), 1.2); disc(g, 16, 2, 1.6, (255, 60, 60))
+        rect(g, 8, 12, 14, 16, K); rect(g, 18, 12, 24, 16, K); rect(g, 10, 13, 12, 15, (80, 255, 160)); rect(g, 20, 13, 22, 15, (80, 255, 160))
+        for x in range(9, 23, 3):
+            rect(g, x, 21, x + 1, 23, (80, 255, 160))
+    bosses[12] = b12
+
+    def b13(g):  # SNOOZE KING
+        body(g, (180, 160, 255))
+        poly(g, [(6, 9), (26, 9), (28, 1)], (90, 90, 220)); disc(g, 28, 1.5, 2, W)
+        rect(g, 6, 9, 26, 10, W)
+        seg(g, 8, 15, 13, 15, K, 1.2); seg(g, 19, 15, 24, 15, K, 1.2)
+        disc(g, 16, 22, 1.6, K)
+        for (x, y) in ((27, 13), (29, 10)):
+            rect(g, x, y, x + 2, y, W); rect(g, x, y + 2, x + 2, y + 2, W); g.set(x + 1, y + 1, W)
+    bosses[13] = b13
+
+    def b14(g):  # ERR0R GOLEM
+        rng = random.Random(14)
+        for y in range(4, 30, 3):
+            off = rng.randint(-3, 3)
+            w = 11 - abs(y - 17) // 3
+            rect(g, 16 - w + off, y, 16 + w + off, y + 2, rng.choice([(60, 255, 120), (40, 200, 90), (255, 60, 200), (60, 255, 120)]))
+        rect(g, 9, 13, 13, 15, K); rect(g, 19, 13, 23, 15, K); g.set(11, 14, (255, 60, 60)); g.set(21, 14, (255, 60, 60))
+        rect(g, 11, 21, 21, 22, K)
+    bosses[14] = b14
+
+    def b15(g):  # THE LAST ROCK
+        body(g, (235, 235, 245))
+        ell(g, 16, 4, 9, 2.4, (255, 220, 80)); ell(g, 16, 4, 6, 1.2, T)
+        for pts in (((10, 22), (14, 26)), ((22, 20), (19, 27))):
+            seg(g, pts[0][0], pts[0][1], pts[1][0], pts[1][1], (200, 200, 215), 1)
+        eyes(g, col=(255, 230, 120), pupil=(255, 140, 30)); mouth(g, 21, 3)
+    bosses[15] = b15
+
+    for z, fn in bosses.items():
+        g = Grid(32, 32)
+        fn(g)
+        outline(g)
+        g.save("boss_%d" % z)
+
+
+if __name__ == "__main__" and os.environ.get("ONLY_BOSSES"):
+    make_bosses()
+
+
+def make_pass_sprites():
+    relic("pass_pick", lambda g: (handle(g, (90, 60, 160)), crescent(g, (255, 200, 60), (255, 245, 170), (200, 130, 20))))
+    relic("pass_blade", lambda g: sword(g, (255, 110, 40), (255, 240, 150), (255, 210, 60), (40, 30, 60), w=3.0))
+    relic("pass_karambit", lambda g: karambit(g, (255, 220, 80), (255, 170, 40), (30, 20, 20), ring=(255, 210, 60)))
+
+    def trophy(g):
+        rect(g, 4, 2, 11, 8, (255, 200, 40)); rect(g, 4, 2, 11, 3, (255, 245, 170))
+        disc(g, 3, 5, 1.6, (255, 200, 40)); disc(g, 12, 5, 1.6, (255, 200, 40))
+        rect(g, 7, 9, 8, 11, (220, 160, 20)); rect(g, 4, 12, 11, 13, (140, 90, 40))
+    nug("trophy", trophy)
+
+    g = Grid(16, 16)
+    rect(g, 2, 3, 13, 12, (255, 200, 60)); rect(g, 2, 3, 13, 5, (255, 240, 160))
+    poly(g, star_pts(8, 8.5, 3.6, 1.6), (200, 60, 255))
+    rect(g, 2, 12, 13, 12, (190, 120, 20))
+    outline(g)
+    g.save("icon_pass")
+
+
+if __name__ == "__main__" and os.environ.get("ONLY_PASS"):
+    make_pass_sprites()

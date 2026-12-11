@@ -62,6 +62,7 @@ local EquipSkill = func("EquipSkill")
 local AscendFn = func("Ascend")
 local BuyConstellation = func("BuyConstellation")
 local BuyAllCarts = func("BuyAllCarts")
+local AutoBuyFn = func("AutoBuy")
 local ClickStar = func("ClickStar")
 local EventClick = func("EventClick")
 local StarEvent = event("Star")
@@ -73,6 +74,8 @@ local SaveSettings = event("SaveSettings")
 local CrateEvent = event("Crate")
 local EnterWorld = func("EnterWorld")
 local ClaimGift = func("ClaimGift")
+local SpinFn = func("Spin")
+local ClaimPassFn = func("ClaimPass")
 local WorldEvent = event("WorldEvent")
 Remotes.Parent = ReplicatedStorage
 
@@ -124,6 +127,24 @@ local function cartMultFor(s, st, cart)
 		k = Mine.chaosCart(cart, math.floor(os.time() / Config.ChaosPeriod))
 	end
 	return Stats.cartMult(k, d.carts[k], st.cartPerk, st.cartStar)
+end
+
+-- v0.11 world special blocks (TNT, ? blocks, checkpoints): a hit on one is worth more.
+-- Accept this epoch and the previous one (clock skew / the block moved mid-fall).
+local function specialMultFor(d, pegIndex)
+	local w = d.world and Config.WorldById[d.world]
+	if not w or not w.special then
+		return 1
+	end
+	local e = math.floor(os.time() / w.special.period)
+	for _, ep in { e, e - 1 } do
+		local map = Mine.worldPegs(w.id, ep)
+		local kind = map and map[pegIndex]
+		if kind then
+			return Mine.SpecialMult[kind] or 1
+		end
+	end
+	return 1
 end
 
 local function tempCoinMult(s, now)
@@ -251,6 +272,7 @@ local function buildState(s)
 		feverLeft = math.max(0, s.feverUntil - now),
 		goldenLeft = math.max(0, (s.goldenUntil or 0) - now),
 		relics = d.relics,
+		shiny = d.shiny,
 		relicEquip = d.relicEquip,
 		keys = d.keys or 0,
 		quests = questState(d),
@@ -260,6 +282,11 @@ local function buildState(s)
 		nuggetSkin = d.nuggetSkin,
 		playSeconds = now - (s.joinTime or now),
 		gifts = s.gifts,
+		spins = d.spins or 0,
+		perm = d.perm,
+		bp = d.bp,
+		spinMark = d.spinMark or 0,
+		luckLeft = math.max(0, (s.luckUntil or 0) - now),
 		starterBought = d.starterBought == true,
 		paidRandom = s.paidRandom ~= false,
 	}
@@ -311,6 +338,77 @@ local function addCoins(s, n)
 	s.earned += n
 end
 
+local openCrateFor -- defined below
+-- v0.11 MINER PASS points (resets every season)
+local function bpState(d)
+	local season = Config.passSeason(os.time())
+	local bp = d.bp
+	if bp.season ~= season then
+		bp.season = season
+		bp.pts = 0
+		bp.free = {}
+		bp.prem = {}
+		bp.premium = false
+	end
+	return bp
+end
+
+local function bpAdd(s, kind, mult)
+	local bp = bpState(s.data)
+	local n = (Config.Pass.points[kind] or 0) * (mult or 1)
+	bp.pts = math.min(Config.Pass.tiers * Config.Pass.perTier, (bp.pts or 0) + n)
+	s.dirty = true
+end
+
+
+-- gives one relic (from the pass / rewards) like a crate would
+local function giveRelic(s, id)
+	local d = s.data
+	local rel = Stats.relicById[id]
+	if not rel then
+		return
+	end
+	local before = d.relics[id] or 0
+	if before >= Config.RelicMaxStars + 1 then
+		addGems(s, Stats.refundGems(rel.rarity, d))
+	else
+		d.relics[id] = before + 1
+	end
+	if rel.kind == "nugget" then
+		d.nuggetSkin = d.nuggetSkin or id
+	elseif #d.relicEquip < Stats.relicSlots(d, s.passes) and not table.find(d.relicEquip, id) then
+		table.insert(d.relicEquip, id)
+	end
+end
+
+-- shared reward granting (pass, level milestones). returns a message
+local function grantReward(s, r)
+	local d = s.data
+	local now = os.clock()
+	if r.kind == "gems" then
+		return "+" .. Format.num(addGems(s, r.amount * (1 + math.floor((d.bestZone or 1) / 3)))) .. " GEMS"
+	elseif r.kind == "keys" then
+		d.keys = (d.keys or 0) + r.amount
+		return "+" .. r.amount .. " GEM CRATES"
+	elseif r.kind == "spins" then
+		d.spins = (d.spins or 0) + r.amount
+		return "+" .. r.amount .. " WHEEL SPINS"
+	elseif r.kind == "boost" then
+		s.megaUntil = math.max(now, s.megaUntil) + r.amount
+		return "2X COINS FOR " .. math.floor(r.amount / 60) .. " MIN!"
+	elseif r.kind == "luck" then
+		s.luckUntil = math.max(now, s.luckUntil or 0) + r.amount
+		return "2X CRATE LUCK FOR " .. math.floor(r.amount / 60) .. " MIN!"
+	elseif r.kind == "golden" or r.kind == "cosmic" or r.kind == "vault" then
+		task.defer(openCrateFor, s, r.kind, r.amount or 1)
+		return (r.text or "CRATE") .. "!"
+	elseif r.kind == "relic" then
+		giveRelic(s, r.relic)
+		return "YOU GOT " .. Stats.relicById[r.relic].name .. "!"
+	end
+	return "?"
+end
+
 local function addXp(s, amount)
 	local d = s.data
 	d.xp += amount
@@ -324,6 +422,13 @@ local function addXp(s, amount)
 			gems = addGems(s, Config.Level.gemsAmount + d.level // 10)
 		end
 		LevelUpEvent:FireClient(s.player, d.level, gems)
+		for _, lr in Config.LevelRewards do
+			if d.level >= lr.level and not d.levelRewards[tostring(lr.level)] then
+				d.levelRewards[tostring(lr.level)] = true
+				local msg = grantReward(s, lr)
+				NotifyEvent:FireClient(s.player, "LEVEL " .. lr.level .. " REWARD: " .. msg)
+			end
+		end
 	end
 	if leveled then
 		refreshSkins(s, true)
@@ -380,6 +485,7 @@ HitEvent.OnServerEvent:Connect(function(player, list)
 		if not special and rng:NextNumber() < st.crit then
 			special, smult = "crit", 10
 		end
+		value *= specialMultFor(d, i)
 		local double = rng:NextNumber() < st.fortune
 		if (s.powerups.power or 0) > now then
 			double = true
@@ -518,7 +624,8 @@ damageGolem = function(s, dmg)
 		if d.zone > d.bestZone then
 			d.bestZone = d.zone
 		end
-		local gems = addGems(s, Config.golemGems(d.zone))
+		local gems = addGems(s, Config.golemGems(d.zone) * (((d.ascensions or 0) >= 7) and 2 or 1))
+		bpAdd(s, "golem")
 		addXp(s, 200 * d.zone * st.xpMult)
 		s.burst += hitRate(s) * 2
 		refreshSkins(s, true)
@@ -646,6 +753,7 @@ ClickStar.OnServerInvoke = function(player, n)
 	end
 	s.star = nil
 	s.data.stats.luckyStars = (s.data.stats.luckyStars or 0) + 1
+	bpAdd(s, "star")
 	return startEvent(s, rollEvent())
 end
 
@@ -730,6 +838,62 @@ BuyAllCarts.OnServerInvoke = function(player)
 	return true, bought
 end
 
+-- v0.11 AUTO BUY: one call spends everything on the cheapest upgrades / carts / pickaxe
+-- (the old client loop bought one thing per 0.4s, which felt slow)
+AutoBuyFn.OnServerInvoke = function(player)
+	local s = sessions[player]
+	if not s then
+		return false, "Not ready"
+	end
+	local d = s.data
+	if not derive(s).autoBuy then
+		return false, "LOCKED"
+	end
+	local bought = 0
+	for _ = 1, 400 do
+		local best, bestCost, kind
+		for _, u in Config.Upgrades do
+			local lvl = d.upgrades[u.id] or 0
+			if lvl < Stats.upgradeCap(u.id, d.zone) then
+				local c = Stats.upgradeCost(u.id, lvl)
+				if not bestCost or c < bestCost then
+					best, bestCost, kind = u.id, c, "u"
+				end
+			end
+		end
+		for k = 1, NCARTS do
+			local lvl = d.carts[k] or 0
+			if lvl < Config.Carts.max then
+				local c = Stats.cartCost(k, lvl)
+				if not bestCost or c < bestCost then
+					best, bestCost, kind = k, c, "c"
+				end
+			end
+		end
+		local pc = Stats.nextPickaxeCost(d.pick)
+		if pc and d.coins >= pc and (not bestCost or pc < bestCost * 3) then
+			d.coins -= pc
+			d.pick += 1
+			bought += 1
+			continue
+		end
+		if not best or d.coins < bestCost then
+			break
+		end
+		d.coins -= bestCost
+		if kind == "u" then
+			d.upgrades[best] = (d.upgrades[best] or 0) + 1
+		else
+			d.carts[best] = (d.carts[best] or 0) + 1
+		end
+		bought += 1
+	end
+	if bought > 0 then
+		push(s)
+	end
+	return true, bought
+end
+
 -- tidy old nugget records
 task.spawn(function()
 	while true do
@@ -760,9 +924,10 @@ BuyUpgrade.OnServerInvoke = function(player, id, mode)
 	local d = s.data
 	local limit = (mode == "max") and 500 or 1
 	local bought = 0
+	local cap = Stats.upgradeCap(id, d.zone)
 	for _ = 1, limit do
 		local lvl = d.upgrades[id] or 0
-		if lvl >= u.max then
+		if lvl >= cap then
 			break
 		end
 		local cost = Stats.upgradeCost(id, lvl)
@@ -775,7 +940,8 @@ BuyUpgrade.OnServerInvoke = function(player, id, mode)
 	end
 	if bought == 0 then
 		local lvl = d.upgrades[id] or 0
-		return false, (lvl >= u.max) and "MAXED" or ("MISSING " .. Format.num(math.ceil(Stats.upgradeCost(id, lvl) - d.coins)) .. " COINS")
+		local nz = Stats.upgradeCapNextZone(id, d.zone)
+		return false, (lvl >= cap) and (nz and ("MORE LEVELS AT ZONE " .. nz) or "MAXED") or ("MISSING " .. Format.num(math.ceil(Stats.upgradeCost(id, lvl) - d.coins)) .. " COINS")
 	end
 	push(s)
 	return true, bought
@@ -1010,8 +1176,9 @@ RebirthFn.OnServerInvoke = function(player)
 		return false, "Not ready"
 	end
 	local d = s.data
-	if d.zone < Config.Rebirth.minZone then
-		return false, "REACH ZONE " .. Config.Rebirth.minZone
+	local need = math.max(Config.Rebirth.minZone, Stats.rebirthStartZone(d.ascensions) + 1)
+	if d.zone < need then
+		return false, "REACH ZONE " .. need
 	end
 	local gems = addGems(s, Config.rebirthGems(d.zone, d.runCoins))
 	d.rebirths += 1
@@ -1024,14 +1191,21 @@ RebirthFn.OnServerInvoke = function(player)
 	for k = 1, NCARTS do
 		d.carts[k] = 0
 	end
-	d.pick = math.min(#Config.Pickaxes - 1, (d.constellations or {}).warpstart or 0)
-	d.zone = 1
+	local keepPick = (d.ascensions or 0) >= 4 and d.pick or 0
+	d.pick = math.max(keepPick, math.min(#Config.Pickaxes - 1, (d.constellations or {}).warpstart or 0))
+	d.zone = math.min(Stats.rebirthStartZone(d.ascensions), d.bestZone or 1)
+	if (d.ascensions or 0) >= 2 then
+		for k = 1, NCARTS do
+			d.carts[k] = 5
+		end
+	end
 	d.digging = false
 	d.golemHp = 0
 	d.seed = rng:NextInteger(1, 2 ^ 31 - 1)
 	s.pending = {}
 	s.recent = {}
 	s.combo = 0
+	bpAdd(s, "rebirth")
 	refreshSkins(s, true)
 	updateLeaderstats(s)
 	push(s)
@@ -1098,7 +1272,12 @@ AscendFn.OnServerInvoke = function(player)
 		d.carts[k] = 0
 	end
 	d.pick = math.min(#Config.Pickaxes - 1, (d.constellations or {}).warpstart or 0)
-	d.zone = 1
+	d.zone = math.min(Stats.rebirthStartZone(d.ascensions), d.bestZone or 1)
+	if d.ascensions >= 2 then
+		for k = 1, NCARTS do
+			d.carts[k] = 5
+		end
+	end
 	d.digging = false
 	d.golemHp = 0
 	d.seed = rng:NextInteger(1, 2 ^ 31 - 1)
@@ -1194,6 +1373,12 @@ local function onPlayerAdded(player)
 		data.carts[k] = data.carts[k] or 0
 	end
 	data.relics = type(data.relics) == "table" and data.relics or {}
+	data.shiny = type(data.shiny) == "table" and data.shiny or {}
+	data.spins = type(data.spins) == "number" and data.spins or 0
+	data.perm = type(data.perm) == "table" and data.perm or {}
+	data.bp = type(data.bp) == "table" and data.bp or {}
+	data.levelRewards = type(data.levelRewards) == "table" and data.levelRewards or {}
+	data.spinMark = type(data.spinMark) == "number" and data.spinMark or (os.time() - Config.Spin.every) -- first spin is free
 	data.relicEquip = type(data.relicEquip) == "table" and data.relicEquip or {}
 	data.settings = type(data.settings) == "table" and data.settings or {}
 	for k, v in Config.DefaultSettings do
@@ -1349,14 +1534,17 @@ task.spawn(function()
 			local w = s.data.world
 			if w and now >= s.nextWorldEvent and not (s.event and now < s.event.expires) then
 				s.starCount += 1
-				if w == "backrooms" then
+				local ev = Config.WorldById[w] and Config.WorldById[w].event
+				if ev and ev.kind == "entity" then
 					s.event = { n = s.starCount, id = "entity", expires = now + 8, clicks = 0, last = 0 }
-					WorldEvent:FireClient(s.player, "entity", s.starCount, 7)
+					WorldEvent:FireClient(s.player, "entity", s.starCount, 7, w)
 					s.nextWorldEvent = now + rng:NextNumber(35, 55)
-				elseif w == "brainrot" then
+				elseif ev and ev.kind == "rain" then
 					s.event = { n = s.starCount, id = "rain", expires = now + 11, clicks = 0, last = 0 }
-					WorldEvent:FireClient(s.player, "rain", s.starCount, 10)
+					WorldEvent:FireClient(s.player, "rain", s.starCount, 10, w)
 					s.nextWorldEvent = now + rng:NextNumber(30, 45)
+				else
+					s.nextWorldEvent = now + 60
 				end
 			end
 		end
@@ -1364,6 +1552,7 @@ task.spawn(function()
 			local minutes = (now - lastCpm) / 60
 			lastCpm = now
 			for _, s in sessions do
+				bpAdd(s, "halfMinute")
 				local rate = s.earned / minutes
 				s.earned = 0
 				s.hitsPerMin = s.hitsPerMin * 0.5 + (s.hitCount / minutes) * 0.5
@@ -1406,7 +1595,6 @@ local function skipGolem(s)
 	return true
 end
 
-local openCrateFor -- defined below
 local productHandlers = {
 	cosmiccrate = function(s)
 		openCrateFor(s, "cosmic", 1, true)
@@ -1419,6 +1607,28 @@ local productHandlers = {
 	end,
 	vault = function(s)
 		openCrateFor(s, "vault", 1, true)
+	end,
+	perm_coins = function(s)
+		s.data.perm.coins = math.min(20, (s.data.perm.coins or 0) + 1)
+	end,
+	perm_luck = function(s)
+		s.data.perm.luck = math.min(10, (s.data.perm.luck or 0) + 1)
+	end,
+	perm_gems = function(s)
+		s.data.perm.gems = math.min(10, (s.data.perm.gems or 0) + 1)
+	end,
+	minerpass = function(s)
+		bpState(s.data).premium = true
+	end,
+	bpskip = function(s)
+		local bp = bpState(s.data)
+		bp.pts = math.min(Config.Pass.tiers * Config.Pass.perTier, (bp.pts or 0) + Config.Pass.perTier)
+	end,
+	spins3 = function(s)
+		s.data.spins = (s.data.spins or 0) + 3
+	end,
+	spins10 = function(s)
+		s.data.spins = (s.data.spins or 0) + 10
 	end,
 	starter = function(s)
 		local d = s.data
@@ -1533,6 +1743,9 @@ openCrateFor = function(s, crateId, count)
 		return false, "UNKNOWN CRATE"
 	end
 	local luck = Stats.crateLuck(crate, d, s.passes)
+	if (s.luckUntil or 0) > os.clock() then
+		luck *= 2 -- SPIN WHEEL lucky boost
+	end
 	local results = {}
 	local cap = Config.RelicMaxStars + 1
 	for _ = 1, count do
@@ -1547,7 +1760,13 @@ openCrateFor = function(s, crateId, count)
 			d.relics[id] = before + 1
 			res.count = before + 1
 		end
+		-- SHINY roll (v0.11)
+		if rng:NextNumber() < Config.ShinyChance and not d.shiny[id] then
+			d.shiny[id] = true
+			res.shiny = true
+		end
 		d.stats.crates = (d.stats.crates or 0) + 1
+		bpAdd(s, "crate")
 		table.insert(results, res)
 		-- auto-equip: free pickaxe slot, or the first nugget skin
 		if rel.kind == "nugget" then
@@ -1557,9 +1776,9 @@ openCrateFor = function(s, crateId, count)
 		elseif #d.relicEquip < Stats.relicSlots(d, s.passes) and not table.find(d.relicEquip, id) then
 			table.insert(d.relicEquip, id)
 		end
-		if rarity >= RARE_ANNOUNCE then
+		if rarity >= RARE_ANNOUNCE or (res.shiny and rarity >= 4) then
 			for _, other in sessions do
-				NotifyEvent:FireClient(other.player, s.player.DisplayName .. " FOUND " .. Config.Rarities[rarity].name .. " " .. rel.name .. "!")
+				NotifyEvent:FireClient(other.player, s.player.DisplayName .. " FOUND " .. (res.shiny and "SHINY " or "") .. Config.Rarities[rarity].name .. " " .. rel.name .. "!")
 			end
 		end
 	end
@@ -1568,7 +1787,7 @@ openCrateFor = function(s, crateId, count)
 	return true, results
 end
 
-OpenCrate.OnServerInvoke = function(player, crateId)
+OpenCrate.OnServerInvoke = function(player, crateId, count)
 	local s = sessions[player]
 	if not s or type(crateId) ~= "string" then
 		return false, "Not ready"
@@ -1586,12 +1805,14 @@ OpenCrate.OnServerInvoke = function(player, crateId)
 	if not okOpen then
 		return false, why
 	end
-	local want = s.passes.tripleopen and 3 or 1
+	local want = table.find(Config.CrateCounts, count) and count or 1
+	-- BONUS CRATE pass: +1 free item when opening 3 or more
+	local bonus = (s.passes.tripleopen and want >= 3) and 1 or 0
 	if crate.id == "gem" and (d.keys or 0) > 0 then
 		local n = math.min(want, d.keys)
 		d.keys -= n
 		s.lastCrate = now
-		return openCrateFor(s, crateId, n)
+		return openCrateFor(s, crateId, n + ((n >= 3) and bonus or 0))
 	end
 	local cost, cur = Stats.crateCost(crate, d)
 	local field = cur == "coins" and "coins" or (cur == "gems" and "gems" or "stardust")
@@ -1602,7 +1823,7 @@ OpenCrate.OnServerInvoke = function(player, crateId)
 	end
 	d[field] -= cost * n
 	s.lastCrate = now
-	return openCrateFor(s, crateId, n)
+	return openCrateFor(s, crateId, n + ((n >= 3) and bonus or 0))
 end
 
 EquipRelic.OnServerInvoke = function(player, id)
@@ -1663,6 +1884,7 @@ ClaimQuest.OnServerInvoke = function(player, i)
 		msg ..= "  ALL DONE: +" .. Config.QuestReward.bonusKeys .. " CRATES!"
 	end
 	s.dirty = true
+	bpAdd(s, "quest")
 	return true, msg
 end
 
@@ -1828,5 +2050,98 @@ ClaimGift.OnServerInvoke = function(player, i)
 		msg = "GOLDEN CRATE OPENED!"
 	end
 	s.dirty = true
+	return true, msg
+end
+
+---------------------------------------------------------------- lucky wheel (v0.11)
+local function freeSpins(d)
+	local sp = Config.Spin
+	return math.clamp(math.floor((os.time() - (d.spinMark or 0)) / sp.every), 0, sp.maxFree)
+end
+
+SpinFn.OnServerInvoke = function(player)
+	local s = sessions[player]
+	if not s then
+		return false, "Not ready"
+	end
+	local now = os.clock()
+	if now - (s.lastSpin or -1e9) < 1 then
+		return false, "SLOW DOWN"
+	end
+	local d = s.data
+	local sp = Config.Spin
+	if (d.spins or 0) > 0 then
+		d.spins -= 1
+	elseif freeSpins(d) > 0 then
+		d.spinMark = math.max(d.spinMark or 0, os.time() - sp.maxFree * sp.every) + sp.every
+	else
+		return false, "NO SPINS LEFT"
+	end
+	s.lastSpin = now
+	local total = 0
+	for _, p in sp.prizes do
+		total += p.weight
+	end
+	local x = rng:NextNumber() * total
+	local idx = #sp.prizes
+	for i, p in sp.prizes do
+		x -= p.weight
+		if x <= 0 then
+			idx = i
+			break
+		end
+	end
+	local p = sp.prizes[idx]
+	local msg
+	if p.kind == "gems" then
+		msg = "+" .. Format.num(addGems(s, p.amount * (1 + math.floor((d.bestZone or 1) / 3)))) .. " GEMS"
+	elseif p.kind == "coins" then
+		local c = incomeCoins(s, p.minutes)
+		addCoins(s, c)
+		msg = "+" .. Format.num(c) .. " COINS"
+	elseif p.kind == "keys" then
+		d.keys = (d.keys or 0) + p.amount
+		msg = "+" .. p.amount .. " GEM CRATE" .. (p.amount > 1 and "S" or "")
+	elseif p.kind == "boost" then
+		s.megaUntil = math.max(now, s.megaUntil) + p.amount
+		msg = "2X COINS FOR " .. math.floor(p.amount / 60) .. " MIN!"
+	elseif p.kind == "luck" then
+		s.luckUntil = math.max(now, s.luckUntil or 0) + p.amount
+		msg = "2X CRATE LUCK FOR " .. math.floor(p.amount / 60) .. " MIN!"
+	elseif p.kind == "vault" then
+		msg = "JACKPOT! A FREE MYTHIC VAULT!"
+		task.delay(4.5, function()
+			if sessions[player] == s then
+				openCrateFor(s, "vault", 1)
+			end
+		end)
+	end
+	s.dirty = true
+	push(s)
+	return true, { index = idx, text = msg }
+end
+
+---------------------------------------------------------------- MINER PASS claims (v0.11)
+ClaimPassFn.OnServerInvoke = function(player, tier, premium)
+	local s = sessions[player]
+	if not s or type(tier) ~= "number" or tier ~= math.floor(tier) or tier < 1 or tier > Config.Pass.tiers then
+		return false, "Not ready"
+	end
+	local d = s.data
+	local bp = bpState(d)
+	if math.floor((bp.pts or 0) / Config.Pass.perTier) < tier then
+		return false, "REACH TIER " .. tier .. " FIRST"
+	end
+	local track = premium and bp.prem or bp.free
+	if premium and not bp.premium then
+		return false, "NEEDS MINER PASS PREMIUM"
+	end
+	if track[tostring(tier)] then
+		return false, "ALREADY CLAIMED"
+	end
+	track[tostring(tier)] = true
+	local msg = grantReward(s, Config.passReward(tier, premium == true))
+	s.dirty = true
+	push(s)
 	return true, msg
 end

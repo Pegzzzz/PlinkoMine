@@ -38,12 +38,16 @@ local SECTIONS = {
 	{ id = "skills", name = "SKILLS", desc = "Equip and level up active skills", tab = "grow", icon = "icon_skills", side = "right", color = C(40, 150, 255) },
 	{ id = "ascend", name = "ASCEND", desc = "Endgame: stardust + constellations", tab = "grow", icon = "icon_ascend", side = "right", color = C(255, 240, 140) },
 	{ id = "relics", name = "RELICS & CRATES", desc = "Open crates, equip relic pickaxes", tab = "loot", icon = "crate_gem", side = "right", color = C(255, 120, 230) },
+	{ id = "index", name = "INDEX", desc = "Every zone, boss, ore, pickaxe + level rewards", tab = "loot", icon = "icon_dex", side = "right", color = C(120, 200, 255) },
 	{ id = "dex", name = "ORE-DEX", desc = "Mine every ore for star rewards", tab = "loot", icon = "icon_dex", side = "right", color = C(60, 160, 255) },
 	{ id = "trails", name = "TRAILS", desc = "Pickaxe trails (+3% coins each)", tab = "loot", icon = "icon_trails", side = "right", color = C(110, 240, 255) },
+	{ id = "spin", name = "LUCKY WHEEL", desc = "A free spin every 20 minutes", tab = "free", icon = "icon_spin", side = "right", color = C(255, 90, 200) },
 	{ id = "gifts", name = "PLAYTIME GIFTS", desc = "Free rewards just for playing", tab = "free", icon = "icon_gift", side = "right", color = C(120, 255, 120) },
 	{ id = "quests", name = "DAILY QUESTS", desc = "3 quests a day: gems + free crates", tab = "free", icon = "icon_quest", side = "right", color = C(255, 200, 90) },
 	{ id = "daily", name = "DAILY GIFT", desc = "Log in every day for a streak", tab = "free", icon = "icon_daily", side = "right", color = C(255, 70, 220) },
 	{ id = "goals", name = "GOALS", desc = "Achievements that pay gems", tab = "free", icon = "icon_goals", side = "right", color = C(255, 222, 40) },
+	{ id = "minerpass", name = "MINER PASS", desc = "30 tiers of rewards every season", tab = "pass", icon = "icon_pass", side = "right", color = C(255, 200, 60) },
+	{ id = "perm", name = "PERMANENT UPGRADES", desc = "Robux boosts that never reset", tab = "shop", icon = "icon_x2", side = "right", color = C(90, 220, 255) },
 	{ id = "store", name = "STORE", desc = "Game passes and boosts", tab = "shop", icon = "icon_store", side = "right", color = C(255, 140, 30) },
 	{ id = "leaders", name = "LEADERBOARDS", desc = "The best miners on Roblox", tab = "top", icon = "icon_trophy", side = "right", color = C(255, 210, 60) },
 }
@@ -51,6 +55,7 @@ local RIGHT_TABS = {
 	{ id = "grow", name = "GROW", icon = "icon_rebirth", color = C(170, 80, 255) },
 	{ id = "loot", name = "LOOT", icon = "crate_gem", color = C(255, 120, 230) },
 	{ id = "free", name = "FREE", icon = "icon_gift", color = C(120, 255, 120) },
+	{ id = "pass", name = "PASS", icon = "icon_pass", color = C(255, 200, 60) },
 	{ id = "shop", name = "SHOP", icon = "icon_store", color = C(255, 140, 30) },
 	{ id = "top", name = "TOP", icon = "icon_trophy", color = C(255, 210, 60) },
 }
@@ -424,6 +429,11 @@ function UI:buildColumns(root)
 	self:buildBoards()
 	self:buildWorlds()
 	self:buildGifts()
+	self:buildSpin()
+	self:buildIndex()
+	self:buildPass()
+	self:buildPerm()
+	self:buildMilestones()
 	for id in self.sections do
 		self:paintSection(id)
 	end
@@ -646,9 +656,11 @@ function UI:refreshShop()
 		if not r.row.Visible then
 			hidden += 1
 		end
-		r.val.Text = "LV " .. lvl .. "   " .. Stats.describeUpgrade(u.id, lvl)
-		if lvl >= u.max then
-			r.btn.Text = "MAX"
+		local cap = Stats.upgradeCap(u.id, st.zone)
+		r.val.Text = "LV " .. lvl .. "/" .. cap .. "   " .. Stats.describeUpgrade(u.id, lvl, cap)
+		if lvl >= cap then
+			local nz = Stats.upgradeCapNextZone(u.id, st.zone)
+			r.btn.Text = nz and ("ZONE " .. nz) or "MAX"
 			r.recolor(Colors.grey)
 		else
 			local c = Stats.upgradeCost(u.id, lvl)
@@ -778,7 +790,7 @@ function UI:refreshDig()
 		self.digBtn.Text = "BONK THE GOLEM!"
 		self.digRecolor(Colors.grey)
 	else
-		self.digBody.Text = "ORES WORTH x" .. Format.num(nxt.mult) .. " AND FANCIER ORES!\n" .. (nxt.golem or "A GOLEM") .. " GUARDS IT (" .. Format.num(nxt.golemHp) .. " HP)."
+		self.digBody.Text = "ORES WORTH x" .. Format.num(nxt.mult) .. " AND FANCIER ORES!\n" .. (nxt.golem or "A GOLEM") .. " GUARDS IT (" .. Format.num(nxt.golemHp) .. " HP).\n" .. self:worldTeaserText()
 		self.digBtn.Text = "DIG DEEPER!\n" .. Format.num(nxt.digCost)
 		self.digRecolor(st.coins >= nxt.digCost and Colors.green or Colors.grey)
 	end
@@ -810,7 +822,7 @@ function UI:buildRebirth()
 	self.rebirthBtn, self.rebirthRecolor = Style.button({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.new(1, -24, 0, 46), Text = "REBIRTH", TextSize = 12, Color = Colors.purple, Parent = card }, function()
 		self.app:rebirth()
 	end)
-	fit(label({ Size = UDim2.new(1, -4, 0, 22), Text = "GEM PERKS (KEPT FOREVER)", TextSize = 10, TextColor3 = Colors.gem, LayoutOrder = 1, Parent = p }), 14)
+	fit(label({ Size = UDim2.new(1, -4, 0, 22), Text = "GEM PERKS (KEPT THROUGH REBIRTHS)", TextSize = 10, TextColor3 = Colors.gem, LayoutOrder = 1, Parent = p }), 14)
 	for i, pk in Config.Perks do
 		local r = buyRow(p, 1 + i, pk.icon, Colors.gem, pk.name, function()
 			self.app:buyPerk(pk.id)
@@ -823,13 +835,14 @@ end
 
 function UI:refreshRebirth()
 	local st = self.app.state
-	local can = st.zone >= Config.Rebirth.minZone
+	local needZone = math.max(Config.Rebirth.minZone, Stats.rebirthStartZone(st.ascensions) + 1)
+	local can = st.zone >= needZone
 	local gems = Config.rebirthGems(st.zone, st.runCoins)
 	if can then
 		self.rebirthInfo.Text = "START OVER FOR +" .. Format.num(gems) .. " GEMS AND x" .. string.format("%.2f", 1 + 0.25 * ((st.rebirths or 0) + 1) ^ 0.7) .. " COINS FOREVER!\nMORE COINS THIS RUN = MORE GEMS (" .. Format.num(st.runCoins or 0) .. ")"
 		self.rebirthRecolor(Colors.purple)
 	else
-		self.rebirthInfo.Text = "REACH ZONE " .. Config.Rebirth.minZone .. " (" .. Config.Zones[Config.Rebirth.minZone].name .. ") TO REBIRTH.\nRESETS COINS, UPGRADES, CARTS, PICKAXE, ZONE. KEEPS GEMS, PERKS, SKILLS, TRAILS."
+		self.rebirthInfo.Text = "REACH ZONE " .. needZone .. " (" .. Config.Zones[needZone].name .. ") TO REBIRTH.\nRESETS COINS, UPGRADES, CARTS, PICKAXE, ZONE. KEEPS GEMS, PERKS, SKILLS, TRAILS."
 		self.rebirthRecolor(Colors.grey)
 	end
 	for _, pk in Config.Perks do
@@ -1153,6 +1166,12 @@ function UI:buildStore()
 				MarketplaceService:PromptProductPurchase(Players.LocalPlayer, item.id)
 			end
 		end)
+		local tagText = (Config.StoreTags or {})[item.key]
+		if tagText then
+			local tag = make("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, -6), Size = UDim2.fromOffset(84, 15), BackgroundColor3 = Colors.red, ZIndex = 3, Parent = row })
+			Style.corner(tag, 5)
+			label({ Size = UDim2.fromScale(1, 1), Text = tagText, TextSize = 7, ZIndex = 4, Parent = tag })
+		end
 		table.insert(self.storeRows, { item = item, isPass = isPass, btn = btn, recolor = recolor, row = row, desc = desc })
 	end
 	label({ Size = UDim2.new(1, -4, 0, 20), Text = "GAME PASSES", TextSize = 10, LayoutOrder = 0, Parent = p })
@@ -1161,13 +1180,18 @@ function UI:buildStore()
 	end
 	order += 1
 	label({ Size = UDim2.new(1, -4, 0, 20), Text = "BOOSTS", TextSize = 10, LayoutOrder = order, Parent = p })
+	local OWN_SECTION = { perm_coins = true, perm_luck = true, perm_gems = true, minerpass = true, bpskip = true }
 	for _, pr in Config.Products do
-		add(pr, false)
+		if not OWN_SECTION[pr.key] then
+			add(pr, false)
+		end
 	end
+	order += 1
+	fit(label({ Size = UDim2.new(1, -4, 0, 30), Text = "PERMANENT UPGRADES: SEE THE SECTION ABOVE. MINER PASS: SEE THE PASS TAB.", TextSize = 8, TextWrapped = true, TextColor3 = Colors.textDim, LayoutOrder = order, Parent = p }), 10)
 end
 
 -- products that give random items (hidden where paid random items aren't allowed)
-local RANDOM_PRODUCTS = { cosmiccrate = true, cosmiccrate5 = true, vault = true, keys5 = true, starter = true }
+local RANDOM_PRODUCTS = { cosmiccrate = true, cosmiccrate5 = true, vault = true, keys5 = true, starter = true, spins3 = true, spins10 = true }
 
 function UI:refreshStore()
 	local st = self.app.state
@@ -1302,6 +1326,10 @@ local REFRESH = {
 	leaders = "refreshBoards",
 	worlds = "refreshWorlds",
 	gifts = "refreshGifts",
+	spin = "refreshSpin",
+	index = "refreshIndex",
+	minerpass = "refreshPass",
+	perm = "refreshPerm",
 }
 
 function UI:refresh()
@@ -1320,7 +1348,7 @@ function UI:refresh()
 	self.dustLabel.Visible = showDust
 	self.dustLabel.Text = Format.num(st.stardust or 0)
 	-- the ascend menu appears when it starts to matter
-	self.sections.ascend.holder.Visible = (st.bestZone or 1) >= 8 or (st.ascensions or 0) > 0
+	self.sections.ascend.holder.Visible = self.tab == "grow" and ((st.bestZone or 1) >= 8 or (st.ascensions or 0) > 0)
 	if self.slotCount ~= app.stats.skillSlots then
 		self:buildHotbarSlots()
 	end
@@ -1346,7 +1374,7 @@ function UI:refresh()
 	badges.shop = (pc ~= nil and coins >= pc)
 	for _, u in Config.Upgrades do
 		local lvl = st.upgrades[u.id] or 0
-		if lvl < u.max and coins >= Stats.upgradeCost(u.id, lvl) and (lvl > 0 or self.bestCoins >= u.baseCost * 0.4) then
+		if lvl < Stats.upgradeCap(u.id, st.zone) and coins >= Stats.upgradeCost(u.id, lvl) and (lvl > 0 or self.bestCoins >= u.baseCost * 0.4) then
 			badges.shop = true
 		end
 	end
@@ -1357,12 +1385,16 @@ function UI:refresh()
 	end
 	local nxt = Config.Zones[st.zone + 1]
 	badges.dig = nxt ~= nil and not st.digging and coins >= nxt.digCost
-	badges.rebirth = st.zone >= Config.Rebirth.minZone
+	badges.rebirth = st.zone >= math.max(Config.Rebirth.minZone, Stats.rebirthStartZone(st.ascensions) + 1)
 	badges.goals = self:claimableGoals() > 0
 	badges.daily = st.dailyReady == true
 	badges.relics = (st.keys or 0) > 0
 	badges.quests = self:claimableQuests() > 0
 	badges.gifts = self:claimableGifts() > 0
+	badges.spin = self:freeSpins() + (st.spins or 0) > 0
+	badges.minerpass = self:claimablePass()
+	self:checkWorldUnlocks()
+	badges.worlds = self.newWorld == true
 	badges.ascend = st.zone >= Config.Ascend.minZone
 	for _, c in Config.Constellations do
 		local lvl = (st.constellations or {})[c.id] or 0
@@ -1412,6 +1444,16 @@ end
 function UI:tick(clock)
 	local dt = clock - (self.lastClock or clock)
 	self.lastClock = clock
+	-- once a second: live timers (spin wheel, gifts)
+	if clock - (self.lastSecond or 0) >= 1 then
+		self.lastSecond = clock
+		if self.openSet.spin then
+			self:refreshSpin()
+		end
+		if self.openSet.gifts then
+			self:refreshGifts()
+		end
+	end
 	if self.bannerTime > 0 then
 		self.bannerTime -= dt
 		if self.bannerTime < 0.5 then
@@ -1445,5 +1487,14 @@ function UI:tick(clock)
 end
 
 require(script.Parent.Extras)(UI)
+require(script.Parent.Extras2)(UI)
+require(script.Parent.Extras3)(UI)
+do
+	local orig = UI.refreshAscend
+	UI.refreshAscend = function(self)
+		orig(self)
+		self:refreshMilestones()
+	end
+end
 
 return UI

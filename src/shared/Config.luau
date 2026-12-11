@@ -8,7 +8,7 @@ local C = Color3.fromRGB
 
 local Config = {}
 
-Config.Version = "0.10.0"
+Config.Version = "0.11.0"
 Config.DataStoreName = "PlinkoMine_v3"
 
 -- Board geometry (design pixels; the UI scales it to the screen).
@@ -35,6 +35,76 @@ Config.Board = {
 
 -- Uploaded sprite ids ("rbxassetid://123"). Empty = drawn with coloured squares instead.
 Config.Images = {
+	boss_2 = "rbxassetid://126644382947242",
+	boss_3 = "rbxassetid://72651726962132",
+	boss_4 = "rbxassetid://129623948750345",
+	boss_5 = "rbxassetid://73099758244398",
+	boss_6 = "rbxassetid://139936680642266",
+	boss_7 = "rbxassetid://101036247775122",
+	boss_8 = "rbxassetid://99143594452962",
+	boss_9 = "rbxassetid://102537171654204",
+	boss_10 = "rbxassetid://101089067258057",
+	boss_11 = "rbxassetid://79785079957201",
+	boss_12 = "rbxassetid://130190939244268",
+	boss_13 = "rbxassetid://82740662378837",
+	boss_14 = "rbxassetid://121937825469928",
+	boss_15 = "rbxassetid://78968273221815",
+	relic_pass_pick = "rbxassetid://118787524949450",
+	relic_pass_blade = "rbxassetid://136143578742366",
+	relic_pass_karambit = "rbxassetid://107533016259729",
+	nug_trophy = "rbxassetid://128943821358996",
+	icon_pass = "rbxassetid://96554314122627",
+	relic_foamsword = "rbxassetid://136459546160452",
+	relic_waterblaster = "rbxassetid://122476450827302",
+	relic_cutlass = "rbxassetid://138744956858098",
+	relic_dartgun = "rbxassetid://89986824441527",
+	relic_katana = "rbxassetid://72888570712045",
+	relic_laserpistol = "rbxassetid://124952926668734",
+	relic_karambit = "rbxassetid://113827332524708",
+	relic_saber = "rbxassetid://85110077954850",
+	relic_handcannon = "rbxassetid://124977391532141",
+	relic_scythe = "rbxassetid://96651904186428",
+	relic_dragonkatana = "rbxassetid://112569852087160",
+	relic_crystalknife = "rbxassetid://138456979239645",
+	relic_rainbowknife = "rbxassetid://102727312881206",
+	relic_banhammer = "rbxassetid://110930219442665",
+	relic_blackhole = "rbxassetid://131223569857536",
+	relic_cubesword = "rbxassetid://87174059804950",
+	relic_tntlauncher = "rbxassetid://126301234001084",
+	relic_pixelblaster = "rbxassetid://97643508867938",
+	relic_pixelsword = "rbxassetid://133528532974329",
+	relic_raygun = "rbxassetid://130597822284990",
+	relic_astroaxe = "rbxassetid://109476969386769",
+	relic_flag = "rbxassetid://80329092695466",
+	relic_gravhammer = "rbxassetid://77692382715712",
+	nug_heart = "rbxassetid://123420665868946",
+	nug_skull = "rbxassetid://72027457946287",
+	nug_fire = "rbxassetid://140110641529198",
+	nug_bolt = "rbxassetid://111881597451070",
+	nug_rainbow = "rbxassetid://140107698254800",
+	nug_void = "rbxassetid://115796074880422",
+	nug_grass = "rbxassetid://99137321070129",
+	nug_pixelcoin = "rbxassetid://72125004043302",
+	nug_planet = "rbxassetid://81732774118037",
+	nug_brick = "rbxassetid://135143647990104",
+	peg_tnt = "rbxassetid://104118922426021",
+	peg_qblock = "rbxassetid://97928795539653",
+	peg_checkpoint = "rbxassetid://106313085725508",
+	peg_lava = "rbxassetid://98527488666693",
+	critter_cubeslime = "rbxassetid://117760000627454",
+	critter_cubebee = "rbxassetid://86443776323190",
+	critter_superstar = "rbxassetid://102919090264244",
+	critter_ufo = "rbxassetid://88866594802351",
+	critter_buddy = "rbxassetid://125345014193056",
+	crate_blocklands = "rbxassetid://98890824806424",
+	crate_pixel = "rbxassetid://70645230269991",
+	crate_orbit = "rbxassetid://72180511244888",
+	crate_obby = "rbxassetid://86240712106911",
+	icon_spin = "rbxassetid://103715257249204",
+	bg_world_blocklands = "rbxassetid://133255174958761",
+	bg_world_pixel = "rbxassetid://104400107169137",
+	bg_world_orbit = "rbxassetid://85595900454098",
+	bg_world_obby = "rbxassetid://116498926218996",
 	nug_goldbar = "rbxassetid://132951892831509",
 	nug_candy = "rbxassetid://88353322542583",
 	nug_cash = "rbxassetid://72409106499429",
@@ -229,21 +299,21 @@ Config.Pickaxes = {
 -- maxOre = best ore that can appear here. mult = value multiplier for every nugget.
 Config.Zones = {
 	{ name = "PEBBLE PIT", maxOre = 5, mult = 1, digCost = 0, golemHp = 0, tint = C(170, 140, 255), sky = C(36, 16, 70), ambient = "dust", amb = C(200, 180, 150) },
-	{ name = "GLOOMY GLOOMS", golem = "BOULDER BOB", maxOre = 6, mult = 2, digCost = 3000, golemHp = 120, tint = C(90, 170, 255), sky = C(14, 30, 80), ambient = "dust", amb = C(180, 190, 220) },
-	{ name = "BRRR-ZONE", golem = "CHILLY GARY", maxOre = 7, mult = 4, digCost = 120000, golemHp = 900, tint = C(140, 230, 255), sky = C(10, 60, 110), ambient = "snow", amb = C(230, 245, 255) },
-	{ name = "SPARKLE GROTTO", golem = "SHINY STEVE", maxOre = 8, mult = 8, digCost = 5e+06, golemHp = 6000, tint = C(230, 120, 255), sky = C(60, 10, 110), ambient = "sparkle", amb = C(170, 240, 255) },
-	{ name = "SPICY MAGMA", golem = "MAGMA MIKE", maxOre = 9, mult = 16, digCost = 2e+08, golemHp = 40000, tint = C(255, 110, 60), sky = C(110, 20, 30), ambient = "ember", amb = C(255, 140, 50) },
-	{ name = "MUSHROOM MADNESS", golem = "SPORE-LORD", maxOre = 10, mult = 32, digCost = 8e+09, golemHp = 250000, tint = C(80, 255, 170), sky = C(10, 80, 60), ambient = "spore", amb = C(140, 255, 200) },
-	{ name = "GRANDPA RUINS", golem = "MUMMY ROCK", maxOre = 11, mult = 64, digCost = 3.2e+11, golemHp = 1.6e+06, tint = C(255, 210, 100), sky = C(90, 60, 10), ambient = "sand", amb = C(255, 220, 150) },
-	{ name = "HOT CORE", golem = "KING KABOOM", maxOre = 12, mult = 128, digCost = 1.3e+13, golemHp = 1e+07, tint = C(255, 150, 40), sky = C(120, 40, 0), ambient = "ember", amb = C(255, 230, 120) },
-	{ name = "THE VOID-O", golem = "NOTHING NED", maxOre = 13, mult = 256, digCost = 5e+14, golemHp = 3e+07, tint = C(200, 90, 255), sky = C(40, 0, 80), ambient = "star", amb = C(220, 180, 255) },
-	{ name = "COSMIC DISCO", golem = "GALAXY GUS", maxOre = 14, mult = 512, digCost = 5e+15, golemHp = 8e+07, tint = C(120, 140, 255), sky = C(10, 0, 50), ambient = "star", amb = C(255, 255, 255) },
+	{ name = "GLOOMY GLOOMS", golem = "BOULDER BOB", bossDesc = "STOMPS AND SHAKES THE BOARD", maxOre = 6, mult = 2, digCost = 3000, golemHp = 120, tint = C(90, 170, 255), sky = C(14, 30, 80), ambient = "dust", amb = C(180, 190, 220) },
+	{ name = "BRRR-ZONE", golem = "CHILLY GARY", bossDesc = "BLOWS A FREEZING WIND", maxOre = 7, mult = 4, digCost = 120000, golemHp = 900, tint = C(140, 230, 255), sky = C(10, 60, 110), ambient = "snow", amb = C(230, 245, 255) },
+	{ name = "SPARKLE GROTTO", golem = "SHINY STEVE", bossDesc = "BLINDS YOU WITH SPARKLES", maxOre = 8, mult = 8, digCost = 5e+06, golemHp = 6000, tint = C(230, 120, 255), sky = C(60, 10, 110), ambient = "sparkle", amb = C(170, 240, 255) },
+	{ name = "SPICY MAGMA", golem = "MAGMA MIKE", bossDesc = "ERUPTS IN LAVA EMBERS", maxOre = 9, mult = 16, digCost = 2e+08, golemHp = 40000, tint = C(255, 110, 60), sky = C(110, 20, 30), ambient = "ember", amb = C(255, 140, 50) },
+	{ name = "MUSHROOM MADNESS", golem = "SPORE-LORD", bossDesc = "PUFFS CLOUDS OF SPORES", maxOre = 10, mult = 32, digCost = 8e+09, golemHp = 250000, tint = C(80, 255, 170), sky = C(10, 80, 60), ambient = "spore", amb = C(140, 255, 200) },
+	{ name = "GRANDPA RUINS", golem = "MUMMY ROCK", bossDesc = "KICKS UP A SANDSTORM", maxOre = 11, mult = 64, digCost = 3.2e+11, golemHp = 1.6e+06, tint = C(255, 210, 100), sky = C(90, 60, 10), ambient = "sand", amb = C(255, 220, 150) },
+	{ name = "HOT CORE", golem = "KING KABOOM", bossDesc = "BLOWS UP ORES (FREE NUGGETS!)", maxOre = 12, mult = 128, digCost = 1.3e+13, golemHp = 1e+07, tint = C(255, 150, 40), sky = C(120, 40, 0), ambient = "ember", amb = C(255, 230, 120) },
+	{ name = "THE VOID-O", golem = "NOTHING NED", bossDesc = "FADES IN AND OUT OF EXISTENCE", maxOre = 13, mult = 256, digCost = 5e+14, golemHp = 3e+07, tint = C(200, 90, 255), sky = C(40, 0, 80), ambient = "star", amb = C(220, 180, 255) },
+	{ name = "COSMIC DISCO", golem = "GALAXY GUS", bossDesc = "SUMMONS SHOOTING STARS", maxOre = 14, mult = 512, digCost = 5e+15, golemHp = 8e+07, tint = C(120, 140, 255), sky = C(10, 0, 50), ambient = "star", amb = C(255, 255, 255) },
 	-- endgame zones (after the first ascension most players live here)
-	{ name = "CANDY CAVERNS", golem = "GUMMY GOLIATH", maxOre = 16, mult = 1024, digCost = 1.5e+17, golemHp = 3e+08, tint = C(255, 140, 220), sky = C(90, 20, 80), ambient = "sparkle", amb = C(255, 200, 240) },
-	{ name = "ROBOT FACTORY", golem = "BEEP-BOOP 3000", maxOre = 17, mult = 2048, digCost = 1e+19, golemHp = 2e+09, tint = C(120, 255, 200), sky = C(10, 40, 50), ambient = "ember", amb = C(120, 255, 220) },
-	{ name = "DREAMLAND", golem = "SNOOZE KING", maxOre = 18, mult = 4096, digCost = 6e+20, golemHp = 1.2e+10, tint = C(180, 160, 255), sky = C(40, 30, 100), ambient = "spore", amb = C(220, 210, 255) },
-	{ name = "GLITCH ZONE", golem = "ERR0R GOLEM", maxOre = 19, mult = 8192, digCost = 4e+22, golemHp = 7e+10, tint = C(60, 255, 120), sky = C(0, 30, 10), ambient = "sparkle", amb = C(60, 255, 120) },
-	{ name = "THE END?", golem = "THE LAST ROCK", maxOre = 20, mult = 16384, digCost = 3e+24, golemHp = 4e+11, tint = C(255, 255, 255), sky = C(30, 30, 40), ambient = "star", amb = C(255, 255, 255) },
+	{ name = "CANDY CAVERNS", golem = "GUMMY GOLIATH", bossDesc = "BOUNCES ALL OVER THE PLACE", maxOre = 16, mult = 1024, digCost = 1.5e+17, golemHp = 3e+08, tint = C(255, 140, 220), sky = C(90, 20, 80), ambient = "sparkle", amb = C(255, 200, 240) },
+	{ name = "ROBOT FACTORY", golem = "BEEP-BOOP 3000", bossDesc = "FIRES LASER BEAMS", maxOre = 17, mult = 2048, digCost = 1e+19, golemHp = 2e+09, tint = C(120, 255, 200), sky = C(10, 40, 50), ambient = "ember", amb = C(120, 255, 220) },
+	{ name = "DREAMLAND", golem = "SNOOZE KING", bossDesc = "FALLS ASLEEP MID-FIGHT", maxOre = 18, mult = 4096, digCost = 6e+20, golemHp = 1.2e+10, tint = C(180, 160, 255), sky = C(40, 30, 100), ambient = "spore", amb = C(220, 210, 255) },
+	{ name = "GLITCH ZONE", golem = "ERR0R GOLEM", bossDesc = "GLITCHES THROUGH REALITY", maxOre = 19, mult = 8192, digCost = 4e+22, golemHp = 7e+10, tint = C(60, 255, 120), sky = C(0, 30, 10), ambient = "sparkle", amb = C(60, 255, 120) },
+	{ name = "THE END?", golem = "THE LAST ROCK", bossDesc = "GOES INTO A RAGE AT LOW HP", maxOre = 20, mult = 16384, digCost = 3e+24, golemHp = 4e+11, tint = C(255, 255, 255), sky = C(30, 30, 40), ambient = "star", amb = C(255, 255, 255) },
 }
 function Config.golemGems(zone)
 	return 2 + zone
@@ -266,6 +336,8 @@ Config.Upgrades = {
 	{ id = "stars", name = "STAR CATCHER", desc = "Lucky stars fly by more often", icon = "lucky_star", baseCost = 8000, growth = 2.3, max = 10 },
 	{ id = "luck", name = "LUCKY CHARM", desc = "More golden & rainbow nuggets", icon = "icon_clover", baseCost = 1e+06, growth = 2.2, max = 20 },
 }
+
+Config.UpgradeCapZone = 10 -- upgrade caps: 25% of max at zone 1, growing to 100% at this zone
 
 -- Minecarts: each one is upgraded on its own (tap a cart). Carts are indexed by
 -- distance from the centre (0 = middle, 6 = corner). Corners are hard to reach,
@@ -420,7 +492,7 @@ Config.GamePasses = {
 	{ key = "x2gems", id = 2116646639, price = 199, icon = "icon_gem", name = "2X GEMS", desc = "Double gems from everything" },
 	{ key = "autobuy", id = 2118266664, price = 149, icon = "icon_coin", name = "AUTO BUY", desc = "Auto-buys upgrades from the start" },
 	{ key = "autoskills", id = 2117450587, price = 149, icon = "icon_skills", name = "AUTO SKILLS", desc = "Uses your skills when ready" },
-	{ key = "tripleopen", id = 2118200700, price = 199, icon = "crate_gem", name = "TRIPLE OPEN", desc = "Open 3 crates at once" },
+	{ key = "tripleopen", id = 2118200700, price = 199, icon = "crate_gem", name = "BONUS CRATE", desc = "+1 FREE item every time you open 3 or more" },
 	{ key = "relicslots", id = 2118032543, price = 249, icon = "relic_galaxy", name = "+2 RELIC SLOTS", desc = "Equip 2 more relic pickaxes" },
 	{ key = "autoopen", id = 2118356544, price = 149, icon = "crate_miner", name = "AUTO OPEN", desc = "Keeps opening crates for you" },
 }
@@ -440,7 +512,92 @@ Config.Products = {
 	{ key = "cosmiccrate5", id = 3743342650, price = 199, icon = "crate_cosmic", name = "5 COSMIC CRATES", desc = "Five of the luckiest crate" },
 	{ key = "vault", id = 3743356911, price = 149, icon = "crate_vault", name = "MYTHIC VAULT", desc = "Best crate odds in the game!" },
 	{ key = "keys5", id = 3743342675, price = 39, icon = "crate_gem", name = "5 GEM CRATES", desc = "Five free gem crates" },
+	{ key = "spins3", id = 3743379621, price = 29, icon = "icon_spin", name = "3 WHEEL SPINS", desc = "Three spins of the lucky wheel" },
+	{ key = "spins10", id = 3743379647, price = 79, icon = "icon_spin", name = "10 WHEEL SPINS", desc = "Ten spins: best value!" },
+	{ key = "perm_coins", id = 3743379670, price = 35, icon = "icon_coin", name = "PERMA COINS", desc = "+10% coins FOREVER (stacks 20x)" },
+	{ key = "perm_luck", id = 3743379703, price = 35, icon = "icon_clover", name = "PERMA CRATE LUCK", desc = "+15% crate luck FOREVER (stacks 10x)" },
+	{ key = "perm_gems", id = 3743379736, price = 35, icon = "icon_gem", name = "PERMA GEMS", desc = "+10% gems FOREVER (stacks 10x)" },
+	{ key = "minerpass", id = 3743379763, price = 499, icon = "icon_pass", name = "MINER PASS PREMIUM", desc = "This season's premium rewards + exclusive relics" },
+	{ key = "bpskip", id = 3743379789, price = 39, icon = "icon_pass", name = "+1 PASS TIER", desc = "Skip one Miner Pass tier" },
 }
+-- v0.11 PERMANENT upgrades bought with Robux (never reset, not even by ascending)
+Config.PermUpgrades = {
+	{ id = "coins", product = "perm_coins", name = "PERMA COINS", per = 0.10, max = 20, icon = "icon_coin", stat = "COINS" },
+	{ id = "luck", product = "perm_luck", name = "PERMA CRATE LUCK", per = 0.15, max = 10, icon = "icon_clover", stat = "CRATE LUCK" },
+	{ id = "gems", product = "perm_gems", name = "PERMA GEMS", per = 0.10, max = 10, icon = "icon_gem", stat = "GEMS" },
+}
+-- store labels (honest: no fake "was" prices)
+Config.StoreTags = { x2coins = "MOST POPULAR", vip = "BEST VALUE", starter = "ONE TIME!", spins10 = "BEST VALUE", gemsbig = "BEST VALUE", minerpass = "SEASON" }
+
+---------------------------------------------------------------- v0.11 MINER PASS (battle pass)
+-- 30 tiers per 30-day season. Earn pass points by playing; the free track is for everyone,
+-- the premium track needs MINER PASS PREMIUM for the current season.
+Config.Pass = {
+	epoch = 1764547200, -- 2025-12-01 UTC: season 1 starts here
+	days = 30,
+	tiers = 30,
+	perTier = 100,
+	points = { quest = 60, golem = 15, crate = 2, star = 5, rebirth = 20, halfMinute = 1, event = 5 },
+}
+function Config.passSeason(now)
+	return math.floor((now - Config.Pass.epoch) / (Config.Pass.days * 86400)) + 1
+end
+-- reward for a tier on a track: { kind, amount, text, icon, relic }
+function Config.passReward(tier, premium)
+	if not premium then
+		if tier == Config.Pass.tiers then
+			return { kind = "relic", relic = "pass_pick", text = "SEASON PICK", icon = "relic_pass_pick" }
+		elseif tier % 10 == 0 then
+			return { kind = "golden", amount = 1, text = "GOLDEN CRATE", icon = "crate_golden" }
+		elseif tier % 5 == 0 then
+			return { kind = "keys", amount = 2, text = "2 GEM CRATES", icon = "crate_gem" }
+		end
+		return { kind = "gems", amount = 8 + tier * 2, text = "GEMS", icon = "icon_gem" }
+	end
+	if tier == 10 then
+		return { kind = "relic", relic = "n_trophy", text = "TROPHY NUGGETS", icon = "nug_trophy" }
+	elseif tier == 20 then
+		return { kind = "relic", relic = "pass_blade", text = "SEASON SABER", icon = "relic_pass_blade" }
+	elseif tier == 30 then
+		return { kind = "relic", relic = "pass_karambit", text = "CHAMPION KARAMBIT", icon = "relic_pass_karambit" }
+	elseif tier % 5 == 0 then
+		return { kind = "cosmic", amount = 1, text = "COSMIC CRATE", icon = "crate_cosmic" }
+	elseif tier % 3 == 0 then
+		return { kind = "boost", amount = 900, text = "2X COINS 15M", icon = "icon_x2" }
+	elseif tier % 4 == 0 then
+		return { kind = "luck", amount = 1200, text = "2X LUCK 20M", icon = "icon_clover" }
+	end
+	return { kind = "gems", amount = 30 + tier * 5, text = "GEMS", icon = "icon_gem" }
+end
+
+---------------------------------------------------------------- v0.11 ASCENSION MILESTONES
+-- Ascending is the BIG reset: it changes how every future rebirth starts.
+Config.AscendMilestones = {
+	{ asc = 1, text = "Rebirths start at ZONE 2. Auto skills unlocked. Stardust crate unlocked." },
+	{ asc = 2, text = "Rebirths start at ZONE 3 and every minecart starts at level 5." },
+	{ asc = 3, text = "+1 relic slot." },
+	{ asc = 4, text = "Rebirths KEEP your pickaxe." },
+	{ asc = 5, text = "Rebirths start at ZONE 5." },
+	{ asc = 7, text = "Golems drop DOUBLE gems." },
+	{ asc = 10, text = "Rebirths start at ZONE 7." },
+}
+
+---------------------------------------------------------------- v0.11 LEVEL REWARDS
+-- every level: +2% coins. every 5 levels: gems. These milestones give extra loot.
+Config.LevelRewards = {
+	{ level = 10, kind = "keys", amount = 2, text = "2 GEM CRATES" },
+	{ level = 25, kind = "golden", amount = 1, text = "GOLDEN CRATE" },
+	{ level = 50, kind = "keys", amount = 5, text = "5 GEM CRATES" },
+	{ level = 75, kind = "spins", amount = 3, text = "3 WHEEL SPINS" },
+	{ level = 100, kind = "cosmic", amount = 1, text = "COSMIC CRATE" },
+	{ level = 150, kind = "keys", amount = 10, text = "10 GEM CRATES" },
+	{ level = 200, kind = "vault", amount = 1, text = "MYTHIC VAULT" },
+	{ level = 300, kind = "spins", amount = 10, text = "10 WHEEL SPINS" },
+	{ level = 400, kind = "cosmic", amount = 3, text = "3 COSMIC CRATES" },
+	{ level = 500, kind = "vault", amount = 2, text = "2 MYTHIC VAULTS" },
+}
+
+Config.CrateCounts = { 1, 2, 3, 5, 10 }
 
 ---------------------------------------------------------------- v0.9 RELIC PICKAXES
 -- Unique collectible pickaxes from crates. Equip a few for big bonuses.
@@ -453,6 +610,22 @@ Config.Rarities = {
 	{ id = "mythic", name = "MYTHIC", color = C(255, 60, 120), weight = 4, power = 3 },
 	{ id = "secret", name = "SECRET", color = C(60, 255, 200), weight = 0.5, power = 8 },
 	{ id = "divine", name = "DIVINE", color = C(255, 250, 200), weight = 0.04, power = 20 },
+	{ id = "exotic", name = "EXOTIC", color = C(255, 120, 255), weight = 0.003, power = 50, rainbow = true },
+}
+-- SHINY: any relic you pull has this chance to be SHINY (x1.5 bonus, sparkly frame)
+Config.ShinyChance = 1 / 30
+Config.ShinyMult = 1.5
+-- fx: special look for the rarest items (trail behind the falling pickaxe / glow on nuggets)
+Config.RelicFx = {
+	shine = { color = C(255, 255, 255), rate = 0.25 },
+	laser = { color = C(255, 60, 80), rate = 0.5 },
+	fade = { colors = { C(255, 90, 200), C(255, 220, 80), C(80, 200, 255) }, rate = 0.6 },
+	electric = { color = C(120, 220, 255), rate = 0.7, zap = true },
+	gold = { color = C(255, 210, 60), rate = 0.6 },
+	ice = { color = C(170, 240, 255), rate = 0.6 },
+	fire = { colors = { C(255, 80, 30), C(255, 180, 40), C(255, 240, 120) }, rate = 0.9 },
+	rainbow = { rainbow = true, rate = 1 },
+	void = { color = C(170, 60, 255), rate = 0.9, dark = true },
 }
 -- stat: coins | gems | golem | luck | xp
 Config.Relics = {
@@ -479,6 +652,36 @@ Config.Relics = {
 	{ id = "lamp", name = "BUZZING LAMP", rarity = 5, stat = "coins", img = "relic_lamp", world = "backrooms" },
 	{ id = "sneaker", name = "SNEAKERINI SMACKERINI", rarity = 4, stat = "coins", img = "relic_sneaker", world = "brainrot" },
 	{ id = "croc", name = "PICKAXINO CROCODILLO", rarity = 5, stat = "golem", img = "relic_croc", world = "brainrot" },
+	-- v0.11 WEAPONS & very rare uniques
+	{ id = "foamsword", name = "FOAM SWORD", rarity = 2, stat = "coins", img = "relic_foamsword" },
+	{ id = "waterblaster", name = "WATER BLASTER", rarity = 2, stat = "gems", img = "relic_waterblaster" },
+	{ id = "cutlass", name = "PIRATE CUTLASS", rarity = 3, stat = "golem", img = "relic_cutlass" },
+	{ id = "dartgun", name = "FOAM DART BLASTER", rarity = 3, stat = "luck", img = "relic_dartgun" },
+	{ id = "katana", name = "KATANA", rarity = 4, stat = "coins", img = "relic_katana", fx = "shine" },
+	{ id = "laserpistol", name = "LASER PISTOL", rarity = 4, stat = "golem", img = "relic_laserpistol", fx = "laser" },
+	{ id = "karambit", name = "FADE KARAMBIT", rarity = 5, stat = "coins", img = "relic_karambit", fx = "fade" },
+	{ id = "saber", name = "PLASMA SABER", rarity = 5, stat = "golem", img = "relic_saber", fx = "electric" },
+	{ id = "handcannon", name = "GOLDEN HAND CANNON", rarity = 6, stat = "coins", img = "relic_handcannon", fx = "gold" },
+	{ id = "scythe", name = "FROST SCYTHE", rarity = 6, stat = "luck", img = "relic_scythe", fx = "ice" },
+	{ id = "dragonkatana", name = "DRAGON KATANA", rarity = 7, stat = "golem", img = "relic_dragonkatana", fx = "fire" },
+	{ id = "crystalknife", name = "CRYSTAL KARAMBIT", rarity = 7, stat = "coins", img = "relic_crystalknife", fx = "ice" },
+	{ id = "rainbowknife", name = "RAINBOW FADE KARAMBIT", rarity = 8, stat = "coins", img = "relic_rainbowknife", fx = "rainbow" },
+	{ id = "banhammer", name = "THE BAN HAMMER", rarity = 8, stat = "golem", img = "relic_banhammer", fx = "electric" },
+	{ id = "blackhole", name = "BLACK HOLE BLASTER", rarity = 8, stat = "luck", img = "relic_blackhole", fx = "void" },
+	-- v0.11 world exclusives
+	{ id = "cubesword", name = "CUBE CLEAVER", rarity = 4, stat = "coins", img = "relic_cubesword", world = "blocklands" },
+	{ id = "tntlauncher", name = "TNT LAUNCHER", rarity = 5, stat = "golem", img = "relic_tntlauncher", world = "blocklands", fx = "fire" },
+	{ id = "pixelblaster", name = "8-BIT BLASTER", rarity = 4, stat = "luck", img = "relic_pixelblaster", world = "pixel" },
+	{ id = "pixelsword", name = "HERO'S PIXEL BLADE", rarity = 5, stat = "coins", img = "relic_pixelsword", world = "pixel", fx = "shine" },
+	{ id = "raygun", name = "RAY GUN", rarity = 4, stat = "gems", img = "relic_raygun", world = "orbit", fx = "laser" },
+	{ id = "astroaxe", name = "ASTRO AXE", rarity = 5, stat = "coins", img = "relic_astroaxe", world = "orbit", fx = "electric" },
+	{ id = "flag", name = "CHECKPOINT FLAG", rarity = 4, stat = "luck", img = "relic_flag", world = "obby" },
+	{ id = "gravhammer", name = "GRAVITY HAMMER", rarity = 5, stat = "golem", img = "relic_gravhammer", world = "obby", fx = "void" },
+	-- v0.11 MINER PASS exclusives (never in crates)
+	{ id = "pass_pick", name = "SEASON PICK", rarity = 3, stat = "coins", img = "relic_pass_pick", pass = true },
+	{ id = "pass_blade", name = "SEASON SABER", rarity = 5, stat = "coins", img = "relic_pass_blade", pass = true, fx = "fire" },
+	{ id = "pass_karambit", name = "CHAMPION KARAMBIT", rarity = 6, stat = "coins", img = "relic_pass_karambit", pass = true, fx = "gold" },
+	{ id = "n_trophy", name = "TROPHY NUGGETS", rarity = 4, stat = "coins", img = "nug_trophy", kind = "nugget", pass = true },
 	-- NUGGET SKINS: change how every nugget looks (one equipped at a time)
 	{ id = "n_goldbar", name = "GOLD BARS", rarity = 1, stat = "coins", img = "nug_goldbar", kind = "nugget" },
 	{ id = "n_pizza", name = "PIZZA SLICES", rarity = 2, stat = "coins", img = "nug_pizza", kind = "nugget" },
@@ -490,6 +693,16 @@ Config.Relics = {
 	{ id = "n_galaxy", name = "GALAXY ORBS", rarity = 6, stat = "coins", img = "nug_galaxy", kind = "nugget" },
 	{ id = "n_almond", name = "MYSTERY WATER", rarity = 3, stat = "luck", img = "nug_almond", kind = "nugget", world = "backrooms" },
 	{ id = "n_banana", name = "BANANINO BONKOLINO", rarity = 4, stat = "coins", img = "nug_bananino", kind = "nugget", world = "brainrot" },
+	{ id = "n_heart", name = "LOVE HEARTS", rarity = 3, stat = "xp", img = "nug_heart", kind = "nugget" },
+	{ id = "n_skull", name = "SPOOKY SKULLS", rarity = 4, stat = "golem", img = "nug_skull", kind = "nugget" },
+	{ id = "n_fire", name = "FIREBALLS", rarity = 5, stat = "coins", img = "nug_fire", kind = "nugget", fx = "fire" },
+	{ id = "n_bolt", name = "LIGHTNING ORBS", rarity = 6, stat = "luck", img = "nug_bolt", kind = "nugget", fx = "electric" },
+	{ id = "n_rainbow", name = "RAINBOW STARS", rarity = 7, stat = "coins", img = "nug_rainbow", kind = "nugget", fx = "rainbow" },
+	{ id = "n_void", name = "MINI BLACK HOLES", rarity = 8, stat = "coins", img = "nug_void", kind = "nugget", fx = "void" },
+	{ id = "n_grass", name = "GRASS CUBES", rarity = 3, stat = "coins", img = "nug_grass", kind = "nugget", world = "blocklands" },
+	{ id = "n_pixelcoin", name = "PIXEL COINS", rarity = 3, stat = "coins", img = "nug_pixelcoin", kind = "nugget", world = "pixel" },
+	{ id = "n_planet", name = "TINY PLANETS", rarity = 4, stat = "gems", img = "nug_planet", kind = "nugget", world = "orbit" },
+	{ id = "n_brick", name = "OBBY BRICKS", rarity = 3, stat = "luck", img = "nug_brick", kind = "nugget", world = "obby" },
 }
 -- how strong each stat is per point of rarity power
 Config.RelicStatScale = { coins = 1, golem = 1.5, gems = 0.4, luck = 0.3, xp = 1 }
@@ -509,6 +722,10 @@ Config.Crates = {
 	{ id = "stardust", name = "STARDUST CRATE", currency = "stardust", cost = 8, icon = "crate_stardust", luck = 30, unlockAsc = 1, desc = "Ascended miners only. Divine odds!" },
 	{ id = "backrooms", name = "BACKROOMS CRATE", currency = "coins", costMult = 0.5, icon = "crate_backrooms", luck = 3, world = "backrooms", desc = "Only in THE BACKROOMS. Exclusive loot!" },
 	{ id = "brainrot", name = "BRAINROT CRATE", currency = "coins", costMult = 0.5, icon = "crate_brainrot", luck = 3, world = "brainrot", desc = "Only in BRAINROT BAY. Exclusive loot!" },
+	{ id = "blocklands", name = "BLOCK CRATE", currency = "coins", costMult = 0.5, icon = "crate_blocklands", luck = 3, world = "blocklands", desc = "Only in BLOCKLANDS. Exclusive loot!" },
+	{ id = "pixel", name = "PIXEL CRATE", currency = "coins", costMult = 0.5, icon = "crate_pixel", luck = 3, world = "pixel", desc = "Only in PIXEL KINGDOM. Exclusive loot!" },
+	{ id = "orbit", name = "ORBIT CRATE", currency = "coins", costMult = 0.5, icon = "crate_orbit", luck = 3, world = "orbit", desc = "Only in ORBIT STATION. Exclusive loot!" },
+	{ id = "obby", name = "OBBY CRATE", currency = "coins", costMult = 0.5, icon = "crate_obby", luck = 3, world = "obby", desc = "Only in SKY OBBY. Exclusive loot!" },
 	{ id = "cosmic", name = "COSMIC CRATE", currency = "robux", product = "cosmiccrate", icon = "crate_cosmic", luck = 15, desc = "Store crate: great Mythic & Secret odds." },
 	{ id = "vault", name = "MYTHIC VAULT", currency = "robux", product = "vault", icon = "crate_vault", luck = 60, desc = "The best odds in the game. Divine hunters!" },
 }
@@ -564,20 +781,20 @@ Config.Events = {
 
 -- Optional sound asset ids, e.g. "rbxassetid://12345". Empty = silent.
 Config.Sounds = {
-	drop = "rbxassetid://97417073417324",
-	hit = "rbxassetid://113041114166295",
-	zone = "rbxassetid://94206846198327",
-	golem = "rbxassetid://114769261392274",
-	jackpot = "rbxassetid://115874470010021",
-	buy = "rbxassetid://99370032284168",
-	shatter = "rbxassetid://126169160978037",
-	levelup = "rbxassetid://119818950624123",
-	rainbow = "rbxassetid://93889795578865",
-	nugget = "rbxassetid://91255647316196",
-	fever = "rbxassetid://105020708541260",
-	chest = "rbxassetid://77113337133801",
-	skill = "rbxassetid://125459139067328",
-	boom = "rbxassetid://91506261923833",
+	drop = "rbxassetid://115453624058521",
+	hit = "rbxassetid://139001411877589",
+	zone = "rbxassetid://129013504988891",
+	golem = "rbxassetid://131523415293856",
+	jackpot = "rbxassetid://137812645976271",
+	buy = "rbxassetid://118500551393563",
+	shatter = "rbxassetid://116425585951086",
+	levelup = "rbxassetid://87510076415454",
+	rainbow = "rbxassetid://123742373701875",
+	nugget = "rbxassetid://134970652550748",
+	fever = "rbxassetid://116231075158977",
+	chest = "rbxassetid://121446535534170",
+	skill = "rbxassetid://73404155582185",
+	boom = "rbxassetid://139528595193826",
 }
 
 -- Background music, one original chiptune loop per zone (tools/make_music.py)
@@ -601,6 +818,10 @@ Config.Music = {
 }
 Config.Music.world_backrooms = "rbxassetid://97337738688672"
 Config.Music.world_brainrot = "rbxassetid://81968860628808"
+Config.Music.world_obby = "rbxassetid://75539992875152"
+Config.Music.world_orbit = "rbxassetid://97552832413122"
+Config.Music.world_pixel = "rbxassetid://70921195866839"
+Config.Music.world_blocklands = "rbxassetid://76852279790270"
 
 -- Testing helpers (only apply inside Roblox Studio)
 Config.Studio = { GrantAllPasses = false, StartCoins = 0 }
@@ -609,16 +830,48 @@ Config.Studio = { GrantAllPasses = false, StartCoins = 0 }
 ---------------------------------------------------------------- v0.10 WORLDS
 -- Special worlds you can visit any time once unlocked. Your zone progress waits for you.
 -- No golem there: you farm the world's bonus and its exclusive crate.
+-- v0.11: six worlds spread along the whole journey (unlock = best zone reached).
+-- special: glowing blocks that move every `period` seconds (same on client + server)
+-- event: "entity" = one thing to click (gems), "rain" = critters to click (coins)
 Config.Worlds = {
+	{
+		id = "blocklands", name = "BLOCKLANDS", unlock = 3, mult = 1.3, crate = "blocklands",
+		sky = C(110, 180, 255), tint = C(120, 220, 90), music = "world_blocklands", blocky = true,
+		special = { kind = "tnt", count = 6, mult = 4, period = 15 },
+		event = { kind = "rain", sprites = { "critter_cubeslime", "critter_cubebee", "critter_cubeslime" }, text = "CUBE CRITTERS! CLICK THEM!" },
+		desc = "A blocky voxel land. TNT BLOCKS explode and blast the ores around them (x4 nuggets!). Click the falling CUBE CRITTERS for coins.",
+	},
 	{
 		id = "backrooms", name = "THE BACKROOMS", unlock = 5, mult = 1.5, crate = "backrooms",
 		sky = C(70, 60, 20), tint = C(255, 230, 120), music = "world_backrooms",
-		desc = "Endless yellow rooms. LIGHTS OUT every 30s: x3 coins in the dark! Pickaxes sometimes NOCLIP straight into a cart. Click THE ENTITY for gems.",
+		event = { kind = "entity", sprite = "entity", text = "THE ENTITY IS HERE... CLICK IT!" },
+		desc = "Endless yellow rooms. LIGHTS OUT every 30s: x3 coins in the dark! Pickaxes sometimes NOCLIP through ores. Click THE ENTITY for gems.",
 	},
 	{
-		id = "brainrot", name = "BRAINROT BAY", unlock = 8, mult = 2, crate = "brainrot",
+		id = "pixel", name = "PIXEL KINGDOM", unlock = 7, mult = 1.75, crate = "pixel",
+		sky = C(90, 140, 255), tint = C(255, 200, 60), music = "world_pixel",
+		special = { kind = "qblock", count = 5, mult = 6, period = 12 },
+		event = { kind = "entity", sprite = "critter_superstar", text = "SUPER STAR! CATCH IT!" },
+		desc = "A retro 8-bit platformer kingdom. Hit the glowing ? BLOCKS for x6 nuggets. Catch the bouncing SUPER STAR for gems!",
+	},
+	{
+		id = "brainrot", name = "BRAINROT BAY", unlock = 9, mult = 2, crate = "brainrot",
 		sky = C(60, 140, 220), tint = C(255, 150, 220), music = "world_brainrot",
+		event = { kind = "rain", sprites = { "critter_banana", "critter_rock", "critter_cup" }, text = "BRAINROT RAIN! CLICK THEM!" },
 		desc = "Pure chaos. CHAOS CARTS shuffle their multipliers every 20s. Brainrot critters rain down: click them for coins!",
+	},
+	{
+		id = "orbit", name = "ORBIT STATION", unlock = 11, mult = 4, crate = "orbit",
+		sky = C(8, 8, 36), tint = C(120, 200, 255), music = "world_orbit", gravity = 0.6,
+		event = { kind = "entity", sprite = "critter_ufo", text = "A UFO! CLICK IT FOR GEMS!" },
+		desc = "Space station in orbit. LOW GRAVITY: pickaxes float down and smash way more ores. Click the passing UFO for gems.",
+	},
+	{
+		id = "obby", name = "SKY OBBY", unlock = 13, mult = 3, crate = "obby",
+		sky = C(130, 200, 255), tint = C(255, 110, 110), music = "world_obby",
+		special = { kind = "obby", count = 8, mult = 10, period = 10 },
+		event = { kind = "rain", sprites = { "critter_buddy", "critter_buddy", "critter_buddy" }, text = "BLOCK BUDDIES FELL OFF THE OBBY!" },
+		desc = "A floating obstacle course in the sky. Green CHECKPOINTS pay x10, but red LAVA BRICKS snap your pickaxe! Click falling block buddies for coins.",
 	},
 }
 Config.WorldById = {}
@@ -627,6 +880,23 @@ for _, w in Config.Worlds do
 end
 Config.LightsOut = { period = 30, dark = 6, mult = 3 }
 Config.ChaosPeriod = 20
+
+---------------------------------------------------------------- v0.11 LUCKY WHEEL
+-- one free spin every `every` seconds (real time, even offline), up to maxFree saved
+Config.Spin = {
+	every = 1200,
+	maxFree = 3,
+	prizes = {
+		{ kind = "gems", amount = 20, weight = 26, text = "GEMS", color = C(90, 220, 255) },
+		{ kind = "coins", minutes = 5, weight = 24, text = "COINS", color = C(255, 210, 60) },
+		{ kind = "keys", amount = 1, weight = 18, text = "GEM CRATE", color = C(190, 90, 255) },
+		{ kind = "boost", amount = 300, weight = 12, text = "2X COINS 5M", color = C(255, 140, 40) },
+		{ kind = "luck", amount = 600, weight = 9, text = "2X LUCK 10M", color = C(80, 255, 140) },
+		{ kind = "keys", amount = 3, weight = 6, text = "3 CRATES", color = C(255, 90, 200) },
+		{ kind = "gems", amount = 120, weight = 4, text = "GEM JACKPOT", color = C(60, 140, 255) },
+		{ kind = "vault", weight = 1, text = "MYTHIC VAULT", color = C(255, 60, 90) },
+	},
+}
 
 ---------------------------------------------------------------- v0.10 PLAYTIME GIFTS (per session)
 Config.PlaytimeGifts = {

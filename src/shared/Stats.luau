@@ -28,6 +28,26 @@ function Stats.upgradeCost(id, level)
 	return math.floor(u.baseCost * u.growth ^ level)
 end
 
+-- v0.11: upgrade caps open up as you dig deeper (full caps at Config.UpgradeCapZone),
+-- so every zone has new levels to buy instead of maxing everything in minutes.
+function Stats.upgradeCap(id, zone)
+	local u = Stats.upgradeById[id]
+	local cz = Config.UpgradeCapZone or 10
+	local frac = math.clamp(0.25 + 0.75 * ((zone or 1) - 1) / (cz - 1), 0, 1)
+	return math.max(1, math.min(u.max, math.ceil(u.max * frac)))
+end
+
+-- the zone where this upgrade's cap goes up next (nil when fully open)
+function Stats.upgradeCapNextZone(id, zone)
+	local now = Stats.upgradeCap(id, zone)
+	for z = (zone or 1) + 1, Config.UpgradeCapZone or 10 do
+		if Stats.upgradeCap(id, z) > now then
+			return z
+		end
+	end
+	return nil
+end
+
 function Stats.perkCost(id, level)
 	local p = Stats.perkById[id]
 	return math.floor(p.baseCost * p.growth ^ level)
@@ -161,10 +181,10 @@ local function fmt(id, v)
 end
 
 -- "4 HITS > 5 HITS" style text
-function Stats.describeUpgrade(id, level)
+function Stats.describeUpgrade(id, level, cap)
 	local u = Stats.upgradeById[id]
 	local now = fmt(id, Stats.upgradeValue(id, level))
-	if level >= u.max then
+	if level >= (cap or u.max) then
 		return now
 	end
 	return now .. " > " .. fmt(id, Stats.upgradeValue(id, level + 1))
@@ -354,7 +374,7 @@ function Stats.gemMult(data, passes)
 	passes = passes or {}
 	local pk = data.perks or {}
 	local cs = data.constellations or {}
-	return (1 + 0.15 * (pk.gemboost or 0)) * (1 + 0.5 * (cs.comet or 0)) * (passes.x2gems and 2 or 1) * (1 + Stats.relicTotals(data, passes).gems)
+	return (1 + 0.15 * (pk.gemboost or 0)) * (1 + 0.5 * (cs.comet or 0)) * (passes.x2gems and 2 or 1) * (1 + Stats.relicTotals(data, passes).gems) * (1 + 0.10 * ((data.perm or {}).gems or 0))
 end
 
 function Stats.dailyGems(streak)
@@ -376,13 +396,13 @@ function Stats.relicStars(count)
 	return math.clamp((count or 0) - 1, 0, Config.RelicMaxStars)
 end
 
-function Stats.relicBonus(id, count)
+function Stats.relicBonus(id, count, shiny)
 	local r = Stats.relicById[id]
 	if not r or (count or 0) <= 0 then
 		return 0
 	end
 	local rar = Config.Rarities[r.rarity]
-	return rar.power * (Config.RelicStatScale[r.stat] or 1) * (1 + 0.4 * Stats.relicStars(count))
+	return rar.power * (Config.RelicStatScale[r.stat] or 1) * (1 + 0.4 * Stats.relicStars(count)) * (shiny and Config.ShinyMult or 1)
 end
 
 function Stats.relicSlots(data, passes)
@@ -411,13 +431,13 @@ function Stats.relicTotals(data, passes)
 		if r and r.kind ~= "nugget" and not seen[id] and (owned[id] or 0) > 0 and used < slots then
 			seen[id] = true
 			used += 1
-			t[r.stat] += Stats.relicBonus(id, owned[id])
+			t[r.stat] += Stats.relicBonus(id, owned[id], (data.shiny or {})[id])
 		end
 	end
 	local nk = data.nuggetSkin
 	local nr = nk and Stats.relicById[nk]
 	if nr and nr.kind == "nugget" and (owned[nk] or 0) > 0 then
-		t[nr.stat] += Stats.relicBonus(nk, owned[nk])
+		t[nr.stat] += Stats.relicBonus(nk, owned[nk], (data.shiny or {})[nk])
 	end
 	return t
 end
@@ -428,7 +448,7 @@ function Stats.relicScore(data)
 	for id, c in data.relics or {} do
 		local r = Stats.relicById[id]
 		if r and c > 0 then
-			score += 5 ^ (r.rarity - 1) * (1 + Stats.relicStars(c))
+			score += 5 ^ (r.rarity - 1) * (1 + Stats.relicStars(c)) * ((data.shiny or {})[id] and 2 or 1)
 		end
 	end
 	return math.floor(score)
@@ -463,7 +483,7 @@ function Stats.rollRelic(luck, r, r2, world)
 	for rar = rarity, 1, -1 do
 		local pool, total = {}, 0
 		for _, rel in Config.Relics do
-			if rel.rarity == rar and (rel.world == nil or rel.world == world) then
+			if rel.rarity == rar and not rel.pass and (rel.world == nil or rel.world == world) then
 				local w = (world and rel.world == world) and 4 or 1
 				table.insert(pool, { id = rel.id, w = w })
 				total += w
@@ -538,7 +558,26 @@ function Stats.crateLuck(crate, data, passes)
 	if crate.currency == "coins" and not crate.world then
 		l *= 1 + Config.CrateZoneLuck * ((data.zone or 1) - 1)
 	end
-	return l * (passes.lucky and 1.5 or 1)
+	return l * (passes.lucky and 1.5 or 1) * (1 + 0.15 * ((data.perm or {}).luck or 0))
+end
+
+-- v0.11 ascension milestones
+function Stats.rebirthStartZone(asc)
+	asc = asc or 0
+	if asc >= 10 then
+		return 7
+	elseif asc >= 5 then
+		return 5
+	elseif asc >= 2 then
+		return 3
+	elseif asc >= 1 then
+		return 2
+	end
+	return 1
+end
+
+function Stats.permLevel(data, id)
+	return (data.perm or {})[id] or 0
 end
 
 function Stats.derive(data, passes)
@@ -573,6 +612,7 @@ function Stats.derive(data, passes)
 		* (1 + Config.SkinCollectionBonus * math.max(0, Stats.countSkins(data.skins) - 1))
 		* (1 + 0.25 * (data.rebirths or 0) ^ 0.7)
 		* (passes.x2coins and 2 or 1)
+		* (1 + 0.10 * ((data.perm or {}).coins or 0))
 		* (passes.vip and 1.5 or 1)
 		* 1.5 ^ (cs.dipper or 0)
 		* (Stats.hasTrait(s.pickTier, "infinity") and 2 or 1)

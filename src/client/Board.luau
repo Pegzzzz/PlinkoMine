@@ -401,7 +401,7 @@ function Board:buildPegs()
 			Parent = holder,
 		}, C(255, 255, 255))
 		local im = Style.image({ Size = UDim2.fromScale(1, 1), ZIndex = 1, Parent = holder }, "ore_stone", Config.Ores[1].color)
-		make("UICorner", { CornerRadius = UDim.new(1, 0), Parent = im })
+		local corner = make("UICorner", { CornerRadius = UDim.new(1, 0), Parent = im })
 		-- googly eyes: ores watch the pickaxes, plain rocks are asleep
 		local eyes = {}
 		for k = -1, 1, 2 do
@@ -436,6 +436,7 @@ function Board:buildPegs()
 			hard = hard,
 			lock = lock,
 			flash = flash,
+			corner = corner,
 			ore = 1,
 			canMine = true,
 			eyes = eyes,
@@ -579,7 +580,7 @@ function Board:buildGolem()
 	Style.stroke(back, 2)
 	local fill = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C(255, 60, 140), ZIndex = 4, Parent = back })
 	local hpText = Style.label({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -2), Size = UDim2.fromOffset(260, 16), Text = "", TextSize = 13, ZIndex = 5, Parent = back })
-	self.golemV = { holder = holder, scale = scale, fill = fill, hpText = hpText }
+	self.golemV = { holder = holder, scale = scale, fill = fill, hpText = hpText, im = im }
 end
 
 -- server state -> golem display. Local hp prediction is reset to the server value.
@@ -596,6 +597,17 @@ function Board:setGolem(alive, hp, max)
 	end
 	self.golemV.holder.Visible = g.alive
 	if g.alive and not was then
+		-- v0.11: every zone has its own boss
+		local zi = (self.app.state.zone or 1) + 1
+		Style.setImage(self.golemV.im, "boss_" .. zi, C(255, 255, 255))
+		self.golemV.im.ImageColor3 = C(255, 255, 255)
+		self.golemV.im.ImageTransparency = 0
+		self.bossT = 0
+		self.bossNext = 4
+		local z = Config.Zones[zi]
+		if z and z.golem then
+			self:floatText(CX, Mine.golemPos.y - 80, "BOSS: " .. z.golem .. "!", C(255, 90, 90), 20)
+		end
 		self.golemV.scale.Scale = 0.2
 		self.shake = math.max(self.shake, 8)
 		self:burst(Mine.golemPos.x, Mine.golemPos.y, C(255, 60, 140), 30)
@@ -671,6 +683,12 @@ function Board:setZone(zone, worldId)
 		self.darkOverlay.BackgroundTransparency = 1
 	end
 	self.chaosEpoch = nil
+	self.specialEpoch = nil
+	self:paintSpecials(nil)
+	for _, peg in self.pegs do
+		peg.corner.CornerRadius = UDim.new(w and w.blocky and 0.12 or 1, 0)
+	end
+	self.gravityMult = w and w.gravity or 1
 	for _, bl in self.blobs do
 		local h, sat = z.tint:ToHSV()
 		bl.f.ImageColor3 = Color3.fromHSV((h + bl.hueOff) % 1, math.max(0.5, sat), 1)
@@ -862,7 +880,9 @@ function Board:spawnPick(x, kind, y)
 	end
 	local f = self:getPickFrame()
 	f.Size = UDim2.fromOffset(b.kind == "giant" and 84 or 22, b.kind == "giant" and 84 or 22)
-	local relicImg = self.app:relicLookImage()
+	local relicImg, relicDef = self.app:relicLookImage()
+	b.fx = relicDef and relicDef.fx and Config.RelicFx[relicDef.fx] or nil
+	b.shiny = relicDef and (self.app.state.shiny or {})[relicDef.id] or nil
 	Style.setImage(f, relicImg or Stats.pickaxeImage(st.pickTier), C(200, 160, 100))
 	f.ImageColor3 = C(255, 255, 255)
 	local glow = f.Glow
@@ -920,6 +940,7 @@ function Board:spawnNugget(peg, id, vx)
 	local skin = skinId and Stats.relicById[skinId]
 	if skin then
 		Style.setImage(f, skin.img, col)
+		f.Glow.ImageColor3 = col
 		f.ImageColor3 = C(255, 255, 255)
 		f.Size = UDim2.fromOffset(B.NuggetSize * 1.35, B.NuggetSize * 1.35)
 	else
@@ -945,6 +966,7 @@ function Board:spawnNugget(peg, id, vx)
 		rot = 0,
 		color = col,
 		ore = idx,
+		fx = skin and skin.fx and Config.RelicFx[skin.fx] or nil,
 	}
 	-- too many on screen: the extra ones skip the bouncing (keeps the frame rate up)
 	if #self.nuggets > 220 then
@@ -1072,7 +1094,8 @@ function Board:stepPick(b, h)
 		b.vy = 230
 	else
 		local slow = self.app:active("warp")
-		b.vy = math.min(b.vy + B.Gravity * (slow and 0.3 or 1) * h, slow and 260 or 950)
+		local gm = self.gravityMult or 1
+		b.vy = math.min(b.vy + B.Gravity * gm * (slow and 0.3 or 1) * h, slow and 260 or (gm < 1 and 520 or 950))
 	end
 	b.x += b.vx * h
 	b.y += b.vy * h
@@ -1224,6 +1247,10 @@ function Board:hitPeg(b, peg)
 		return
 	end
 	self:mineBlock(peg, b)
+	local sp = self.specials and self.specials[peg.i]
+	if sp then
+		self:specialHit(sp, peg, b)
+	end
 	local tier = self.app.stats.pickTier or 0
 	local pw = self.app.stats.traitPower or 1
 	-- DIAMOND power: split in two on the first hit
@@ -1310,6 +1337,89 @@ function Board:mineBlock(peg, b)
 	end
 	-- each row is a note of a pentatonic scale: a falling pickaxe plays a little tune
 	self.app:sound("hit", 0, ROW_PITCH[(peg.row or 0) + 1] or 1)
+end
+
+-- v0.11 world special blocks --------------------------------------------------
+local SPECIAL_LOOK = {
+	tnt = { img = "peg_tnt", color = C(255, 80, 60), text = "TNT! x4" },
+	qblock = { img = "peg_qblock", color = C(255, 210, 60), text = "? BLOCK x6" },
+	checkpoint = { img = "peg_checkpoint", color = C(80, 255, 120), text = "CHECKPOINT! x10" },
+	lava = { img = "peg_lava", color = C(255, 60, 40), text = "LAVA! OOF" },
+}
+
+-- shows the special overlay on the blocks in `map` (nil clears all)
+function Board:paintSpecials(map)
+	self.specials = map
+	for i, peg in self.pegs do
+		local kind = map and map[i]
+		if kind then
+			local look = SPECIAL_LOOK[kind]
+			if not peg.special then
+				peg.special = Style.image({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1.25, 1.25), ZIndex = 5, Parent = peg.holder }, look.img, look.color)
+			end
+			Style.setImage(peg.special, look.img, look.color)
+			peg.special.ImageColor3 = C(255, 255, 255)
+			peg.special.Visible = true
+			peg.glow.ImageColor3 = look.color
+			peg.glow.ImageTransparency = 0.15
+			peg.scale.Scale = 1.4
+		elseif peg.special and peg.special.Visible then
+			peg.special.Visible = false
+			peg.glow.ImageColor3 = Config.Ores[peg.ore].color
+			peg.glow.ImageTransparency = peg.canMine and (peg.glowBase or 1) or 1
+		end
+	end
+end
+
+function Board:specialHit(kind, peg, b)
+	local look = SPECIAL_LOOK[kind]
+	if self.time - (peg.lastSpecialText or -9) > 0.6 then
+		peg.lastSpecialText = self.time
+		self:floatText(peg.x, peg.y - 20, look.text, look.color, 14)
+	end
+	if kind == "tnt" then
+		self:ring(peg.x, peg.y, look.color, 120)
+		self:explode(nil, peg.x, peg.y, 62, peg)
+		self.shake = math.max(self.shake, 4)
+	elseif kind == "qblock" then
+		for _ = 1, 10 do
+			self:particle(peg.x, peg.y - 10, (self.rng:NextNumber() - 0.5) * 160, -160 - self.rng:NextNumber() * 160, GOLD, 5, 0.7)
+		end
+		self:ring(peg.x, peg.y, GOLD, 70)
+	elseif kind == "checkpoint" then
+		self:ring(peg.x, peg.y, look.color, 90)
+		self:burst(peg.x, peg.y, look.color, 14)
+	elseif kind == "lava" then
+		self:burst(peg.x, peg.y, look.color, 12)
+		if b and b.kind ~= "drill" and b.kind ~= "giant" and not b.dead then
+			b.energy = 0
+			self:shatterPick(b)
+		end
+	end
+end
+
+function Board:updateSpecials()
+	local w = self.worldId and Config.WorldById[self.worldId]
+	if not (w and w.special) then
+		if self.specials then
+			self:paintSpecials(nil)
+		end
+		return
+	end
+	local e = math.floor(workspace:GetServerTimeNow() / w.special.period)
+	if e ~= self.specialEpoch then
+		self.specialEpoch = e
+		self:paintSpecials(Mine.worldPegs(w.id, e))
+	end
+	-- gentle pulse on the special blocks
+	local a = 0.5 + 0.5 * math.sin(self.time * 6)
+	for i in self.specials or {} do
+		local peg = self.pegs[i]
+		if peg and peg.special then
+			peg.special.Rotation = (w.special.kind == "qblock") and math.sin(self.time * 3) * 6 or 0
+			peg.glow.ImageTransparency = 0.05 + 0.3 * a
+		end
+	end
 end
 
 -- TNT / blast: knocks nuggets out of every block in range (and hurts the golem)
@@ -1399,6 +1509,9 @@ function Board:nuggetVsPeg(c, peg)
 end
 
 function Board:stepNugget(c, h)
+	if c.fx and self.rng:NextNumber() < c.fx.rate * 0.12 then
+		self:emitFx(c.fx, c.x, c.y, 3)
+	end
 	if c.dead then
 		return
 	end
@@ -1829,10 +1942,11 @@ function Board:showPinata(n, dur)
 end
 
 -- THE BACKROOMS: a shadow that drifts along the bottom. Click it before it fades.
-function Board:showEntity(n, life)
+function Board:showEntity(n, life, ev)
 	self:endCritter()
-	local en = { n = n, t = 0, life = life or 7, kind = "entity", dir = self.rng:NextNumber() < 0.5 and 1 or -1 }
-	en.btn, en.sc = self:clickable("entity", 64, C(240, 230, 160), function()
+	local sprite = ev and ev.sprite or "entity"
+	local en = { n = n, t = 0, life = life or 7, kind = "entity", sprite = sprite, dir = self.rng:NextNumber() < 0.5 and 1 or -1 }
+	en.btn, en.sc = self:clickable(sprite, 64, C(240, 230, 160), function()
 		if self.critter ~= en then
 			return
 		end
@@ -1844,18 +1958,18 @@ function Board:showEntity(n, life)
 			self.app:eventClick(n)
 		end)
 	end)
-	en.btn.Size = UDim2.fromOffset(48, 72)
+	en.btn.Size = sprite == "entity" and UDim2.fromOffset(48, 72) or UDim2.fromOffset(64, 64)
 	self.critter = en
-	self:floatText(CX, B.CartTop - 110, "THE ENTITY IS HERE... CLICK IT!", C(240, 230, 160), 14)
+	self:floatText(CX, B.CartTop - 110, ev and ev.text or "THE ENTITY IS HERE... CLICK IT!", C(240, 230, 160), 14)
 end
 
 -- BRAINROT BAY: three silly critters bounce down. Each click pays coins.
-function Board:showRain(n, life)
+function Board:showRain(n, life, ev)
 	for _, r in self.rain or {} do
 		r.btn:Destroy()
 	end
 	self.rain = {}
-	local names = { "critter_banana", "critter_rock", "critter_cup" }
+	local names = ev and ev.sprites or { "critter_banana", "critter_rock", "critter_cup" }
 	for i = 1, 3 do
 		local r = { n = n, t = 0, life = life or 10, x = 90 + (i - 1) * (W - 180) / 2, y = -40 - i * 50, vx = (self.rng:NextNumber() - 0.5) * 120, vy = 0 }
 		r.btn, r.sc = self:clickable(names[i], 60, Color3.fromHSV(self.rng:NextNumber(), 0.6, 1), function()
@@ -1878,7 +1992,7 @@ function Board:showRain(n, life)
 		end)
 		table.insert(self.rain, r)
 	end
-	self:floatText(CX, 140, "BRAINROT RAIN! CLICK THEM!", C(255, 150, 220), 16)
+	self:floatText(CX, 140, ev and ev.text or "BRAINROT RAIN! CLICK THEM!", C(255, 150, 220), 16)
 end
 
 function Board:updateWorld(dt)
@@ -1959,8 +2073,76 @@ function Board:updateWorld(dt)
 	end
 end
 
+-- v0.11 boss personality: idle motion + a signature move every few seconds
+local BOSS_COLORS = { C(150, 145, 160), C(160, 230, 255), C(230, 160, 255), C(255, 130, 30), C(120, 255, 140), C(240, 220, 160), C(255, 210, 60), C(140, 60, 255), C(200, 220, 255), C(255, 120, 180), C(80, 255, 160), C(190, 170, 255), C(60, 255, 120), C(255, 240, 200) }
+local BOSS_TAUNT = { "STOMP!", "BRRRR!", "SO SHINY!", "HOT HOT HOT!", "ACHOO!", "SANDSTORM!", "KABOOM!", "...", "WOOOSH!", "BOING!", "BEEP BOOP!", "ZZZ...", "ERR0R!", "RAAAGH!" }
+function Board:updateBoss(dt)
+	local g = self.golem
+	local v = self.golemV
+	if not (g and g.alive and v and v.holder.Visible) then
+		return
+	end
+	local zi = (self.app.state.zone or 1) + 1
+	local k = zi - 1
+	local gp = Mine.golemPos
+	self.bossT = (self.bossT or 0) + dt
+	local t = self.bossT
+	local col = BOSS_COLORS[k] or C(255, 255, 255)
+	-- idle
+	local x, y, rot = gp.x, gp.y + math.sin(t * 2) * 3, math.sin(t * 1.5) * 3
+	if k == 10 then -- gummy: bouncy squash
+		y = gp.y - math.abs(math.sin(t * 4)) * 14
+	elseif k == 13 then -- error: glitch jitter
+		if self.rng:NextNumber() < 0.1 then
+			x += self.rng:NextInteger(-6, 6)
+			v.im.ImageColor3 = self.rng:NextNumber() < 0.5 and C(255, 120, 255) or C(120, 255, 160)
+		else
+			v.im.ImageColor3 = C(255, 255, 255)
+		end
+	elseif k == 8 then -- nothing ned fades
+		v.im.ImageTransparency = 0.5 + 0.45 * math.sin(t * 1.3)
+	elseif k == 14 and g.hp < g.max * 0.3 then -- rage
+		x += self.rng:NextInteger(-2, 2)
+		v.im.ImageColor3 = C(255, 150, 150)
+	end
+	v.holder.Position = UDim2.fromOffset(x, y)
+	v.holder.Rotation = rot
+	-- ambient particles in the boss colour
+	if self.rng:NextNumber() < 0.15 then
+		self:particle(x + self.rng:NextInteger(-30, 30), y + self.rng:NextInteger(-30, 30), (self.rng:NextNumber() - 0.5) * 40, -30 - self.rng:NextNumber() * 30, col, 3, 0.8, 0)
+	end
+	-- signature move
+	if t >= (self.bossNext or 4) then
+		self.bossNext = t + 5 + self.rng:NextNumber() * 3
+		self:floatText(x, y - 70, BOSS_TAUNT[k] or "!", col, 16)
+		v.scale.Scale = 1.2
+		if k == 1 or k == 14 then
+			self.shake = math.max(self.shake, 7)
+			for _, peg in self.pegs do
+				peg.wob = 0.3
+			end
+		elseif k == 7 then
+			self:explode(nil, x + self.rng:NextInteger(-120, 120), y + self.rng:NextInteger(40, 160), 60)
+		elseif k == 11 then
+			for _ = 1, 3 do
+				local peg = self.pegs[self.rng:NextInteger(1, #self.pegs)]
+				self:zapLine(x, y, peg.x, peg.y, col)
+			end
+		elseif k == 9 then
+			for _ = 1, 6 do
+				self:particle(self.rng:NextInteger(40, W - 40), 20, (self.rng:NextNumber() - 0.5) * 100, 300, col, 5, 1.2, 0)
+			end
+		else
+			self:burst(x, y, col, 30)
+			self:ring(x, y, col, 140)
+		end
+	end
+end
+
 function Board:updateEvents(dt)
 	self:updateWorld(dt)
+	self:updateSpecials()
+	self:updateBoss(dt)
 	local st = self.star
 	if st then
 		st.t += dt
@@ -1992,8 +2174,27 @@ function Board:updateEvents(dt)
 	elseif c.kind == "entity" then
 		local p = c.t / c.life
 		local x = c.dir > 0 and (60 + p * (W - 120)) or (W - 60 - p * (W - 120))
-		c.btn.Position = UDim2.fromOffset(x, B.CartTop - 70 + math.sin(c.t * 2) * 6)
-		c.btn.ImageTransparency = 0.15 + 0.35 * (0.5 + 0.5 * math.sin(c.t * 7))
+		if c.sprite == "critter_superstar" then
+			-- bounces across the board, spinning, leaving sparkles
+			local y = B.CartTop - 60 - math.abs(math.sin(c.t * 4.5)) * 260
+			c.btn.Position = UDim2.fromOffset(x, y)
+			c.btn.Rotation = c.t * 240 * c.dir
+			c.btn.ImageColor3 = Color3.fromHSV((c.t * 1.5) % 1, 0.35, 1)
+			if self.rng:NextNumber() < 0.5 then
+				self:particle(x, y, (self.rng:NextNumber() - 0.5) * 80, (self.rng:NextNumber() - 0.5) * 80, Color3.fromHSV(self.rng:NextNumber(), 0.6, 1), 4, 0.5, 0)
+			end
+		elseif c.sprite == "critter_ufo" then
+			-- drifts high across the sky with a tractor beam
+			local y = 120 + math.sin(c.t * 3) * 30
+			c.btn.Position = UDim2.fromOffset(x + math.sin(c.t * 5) * 20, y)
+			c.btn.Rotation = math.sin(c.t * 4) * 8
+			if self.rng:NextNumber() < 0.4 then
+				self:particle(x, y + 24, (self.rng:NextNumber() - 0.5) * 30, 160, C(140, 255, 160), 4, 0.6, 0)
+			end
+		else
+			c.btn.Position = UDim2.fromOffset(x, B.CartTop - 70 + math.sin(c.t * 2) * 6)
+			c.btn.ImageTransparency = 0.15 + 0.35 * (0.5 + 0.5 * math.sin(c.t * 7))
+		end
 	elseif c.kind == "goblin" then
 		-- zig-zags along the bottom, hopping
 		local p = c.t / c.life
@@ -2020,8 +2221,34 @@ function Board:updateEvents(dt)
 end
 
 ---------------------------------------------------------------- trails & ambience
+-- v0.11 relic effects (fire, lightning, rainbow, void...) for the rarest items
+function Board:emitFx(fx, x, y, size)
+	local r = self.rng
+	local col
+	if fx.rainbow then
+		col = Color3.fromHSV((self.time * 1.2 + r:NextNumber() * 0.2) % 1, 0.75, 1)
+	elseif fx.colors then
+		col = fx.colors[r:NextInteger(1, #fx.colors)]
+	else
+		col = fx.color
+	end
+	if fx.dark and r:NextNumber() < 0.4 then
+		col = C(20, 0, 40)
+	end
+	self:particle(x + (r:NextNumber() - 0.5) * 10, y + (r:NextNumber() - 0.5) * 10, (r:NextNumber() - 0.5) * 50, -20 - r:NextNumber() * 40, col, size or 4, 0.45, -40)
+	if fx.zap and r:NextNumber() < 0.08 then
+		self:zapLine(x, y, x + (r:NextNumber() - 0.5) * 60, y + (r:NextNumber() - 0.5) * 60, col)
+	end
+end
+
 function Board:emitTrail(b)
 	local x, y = b.x, b.y
+	if b.fx and self.rng:NextNumber() < b.fx.rate then
+		self:emitFx(b.fx, x, y)
+	end
+	if b.shiny and self.rng:NextNumber() < 0.3 then
+		self:particle(x + (self.rng:NextNumber() - 0.5) * 16, y + (self.rng:NextNumber() - 0.5) * 16, 0, 0, C(255, 255, 255), 3, 0.4, 0)
+	end
 	if b.kind == "tnt" then
 		self:particle(x - 2, y - 2, (self.rng:NextNumber() - 0.5) * 30, -30, self.rng:NextNumber() < 0.5 and C(255, 210, 60) or C(120, 120, 120), 3, 0.35, -40)
 		return

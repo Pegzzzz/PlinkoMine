@@ -159,6 +159,38 @@ function Mine.chaosCart(k, epoch)
 	return permCache.perm[k] or k
 end
 
+-- v0.11 world special blocks: { [pegIndex] = kind } for a world + epoch.
+-- kinds: tnt | qblock | checkpoint | lava (obby worlds mix checkpoints and lava)
+local specialCache = {}
+function Mine.worldPegs(worldId, epoch)
+	local w = Config.WorldById[worldId]
+	if not w or not w.special then
+		return nil
+	end
+	local key = worldId .. ":" .. epoch
+	if specialCache.key == key then
+		return specialCache.map
+	end
+	local map, n, tries = {}, 0, 0
+	local salt = #worldId * 131 + string.byte(worldId, 1)
+	while n < w.special.count and tries < 200 do
+		tries += 1
+		local i = 1 + math.floor(Mine.hash(epoch, salt, tries) * Mine.pegCount)
+		if not map[i] and Mine.pegs[i] and Mine.pegs[i].row > 0 then
+			n += 1
+			local kind = w.special.kind
+			if kind == "obby" then
+				kind = (n % 2 == 1) and "checkpoint" or "lava"
+			end
+			map[i] = kind
+		end
+	end
+	specialCache.key, specialCache.map = key, map
+	return map
+end
+
+Mine.SpecialMult = { tnt = 4, qblock = 6, checkpoint = 10, lava = 1 }
+
 -- The block a chest pops up on (changes every chest)
 function Mine.chestPeg(seed, n)
 	local tries = 0

@@ -422,6 +422,118 @@ def world_brainrot():
     return s.finish(centre_dim=0.2)
 
 
+def world_blocklands():
+    """Blocklands: blocky hills, square sun, cube trees, layered dirt."""
+    s = Scene(7101)
+    s.sky([(110, 170, 255), (150, 200, 255), (190, 225, 255)])
+    s.rect(124, 20, 142, 38, (255, 240, 150)); s.rect(127, 23, 139, 35, (255, 255, 210))
+    for cx, cy in ((24, 34), (70, 22), (100, 48)):
+        s.rect(cx, cy, cx + 22, cy + 6, (255, 255, 255)); s.rect(cx + 5, cy - 4, cx + 15, cy, (255, 255, 255))
+    # stepped hills
+    for x in range(0, W, 8):
+        top = 100 + int(10 * math.sin(x * 0.07)) // 4 * 4
+        s.rect(x, top, x + 7, top + 5, (90, 200, 70))
+        s.rect(x, top + 6, x + 7, H, (130, 90, 55))
+        if (x // 8) % 3 == 0:
+            s.rect(x + 2, top + 16, x + 4, top + 18, (90, 60, 35))
+    # cube trees
+    for tx in (20, 84, 140):
+        top = 100 + int(10 * math.sin(tx * 0.07)) // 4 * 4
+        s.rect(tx, top - 18, tx + 3, top, (110, 75, 40))
+        s.rect(tx - 7, top - 32, tx + 10, top - 16, (60, 160, 50))
+        s.rect(tx - 4, top - 36, tx + 7, top - 32, (80, 185, 65))
+    # stone layer with ores
+    s.rect(0, 150, W, H, (120, 120, 125))
+    for _ in range(40):
+        x, y = s.rng.uniform(0, W - 4), s.rng.uniform(152, H - 4)
+        c = s.rng.choice([(40, 40, 40), (230, 200, 120), (90, 230, 230), (230, 60, 60)])
+        s.rect(int(x), int(y), int(x) + 2, int(y) + 2, c)
+    return s.finish(centre_dim=0.2)
+
+
+def world_pixel():
+    """Pixel Kingdom: retro platformer sky, floating brick platforms, round hills, castle."""
+    s = Scene(7102)
+    s.sky([(90, 140, 255), (110, 160, 255)])
+    for cx, cy in ((20, 26), (78, 16), (126, 40)):
+        for k in range(3):
+            s.disc(cx + k * 8, cy, 6 + (k == 1) * 3, (255, 255, 255))
+    # round green hills
+    for cx, r in ((30, 40), (110, 55), (165, 35)):
+        s.disc(cx, 150, r, (60, 190, 70)); s.disc(cx - r * 0.3, 150 - r * 0.5, 2, (30, 120, 40))
+    # floating bricks and ? blocks
+    for (x, y, n) in ((14, 78, 4), (96, 62, 5), (60, 100, 3)):
+        for i in range(n):
+            bx = x + i * 9
+            if i == n // 2:
+                s.rect(bx, y, bx + 8, y + 8, (255, 190, 40)); s.rect(bx + 3, y + 2, bx + 5, y + 5, (255, 255, 255))
+            else:
+                s.rect(bx, y, bx + 8, y + 8, (200, 90, 40)); s.rect(bx, y + 4, bx + 8, y + 4, (120, 50, 20)); s.rect(bx + 4, y, bx + 4, y + 4, (120, 50, 20))
+    # castle
+    s.rect(128, 108, 160, 150, (180, 120, 80))
+    for k in range(4):
+        s.rect(128 + k * 9, 102, 133 + k * 9, 108, (180, 120, 80))
+    s.rect(140, 128, 148, 150, (40, 20, 20))
+    s.rect(150, 80, 151, 102, (230, 230, 230)); s.poly([(152, 80), (162, 84), (152, 88)], (80, 230, 100))
+    # ground
+    s.rect(0, 150, W, H, (200, 110, 50))
+    for y in range(150, H, 8):
+        s.rect(0, y, W, y, (130, 60, 20))
+        for x in range((y // 8) % 2 * 8, W, 16):
+            s.rect(x, y, x, y + 8, (130, 60, 20))
+    # coins
+    for x in range(20, 120, 14):
+        s.rect(x, 128, x + 3, 134, (255, 210, 60))
+    return s.finish(centre_dim=0.2)
+
+
+def world_orbit():
+    """Orbit Station: deep space, a big planet, a space station ring, stars."""
+    s = Scene(7103)
+    s.sky([(4, 4, 20), (10, 10, 40), (20, 14, 60)])
+    for _ in range(160):
+        s.px(s.rng.uniform(0, W), s.rng.uniform(0, H), (255, 255, 255), s.rng.uniform(0.3, 1))
+    s.glow(40, 150, 70, (80, 140, 255), 0.4)
+    s.disc(40, 160, 55, (40, 90, 200))
+    for y in range(110, H, 7):
+        s.rect(0, y, 95, y + 2, (70, 130, 230))
+    s.disc(30, 140, 9, (60, 170, 90)); s.disc(55, 170, 12, (60, 170, 90))
+    # moon
+    s.disc(140, 30, 10, (220, 220, 230)); s.disc(137, 27, 2, (180, 180, 195)); s.disc(144, 34, 3, (180, 180, 195))
+    # station
+    s.ellipse_ring(118, 90, 30, 9, (200, 205, 220))
+    s.rect(114, 80, 122, 100, (220, 225, 240))
+    s.rect(86, 88, 150, 91, (160, 165, 180))
+    for x0 in (80, 146):
+        s.rect(x0, 82, x0 + 8, 97, (60, 90, 200)); s.rect(x0 + 4, 82, x0 + 4, 97, (140, 180, 255))
+    s.px(118, 84, (255, 80, 80))
+    s.sparkles(30, (180, 220, 255), 120)
+    return s.finish(centre_dim=0.25)
+
+
+def world_obby():
+    """Sky Obby: floating colourful platforms, kill bricks, a finish tower in the clouds."""
+    s = Scene(7104)
+    s.sky([(110, 190, 255), (160, 215, 255), (220, 240, 255)])
+    for cx, cy in ((20, 150), (70, 165), (120, 155), (160, 170), (40, 60), (130, 40)):
+        for k in range(4):
+            s.disc(cx + k * 8, cy, 7 + (k % 2) * 3, (255, 255, 255))
+    cols = [(255, 80, 80), (255, 200, 60), (80, 220, 100), (60, 150, 255), (200, 100, 255)]
+    plats = [(10, 130), (38, 116), (66, 102), (40, 84), (78, 70), (108, 86), (126, 64), (100, 44)]
+    for i, (x, y) in enumerate(plats):
+        c = cols[i % len(cols)]
+        s.rect(x, y, x + 18, y + 4, c); s.rect(x, y, x + 18, y, tuple(min(255, v + 60) for v in c))
+    for x, y in ((56, 108), (92, 76)):
+        s.rect(x, y, x + 8, y + 3, (255, 40, 30)); s.glow(x + 4, y + 1, 6, (255, 60, 30), 0.5)
+    # finish tower
+    s.rect(140, 30, 156, 120, (240, 240, 250)); s.rect(140, 30, 156, 34, (255, 210, 60))
+    s.rect(147, 8, 148, 30, (200, 200, 210)); s.poly([(149, 8), (160, 12), (149, 16)], (80, 230, 100))
+    for y in range(40, 118, 10):
+        s.rect(144, y, 152, y + 4, (130, 200, 255))
+    s.sparkles(25, (255, 255, 255), 90)
+    return s.finish(centre_dim=0.2)
+
+
 def main():
     import re
     cfg = open(os.path.join(os.path.dirname(__file__), "..", "src", "shared", "Config.luau")).read()
@@ -432,8 +544,14 @@ def main():
         img.save(os.path.join(OUT, f"zone_{i}.png"))
     world_backrooms().save(os.path.join(OUT, "world_backrooms.png"))
     world_brainrot().save(os.path.join(OUT, "world_brainrot.png"))
-    print("wrote", len(zones), "backdrops + 2 worlds")
+    for name, fn in (("blocklands", world_blocklands), ("pixel", world_pixel), ("orbit", world_orbit), ("obby", world_obby)):
+        fn().save(os.path.join(OUT, "world_" + name + ".png"))
+    print("wrote", len(zones), "backdrops + 6 worlds")
 
 
 if __name__ == "__main__":
-    main()
+    if os.environ.get("ONLY_WORLDS"):
+        for name, fn in (("blocklands", world_blocklands), ("pixel", world_pixel), ("orbit", world_orbit), ("obby", world_obby)):
+            fn().save(os.path.join(OUT, "world_" + name + ".png"))
+    else:
+        main()

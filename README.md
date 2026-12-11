@@ -69,3 +69,13 @@ All 10 game passes and 13 developer products are created on Roblox and wired int
 
 ## Testing helpers
 In `Config.Studio`: `GrantAllPasses = true` gives you every pass in Studio, and `StartCoins = 1e6` gives you coins in Studio.
+
+## v0.11
+- Worlds along the whole journey: BLOCKLANDS (z3, TNT blocks), BACKROOMS (z5), PIXEL KINGDOM (z7, ? blocks), BRAINROT BAY (z9), ORBIT STATION (z11, low gravity), SKY OBBY (z13, checkpoints + lava)
+- 14 unique zone bosses with signature moves; INDEX tab (zones, bosses, ores, pickaxes, level rewards)
+- EXOTIC rarity, 23 weapon relics (katanas, karambits, blasters, ban hammer...), 10 new nugget skins, SHINY variants, relic trail effects
+- Crate animation for every open (incl. auto) with rarity effects + HIDE button; bulk open x1/x2/x3/x5/x10
+- Lucky wheel, MINER PASS (30-tier seasons), permanent Robux upgrades, store tags
+- Upgrade caps grow with zone (no more maxing everything in minutes); fast server-side auto buy
+- Ascension milestones (later rebirths start deeper); level milestone rewards
+- Soft marimba/bell sound effects; calm music for the 4 new worlds

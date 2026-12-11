@@ -63,6 +63,14 @@ return function(UI)
 		Style.corner(tag, 6)
 		Style.stroke(tag, 2)
 		label({ Size = UDim2.fromScale(1, 1), Text = "E", TextSize = 9, ZIndex = 4, Parent = tag })
+		if rel.pass or rar.rainbow then
+			local wt = make("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 4, 0, -4), Size = UDim2.fromOffset(30, 14), BackgroundColor3 = rel.pass and Colors.gold or C(255, 120, 255), ZIndex = 3, Parent = cell })
+			Style.corner(wt, 5)
+			label({ Size = UDim2.fromScale(1, 1), Text = rel.pass and "PASS" or "EXOTIC", TextSize = 5, ZIndex = 4, Parent = wt })
+			if rar.rainbow then
+				make("UIGradient", { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, C(255, 80, 80)), ColorSequenceKeypoint.new(0.33, C(255, 255, 80)), ColorSequenceKeypoint.new(0.66, C(80, 255, 255)), ColorSequenceKeypoint.new(1, C(255, 80, 255)) }), Parent = stroke })
+			end
+		end
 		if rel.world then
 			local wt = make("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 4, 0, -4), Size = UDim2.fromOffset(30, 14), BackgroundColor3 = Config.WorldById[rel.world].tint, ZIndex = 3, Parent = cell })
 			Style.corner(wt, 5)
@@ -72,7 +80,7 @@ return function(UI)
 			if ((self.app.state.relics or {})[rel.id] or 0) > 0 then
 				self.app:equipRelic(rel.id)
 			else
-				self.app.ui:toast("NOT FOUND YET - " .. (rel.world and ("ONLY IN " .. Config.WorldById[rel.world].name) or "OPEN CRATES!"), Colors.grey)
+				self.app.ui:toast("NOT FOUND YET - " .. (rel.pass and "MINER PASS EXCLUSIVE" or (rel.world and ("ONLY IN " .. Config.WorldById[rel.world].name) or "OPEN CRATES!")), Colors.grey)
 			end
 		end)
 		self.relicCells[rel.id] = { cell = cell, img = img, name = name, stars = stars, bonus = bonus, tag = tag, stroke = stroke }
@@ -86,6 +94,20 @@ return function(UI)
 		info:FindFirstChildOfClass("UIStroke").Color = Colors.gold
 		self.relicInfo = fit(label({ Position = UDim2.fromOffset(10, 4), Size = UDim2.new(1, -20, 0, 20), Text = "", TextSize = 10, TextColor3 = Colors.gold, Parent = info }), 14)
 		self.relicBonus = fit(label({ Position = UDim2.fromOffset(10, 24), Size = UDim2.new(1, -20, 0, 36), Text = "", TextSize = 9, TextWrapped = true, Parent = info }), 12)
+
+		-- how many to open at once: 1 / 2 / 3 / 5 / 10
+		local countRow = make("Frame", { Size = UDim2.new(1, -4, 0, 30), BackgroundTransparency = 1, LayoutOrder = 0, Parent = p })
+		make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 4), HorizontalAlignment = Enum.HorizontalAlignment.Center, Parent = countRow })
+		label({ Size = UDim2.fromOffset(54, 30), Text = "OPEN:", TextSize = 9, Parent = countRow })
+		self.countBtns = {}
+		for _, n in Config.CrateCounts do
+			local b, rc = Style.button({ Size = UDim2.fromOffset(46, 30), Text = "x" .. n, TextSize = 10, Color = Colors.grey, Parent = countRow }, function()
+				self.app.crateCount = n
+				self:refreshRelics()
+			end)
+			self.countBtns[n] = rc
+		end
+		info.LayoutOrder = -1
 
 		for i, cr in Config.Crates do
 			local row = rowFrame(p, 62, i)
@@ -160,6 +182,10 @@ return function(UI)
 		end
 		table.insert(parts, "+" .. math.floor(uniq * Config.RelicCollectionBonus * 100) .. "% COINS (COLLECTION)")
 		self.relicBonus.Text = table.concat(parts, "  ")
+		local cnt = self.app.crateCount or 1
+		for n, rc in self.countBtns do
+			rc(n == cnt and Colors.blue or Colors.grey)
+		end
 
 		for _, cr in Config.Crates do
 			local r = self.crateRows[cr.id]
@@ -178,7 +204,7 @@ return function(UI)
 					local v = odds[i] * 100
 					return v >= 1 and string.format("%.1f%%", v) or (v >= 0.01 and string.format("%.2f%%", v) or string.format("%.3f%%", v))
 				end
-				r.odds.Text = string.format("<font color='#FFBE28'>LEG %s</font> <font color='#FF3C78'>MYTH %s</font> <font color='#3CFFC8'>SEC %s</font> <font color='#FFFAC8'>DIV %s</font>", pct(4), pct(5), pct(6), pct(7))
+				r.odds.Text = string.format("<font color='#FFBE28'>LEG %s</font> <font color='#FF3C78'>MYT %s</font> <font color='#3CFFC8'>SEC %s</font> <font color='#FFFAC8'>DIV %s</font> <font color='#FF78FF'>EXO %s</font>", pct(4), pct(5), pct(6), pct(7), pct(8))
 				local can, why = Stats.crateOpen(cr, st)
 				if cr.currency == "robux" then
 					local pr = product(cr.product)
@@ -188,13 +214,13 @@ return function(UI)
 					r.btn.Text = why
 					r.recolor(Colors.grey)
 				elseif cr.id == "gem" and (st.keys or 0) > 0 then
-					r.btn.Text = "FREE! (" .. st.keys .. ")"
+					r.btn.Text = "FREE x" .. math.min(cnt, st.keys) .. " (" .. st.keys .. ")"
 					r.recolor(Colors.green)
 				else
 					local cost, cur = Stats.crateCost(cr, st)
 					local have = (cur == "coins" and st.coins) or (cur == "gems" and st.gems) or (st.stardust or 0)
-					r.btn.Text = Format.num(cost) .. " " .. string.upper(cur == "stardust" and "dust" or cur)
-					r.recolor(have >= cost and Colors.green or Colors.grey)
+					r.btn.Text = (cnt > 1 and ("x" .. cnt .. " ") or "") .. Format.num(cost * cnt) .. " " .. string.upper(cur == "stardust" and "dust" or cur)
+					r.recolor(have >= cost * cnt and Colors.green or (have >= cost and Colors.orange or Colors.grey))
 				end
 			end
 		end
@@ -210,8 +236,8 @@ return function(UI)
 			self.autoOpenBtn.Text = "AUTO OPEN: OFF"
 			self.autoOpenRecolor(Colors.blue)
 		end
-		self.skipAnimBtn.Text = app.settings.skipCrate and "QUICK OPEN: ON" or "QUICK OPEN: OFF"
-		self.skipAnimRecolor(app.settings.skipCrate and Colors.green or Colors.grey)
+		self.skipAnimBtn.Text = app.settings.skipCrate and "ANIMATION: HIDDEN" or "ANIMATION: ON"
+		self.skipAnimRecolor(app.settings.skipCrate and Colors.grey or Colors.green)
 
 		for _, rel in Config.Relics do
 			local c = self.relicCells[rel.id]
@@ -222,8 +248,13 @@ return function(UI)
 				c.img.ImageTransparency = 0
 				c.name.Text = rel.name
 				local s = Stats.relicStars(n)
-				c.stars.Text = s >= Config.RelicMaxStars and "MAX *****" or (s > 0 and string.rep("*", s) or rar.name)
-				c.bonus.Text = "+" .. Format.num(math.floor(Stats.relicBonus(rel.id, n) * 100)) .. "% " .. Config.RelicStatName[rel.stat]
+				local shiny = (st.shiny or {})[rel.id]
+				c.stars.Text = (shiny and "SHINY " or "") .. (s >= Config.RelicMaxStars and "MAX *****" or (s > 0 and string.rep("*", s) or rar.name))
+				c.stars.TextColor3 = shiny and C(255, 255, 255) or Colors.gold
+				c.bonus.Text = "+" .. Format.num(math.floor(Stats.relicBonus(rel.id, n, shiny) * 100)) .. "% " .. Config.RelicStatName[rel.stat]
+				if shiny and not c.shinyGrad then
+					c.shinyGrad = make("UIGradient", { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, C(255, 120, 220)), ColorSequenceKeypoint.new(0.5, C(255, 255, 160)), ColorSequenceKeypoint.new(1, C(120, 220, 255)) }), Parent = c.stroke })
+				end
 			else
 				c.img.ImageColor3 = C(0, 0, 0)
 				c.img.ImageTransparency = 0.35
@@ -305,13 +336,101 @@ return function(UI)
 				self:finishReels()
 			end
 		end)
-		self.crate = { shade = shade, box = box, sc = sc, title = title, hint = hint, rows = rows, okBtn = okBtn, againBtn = againBtn, reels = {} }
+		local hideBtn = Style.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.fromOffset(112, 26), Text = "HIDE ANIMATION", TextSize = 8, Color = Colors.grey, ZIndex = 43, Parent = box }, function()
+			self.app:setSetting("skipCrate", true)
+			if self.crate.spinning then
+				self:finishReels()
+			end
+			self:hideCrateReveal()
+			self:toast("CRATE ANIMATION HIDDEN. TURN IT BACK ON IN RELICS OR SETTINGS", Colors.blue)
+			self:refresh()
+		end)
+		-- spinning light rays behind the box for big pulls
+		local rays = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(10, 10), BackgroundTransparency = 1, Visible = false, ZIndex = 40, Parent = shade })
+		local rayParts = {}
+		for i = 1, 12 do
+			local r = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(46, 1400), Rotation = i * 15, BackgroundColor3 = C(255, 255, 255), BackgroundTransparency = 0.55, BorderSizePixel = 0, ZIndex = 40, Parent = rays })
+			make("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.2), NumberSequenceKeypoint.new(1, 1) }), Rotation = 90, Parent = r })
+			table.insert(rayParts, r)
+		end
+		local flash = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C(255, 255, 255), BackgroundTransparency = 1, ZIndex = 49, Active = false, Parent = shade })
+		local boxStroke = box:FindFirstChildOfClass("UIStroke")
+		self.crate = { shade = shade, box = box, sc = sc, title = title, hint = hint, rows = rows, okBtn = okBtn, againBtn = againBtn, hideBtn = hideBtn, rays = rays, rayParts = rayParts, flash = flash, boxStroke = boxStroke, reels = {} }
+		game:GetService("RunService").RenderStepped:Connect(function(dt)
+			local cr = self.crate
+			if cr.rays.Visible then
+				cr.rays.Rotation += dt * 25
+				if cr.rainbow then
+					local h = (os.clock() * 0.5) % 1
+					for i, rp in cr.rayParts do
+						rp.BackgroundColor3 = Color3.fromHSV((h + i / 12) % 1, 0.6, 1)
+					end
+					cr.title.TextColor3 = Color3.fromHSV(h, 0.5, 1)
+					if cr.boxStroke then
+						cr.boxStroke.Color = Color3.fromHSV(h, 0.7, 1)
+					end
+				end
+			end
+		end)
 	end
 
 	function UI:hideCrateReveal()
-		self.crate.shade.Visible = false
-		self.crate.spinning = false
+		local cr = self.crate
+		cr.shade.Visible = false
+		cr.spinning = false
+		cr.rays.Visible = false
+		cr.rainbow = false
+		if cr.boxStroke then
+			cr.boxStroke.Color = Colors.gold
+		end
 		self.crateBusy = false
+	end
+
+	-- confetti burst across the whole screen
+	function UI:confetti(color, n)
+		local shade = self.crate.shade
+		for _ = 1, n do
+			local col = color and (math.random() < 0.6 and color or C(255, 255, 255)) or Color3.fromHSV(math.random(), 0.7, 1)
+			local f = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(math.random(), 0, 0, -20), Size = UDim2.fromOffset(math.random(6, 12), math.random(10, 18)), Rotation = math.random(0, 360), BackgroundColor3 = col, BorderSizePixel = 0, ZIndex = 48, Parent = shade })
+			local dur = 1.6 + math.random() * 1.4
+			TweenService:Create(f, TweenInfo.new(dur, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = UDim2.new(f.Position.X.Scale + (math.random() - 0.5) * 0.3, 0, 1.1, 0), Rotation = f.Rotation + math.random(-720, 720) }):Play()
+			task.delay(dur, function()
+				f:Destroy()
+			end)
+		end
+	end
+
+	-- the big moment: effects scale with the best rarity pulled
+	function UI:revealFx(best, shiny)
+		local cr = self.crate
+		local rar = Config.Rarities[best]
+		if best >= 4 or shiny then
+			cr.rays.Visible = true
+			cr.rainbow = rar.rainbow == true or best >= 7
+			for _, rp in cr.rayParts do
+				rp.BackgroundColor3 = rar.color
+				rp.BackgroundTransparency = best >= 6 and 0.35 or 0.6
+			end
+			if cr.boxStroke then
+				cr.boxStroke.Color = rar.color
+			end
+			cr.flash.BackgroundTransparency = best >= 6 and 0 or 0.4
+			TweenService:Create(cr.flash, TweenInfo.new(best >= 6 and 1.2 or 0.5), { BackgroundTransparency = 1 }):Play()
+			cr.sc.Scale = 1.12
+			TweenService:Create(cr.sc, TweenInfo.new(0.5, Enum.EasingStyle.Elastic, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+			self:confetti(not cr.rainbow and rar.color or nil, best >= 6 and 90 or (best >= 5 and 50 or 24))
+		end
+		if best >= 6 then
+			-- the box trembles
+			task.spawn(function()
+				for k = 1, 14 do
+					cr.box.Position = UDim2.new(0.5, math.random(-8, 8) * (1 - k / 14), 0.5, math.random(-6, 6) * (1 - k / 14))
+					task.wait(0.03)
+				end
+				cr.box.Position = UDim2.fromScale(0.5, 0.5)
+			end)
+			self.app.board.shake = math.max(self.app.board.shake or 0, 10)
+		end
 	end
 
 	function UI:finishReels()
@@ -334,6 +453,7 @@ return function(UI)
 		local cr = self.crate
 		local app = self.app
 		local best = 1
+		local anyShiny = false
 		for _, rl in cr.reels do
 			local r = rl.result
 			local rel = Stats.relicById[r.id]
@@ -352,10 +472,28 @@ return function(UI)
 				rl.status.Text = "UPGRADED! " .. string.rep("*", s) .. "  +" .. math.floor(40 * s) .. "%"
 				rl.status.TextColor3 = Colors.gold
 			end
+			if r.shiny then
+				anyShiny = true
+				rl.status.Text = "SHINY! x" .. Config.ShinyMult .. " BONUS   " .. rl.status.Text
+				rl.status.TextColor3 = C(255, 255, 255)
+				rl.name.Text = "SHINY " .. rel.name
+				local g = make("UIGradient", { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, C(255, 120, 220)), ColorSequenceKeypoint.new(0.5, C(255, 255, 160)), ColorSequenceKeypoint.new(1, C(120, 220, 255)) }), Parent = rl.name })
+				task.spawn(function()
+					while g.Parent do
+						g.Rotation = (g.Rotation + 6) % 360
+						task.wait(0.03)
+					end
+				end)
+			end
 			rl.window.BackgroundColor3 = Style.darken(rar.color, 0.7)
+			if rel.rarity >= 4 then
+				local st = Style.stroke(rl.window, 3, rar.color)
+				TweenService:Create(st, TweenInfo.new(0.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Thickness = 6 }):Play()
+			end
 		end
 		local topRar = Config.Rarities[best]
-		cr.title.Text = topRar.name .. "!"
+		self:revealFx(best, anyShiny)
+		cr.title.Text = (best >= 6 and (topRar.name .. "!!!") or (topRar.name .. "!")) .. (anyShiny and "  + SHINY!" or "")
 		cr.title.TextColor3 = topRar.color
 		cr.hint.Visible = false
 		cr.okBtn.Visible = true
@@ -375,13 +513,13 @@ return function(UI)
 		end
 		local app = self.app
 		local crate = Stats.crateById(crateId)
-		-- quick mode / auto opening: no popup, just the loot feed
-		if app.autoOpen or app.settings.skipCrate then
+		-- quick mode (animation hidden): no popup, just the loot feed
+		if app.settings.skipCrate then
 			for _, r in list do
 				self:pushLoot(r)
 				local rel = Stats.relicById[r.id]
-				if rel.rarity >= 4 then
-					self:showBanner(Config.Rarities[rel.rarity].name .. ": " .. rel.name .. "!", Config.Rarities[rel.rarity].color)
+				if rel.rarity >= 4 or r.shiny then
+					self:showBanner((r.shiny and "SHINY " or "") .. Config.Rarities[rel.rarity].name .. ": " .. rel.name .. "!", Config.Rarities[rel.rarity].color)
 					app:sound("jackpot", 0)
 				end
 			end
@@ -397,12 +535,26 @@ return function(UI)
 		cr.hint.Visible = true
 		cr.okBtn.Visible = false
 		cr.againBtn.Visible = false
+		cr.rays.Visible = false
+		cr.rainbow = false
+		if cr.boxStroke then
+			cr.boxStroke.Color = Colors.gold
+		end
+		local auto = app.autoOpen ~= nil
+		cr.auto = auto
 		for _, ch in cr.rows:GetChildren() do
 			if not ch:IsA("UIListLayout") then
 				ch:Destroy()
 			end
 		end
 		cr.reels = {}
+		list = table.clone(list)
+		table.sort(list, function(a, b)
+			return Stats.relicById[a.id].rarity > Stats.relicById[b.id].rarity
+		end)
+		for k = 6, #list do
+			self:pushLoot(list[k])
+		end
 		local n = math.min(#list, 5)
 		local rowH = n == 1 and 104 or (n <= 3 and 82 or 62)
 		cr.box.Size = UDim2.fromOffset(640, 54 + n * (rowH + 6) + 62)
@@ -427,6 +579,9 @@ return function(UI)
 				Style.corner(f, 6)
 				Style.stroke(f, 2, rar.color)
 				Style.image({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(cell * 0.7, cell * 0.7), ZIndex = 45, Parent = f }, rel.img, rar.color)
+				if rel.rarity >= 6 then
+					make("UIGradient", { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, rar.color), ColorSequenceKeypoint.new(0.5, C(255, 255, 255)), ColorSequenceKeypoint.new(1, rar.color) }), Rotation = 45, Parent = f })
+				end
 			end
 			local name = fit(label({ Position = UDim2.fromOffset(winW + 10, rowH / 2 - 20), Size = UDim2.new(1, -winW - 12, 0, 20), Text = "...", TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 42, Parent = row }), 13)
 			local status = fit(label({ Position = UDim2.fromOffset(winW + 10, rowH / 2 + 2), Size = UDim2.new(1, -winW - 12, 0, 16), Text = "", TextSize = 8, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 42, Parent = row }), 11)
@@ -435,7 +590,7 @@ return function(UI)
 			table.insert(cr.reels, { result = r, strip = strip, window = window, endX = endX, name = name, status = status })
 		end
 		if #list > n then
-			cr.title.Text ..= "  (+" .. (#list - n) .. " MORE IN YOUR COLLECTION)"
+			cr.title.Text ..= "  (BEST 5 SHOWN, +" .. (#list - n) .. " IN THE FEED)"
 		end
 		cr.shade.Visible = true
 		cr.spinning = true
@@ -443,7 +598,9 @@ return function(UI)
 		TweenService:Create(cr.sc, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 		local longest = 0
 		for i, rl in cr.reels do
-			local dur = 2.2 + i * 0.45
+			-- rare pulls spin longer: suspense!
+			local rr = Stats.relicById[rl.result.id].rarity
+			local dur = auto and (1.1 + i * 0.2) or (2.2 + i * 0.45 + (rr >= 5 and 1.0 or 0) + (rr >= 7 and 0.8 or 0))
 			longest = math.max(longest, dur)
 			rl.tween = TweenService:Create(rl.strip, TweenInfo.new(dur, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(rl.endX, 0) })
 			rl.tween:Play()
@@ -468,6 +625,22 @@ return function(UI)
 				self:revealResults()
 			end
 		end)
+		-- auto opening: close by itself so the next crate can roll (longer pause for big pulls)
+		if auto then
+			task.spawn(function()
+				while self.crateSeq == seq and cr.spinning do
+					task.wait(0.1)
+				end
+				local best = 1
+				for _, rl in cr.reels do
+					best = math.max(best, Stats.relicById[rl.result.id].rarity)
+				end
+				task.wait(best >= 5 and 3 or 1.1)
+				if self.crateSeq == seq and cr.shade.Visible then
+					self:hideCrateReveal()
+				end
+			end)
+		end
 	end
 
 	---------------------------------------------------------------- WORLDS
@@ -495,6 +668,7 @@ return function(UI)
 
 	function UI:refreshWorlds()
 		local st = self.app.state
+		self.newWorld = false
 		self.worldBack.Visible = st.world ~= nil
 		for _, w in Config.Worlds do
 			local r = self.worldRows[w.id]
@@ -711,7 +885,7 @@ return function(UI)
 		{ key = "shake", name = "SCREEN SHAKE" },
 		{ key = "lowFx", name = "LOW EFFECTS (FASTER)" },
 		{ key = "relicLook", name = "PICKAXES LOOK LIKE MY RELIC" },
-		{ key = "skipCrate", name = "QUICK CRATE OPENING" },
+		{ key = "skipCrate", name = "HIDE CRATE ANIMATION" },
 	}
 
 	function UI:buildSettings()

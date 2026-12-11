@@ -47,6 +47,10 @@ TRACKS = {
     "zone_15": dict(root=60, mode="lydian", bpm=66, prog=[0, 5, 1, 4, 3, 5, 1, 4], style="ocarina"),
     "world_backrooms": dict(root=58, mode="major", bpm=68, prog=[0, 5, 3, 4, 0, 5, 3, 4], style="backrooms"),
     "world_brainrot": dict(root=62, mode="mixo", bpm=96, prog=[0, 3, 4, 0, 0, 3, 6, 4], style="brainrot"),
+    "world_blocklands": dict(root=60, mode="lydian", bpm=62, prog=[0, 4, 5, 3, 0, 4, 1, 4], style="warm"),
+    "world_pixel": dict(root=64, mode="major", bpm=86, prog=[0, 3, 4, 0, 5, 3, 4, 4], style="musicbox"),
+    "world_orbit": dict(root=57, mode="lydian", bpm=56, prog=[0, 1, 0, 4, 5, 1, 4, 4], style="aquatic"),
+    "world_obby": dict(root=62, mode="major", bpm=84, prog=[0, 4, 5, 3, 0, 4, 3, 4], style="harp"),
 }
 
 

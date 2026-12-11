@@ -68,13 +68,13 @@ for name, id in Config.Sounds do
 	if id ~= "" then
 		local s = Instance.new("Sound")
 		s.SoundId = id
-		s.Volume = ({ hit = 0.16, nugget = 0.1, drop = 0.16, shatter = 0.18, boom = 0.3, golem = 0.35 })[name] or 0.45
+		s.Volume = ({ hit = 0.12, nugget = 0.08, drop = 0.12, shatter = 0.14, boom = 0.25, golem = 0.3 })[name] or 0.35
 		s.Parent = SoundService
 		sounds[name] = s
 	end
 end
 local lastSound = {}
-local soundGap = { hit = 0.07, nugget = 0.09, boom = 0.12 }
+local soundGap = { hit = 0.11, nugget = 0.12, boom = 0.2, shatter = 0.15 }
 
 -- background music: one loop per zone, crossfaded
 local MUSIC_BASE = 0.53
@@ -192,12 +192,19 @@ function App:relicLookImage()
 	if not self.settings.relicLook then
 		return nil
 	end
-	local id = (self.state.relicEquip or {})[1]
-	local r = id and Stats.relicById[id]
-	if r and ((self.state.relics or {})[id] or 0) > 0 then
-		return r.img
+	-- v0.11: each falling pickaxe looks like one of your equipped relics (random)
+	local owned = {}
+	for _, id in self.state.relicEquip or {} do
+		local r = Stats.relicById[id]
+		if r and r.kind ~= "nugget" and ((self.state.relics or {})[id] or 0) > 0 then
+			table.insert(owned, r)
+		end
 	end
-	return nil
+	if #owned == 0 then
+		return nil
+	end
+	local r = owned[math.random(1, #owned)]
+	return r.img, r
 end
 
 function App:openCrate(id, quiet)
@@ -219,7 +226,7 @@ function App:openCrate(id, quiet)
 		end
 		return
 	end
-	local ok, res = Remotes.OpenCrate:InvokeServer(id)
+	local ok, res = Remotes.OpenCrate:InvokeServer(id, self.crateCount or 1)
 	if not ok and not quiet then
 		fail(res)
 	end
@@ -235,6 +242,39 @@ function App:enterWorld(id)
 	else
 		fail(res)
 	end
+end
+
+function App:buyProduct(key)
+	for _, p in Config.Products do
+		if p.key == key then
+			if p.id ~= 0 then
+				MarketplaceService:PromptProductPurchase(Players.LocalPlayer, p.id)
+			else
+				fail("COMING SOON TO THE STORE")
+			end
+			return
+		end
+	end
+end
+
+function App:claimPass(tier, premium)
+	local ok, res = Remotes.ClaimPass:InvokeServer(tier, premium)
+	if ok then
+		self:sound("levelup", 0)
+		self.board:celebrate(Colors.gold, 30)
+		self.ui:showBanner(res or "CLAIMED!", Colors.gold)
+	else
+		fail(res)
+	end
+end
+
+function App:spinWheel()
+	local ok, res = Remotes.Spin:InvokeServer()
+	if not ok then
+		fail(res)
+		return false
+	end
+	return true, res
 end
 
 function App:claimGift(i)
@@ -590,9 +630,10 @@ function App:eventClick(n)
 	if res.done then
 		self:sound("jackpot", 0)
 		local world = self.state.world
+		local WORLD_CATCH = { backrooms = "THE ENTITY FLED! +", pixel = "SUPER STAR! +", orbit = "UFO ZAPPED! +" }
 		if res.gems then
-			self.ui:showBanner((world == "backrooms" and "THE ENTITY FLED! +" or "GOBLIN CAUGHT! +") .. Format.num(res.gems) .. " GEMS", Colors.gem)
-		elseif res.coins and world ~= "brainrot" then
+			self.ui:showBanner((world and WORLD_CATCH[world] or "GOBLIN CAUGHT! +") .. Format.num(res.gems) .. " GEMS", Colors.gem)
+		elseif res.coins and not world then
 			self.ui:showBanner("PINATA POPPED! +" .. Format.num(res.coins), Colors.gold)
 		end
 	end
@@ -608,39 +649,11 @@ function App:toggleAutoBuy()
 	self.ui:refresh()
 end
 
--- buys the cheapest affordable thing (upgrades, carts, pickaxe)
+-- buys everything affordable in one server call (cheapest first)
 function App:autoBuyStep()
-	local st = self.state
-	local best, bestCost, kind
-	for _, u in Config.Upgrades do
-		local lvl = st.upgrades[u.id] or 0
-		if lvl < u.max then
-			local cost = Stats.upgradeCost(u.id, lvl)
-			if not bestCost or cost < bestCost then
-				best, bestCost, kind = u.id, cost, "u"
-			end
-		end
-	end
-	for k = 1, Config.Board.Carts do
-		local lvl = st.carts[k] or 0
-		if lvl < Config.Carts.max then
-			local cost = Stats.cartCost(k, lvl)
-			if cost < bestCost then
-				best, bestCost, kind = k, cost, "c"
-			end
-		end
-	end
-	local pc = Stats.nextPickaxeCost(st.pick)
-	if pc and pc < bestCost * 3 and st.coins >= pc then
-		Remotes.BuyPick:InvokeServer()
-		return
-	end
-	if best and st.coins >= bestCost then
-		if kind == "u" then
-			Remotes.BuyUpgrade:InvokeServer(best, "one")
-		else
-			Remotes.BuyCart:InvokeServer(best, "one")
-		end
+	local ok, n = Remotes.AutoBuy:InvokeServer()
+	if ok and n and n > 0 then
+		self:sound("buy", 0.05)
 	end
 end
 
@@ -654,8 +667,9 @@ function App:buyPerk(id)
 end
 
 function App:rebirth()
-	if self.state.zone < Config.Rebirth.minZone then
-		fail("REACH ZONE " .. Config.Rebirth.minZone)
+	local need = math.max(Config.Rebirth.minZone, Stats.rebirthStartZone(self.state.ascensions) + 1)
+	if self.state.zone < need then
+		fail("REACH ZONE " .. need)
 		return
 	end
 	local gems = Config.rebirthGems(self.state.zone, self.state.runCoins)
@@ -741,11 +755,13 @@ Remotes.Star.OnClientEvent:Connect(function(n, life)
 	App.board:showStar(n, life)
 end)
 
-Remotes.WorldEvent.OnClientEvent:Connect(function(kind, n, life)
+Remotes.WorldEvent.OnClientEvent:Connect(function(kind, n, life, worldId)
+	local ev = Config.WorldById[worldId or App.state.world or ""]
+	ev = ev and ev.event
 	if kind == "entity" then
-		App.board:showEntity(n, life)
+		App.board:showEntity(n, life, ev)
 	elseif kind == "rain" then
-		App.board:showRain(n, life)
+		App.board:showRain(n, life, ev)
 	end
 end)
 
@@ -785,8 +801,9 @@ end)
 task.spawn(function()
 	while true do
 		task.wait(0.4)
-		if App.autoBuy then
-			pcall(App.autoBuyStep, App)
+		if App.autoBuy and os.clock() >= (App.nextAutoBuy or 0) then
+			App.nextAutoBuy = os.clock() + 0.5
+			task.spawn(pcall, App.autoBuyStep, App)
 		end
 		local st = App.state
 		-- auto dig: start digging the moment the next zone is affordable
