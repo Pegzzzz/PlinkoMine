@@ -25,7 +25,20 @@ end
 
 function Stats.upgradeCost(id, level)
 	local u = Stats.upgradeById[id]
+	if level >= u.max then
+		local od = Config.Overdrive
+		return math.floor(u.baseCost * u.growth ^ u.max * od.costMult * od.growth ^ (level - u.max))
+	end
 	return math.floor(u.baseCost * u.growth ^ level)
+end
+
+-- v0.16 total overdrive levels (past each upgrade's normal max)
+function Stats.overdriveLevels(data)
+	local n = 0
+	for _, u in Config.Upgrades do
+		n += math.max(0, ((data.upgrades or {})[u.id] or 0) - u.max)
+	end
+	return n
 end
 
 -- v0.11: upgrade caps open up as you dig deeper (full caps at Config.UpgradeCapZone),
@@ -34,6 +47,9 @@ function Stats.upgradeCap(id, zone)
 	local u = Stats.upgradeById[id]
 	local cz = Config.UpgradeCapZone or 10
 	local frac = math.clamp(0.25 + 0.75 * ((zone or 1) - 1) / (cz - 1), 0, 1)
+	if frac >= 1 then
+		return math.huge -- v0.16 OVERDRIVE: no maximum
+	end
 	return math.max(1, math.min(u.max, math.ceil(u.max * frac)))
 end
 
@@ -183,7 +199,10 @@ end
 -- "4 HITS > 5 HITS" style text
 function Stats.describeUpgrade(id, level, cap)
 	local u = Stats.upgradeById[id]
-	local now = fmt(id, Stats.upgradeValue(id, level))
+	local now = fmt(id, Stats.upgradeValue(id, math.min(level, u.max)))
+	if level >= u.max then
+		return now .. "  OVERDRIVE +" .. math.floor((level - u.max) * Config.Overdrive.coins * 100 + 0.5) .. "% COINS"
+	end
 	if level >= (cap or u.max) then
 		return now
 	end
@@ -331,6 +350,8 @@ function Stats.skinRequirement(skin)
 		return "ASCEND " .. u.value .. "x"
 	elseif u.kind == "pass" then
 		return "VIP PASS"
+	elseif u.kind == "reward" then
+		return tostring(u.value)
 	elseif u.kind == "goal" then
 		local stat, n = string.match(u.value, "^(%a+)_(%d+)$")
 		return string.upper(tostring(stat)) .. " " .. tostring(n)
@@ -370,11 +391,17 @@ for _, g in Config.Goals do
 	end
 end
 
+-- v0.16 Miner Pass premium for the current season
+function Stats.passPremium(data)
+	local bp = data.bp
+	return bp ~= nil and bp.premium == true and bp.season == Config.passSeason(os.time())
+end
+
 function Stats.gemMult(data, passes)
 	passes = passes or {}
 	local pk = data.perks or {}
 	local cs = data.constellations or {}
-	return (1 + 0.15 * (pk.gemboost or 0)) * (1 + 0.5 * (cs.comet or 0)) * (passes.x2gems and 2 or 1) * (1 + Stats.relicTotals(data, passes).gems) * Stats.permValue(data, "gems") * (1 + Stats.petTotals(data).gems)
+	return (1 + 0.15 * (pk.gemboost or 0)) * (1 + 0.5 * (cs.comet or 0)) * (passes.x2gems and 2 or 1) * (1 + Stats.relicTotals(data, passes).gems) * Stats.permValue(data, "gems") * (1 + Stats.petTotals(data).gems) * (Stats.passPremium(data) and (1 + Config.PassPremiumPerks.gems) or 1)
 end
 
 function Stats.dailyGems(streak)
@@ -568,12 +595,12 @@ function Stats.petPower(e)
 	if not p then
 		return 0
 	end
-	return Config.PetPower[p.rarity] * (Config.PetTierMult[e.t or 1] or 1) * (e.sh and Config.ShinyMult or 1)
+	return Config.PetPower[p.rarity] * (p.mult or 1) * (Config.PetTierMult[e.t or 1] or 1) * (e.sh and Config.ShinyMult or 1)
 end
 
 function Stats.petSlots(data)
 	local b = data.bestZone or 1
-	return Config.PetSlots + (b >= 7 and 1 or 0) + (b >= 14 and 1 or 0) + (((data.ascensions or 0) >= 2) and 1 or 0)
+	return Config.PetSlots + (b >= 7 and 1 or 0) + (b >= 14 and 1 or 0) + (((data.ascensions or 0) >= 2) and 1 or 0) + math.min(3, data.extraPetSlots or 0)
 end
 
 function Stats.petByUid(data, uid)
@@ -629,7 +656,7 @@ function Stats.rollPet(luck, r, r2)
 	end
 	local pool = {}
 	for _, p in Config.Pets do
-		if p.rarity == rarity then
+		if p.rarity == rarity and not p.exclusive then
 			table.insert(pool, p)
 		end
 	end
@@ -698,10 +725,15 @@ end
 
 function Stats.derive(data, passes)
 	passes = passes or {}
-	local up = data.upgrades or {}
+	local up = {}
+	for _, u in Config.Upgrades do
+		local l = (data.upgrades or {})[u.id]
+		up[u.id] = l and math.min(l, u.max) or nil -- overdrive levels don't push effects past max
+	end
 	local pk = data.perks or {}
 	local cs = data.constellations or {}
 	local s = {}
+	s.overdrive = Stats.overdriveLevels(data)
 	s.pickTier = data.pick or 0
 	local rel = Stats.relicTotals(data, passes)
 	s.relics = rel
@@ -737,6 +769,8 @@ function Stats.derive(data, passes)
 		* (1 + rel.coins)
 		* (1 + Config.RelicCollectionBonus * Stats.relicUnique(data))
 		* (1 + pet.coins)
+		* (Stats.passPremium(data) and (1 + Config.PassPremiumPerks.coins) or 1)
+		* (1 + Config.Overdrive.coins * s.overdrive)
 	s.cooldownMult = 0.94 ^ (pk.haste or 0) * 0.95 ^ (cs.skillstar or 0)
 	s.durationMult = 1 + 0.15 * (pk.duration or 0)
 	s.xpMult = (1 + 0.25 * (pk.wisdom or 0)) * (1 + rel.xp)

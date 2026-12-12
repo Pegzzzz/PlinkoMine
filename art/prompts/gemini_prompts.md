@@ -442,6 +442,42 @@ Row 2:
 6. STARDUST EGG: shining golden egg with a big white star and sparkles around it
 ```
 
+## Sheet 13: EXCLUSIVE PETS + GLOOMY GUS (v0.16)
+
+16 items in a 4x4 grid. Exclusive pets only drop from crates or the Miner Pass, so make them look extra special: a bit of glow, a premium accent (gold trim, gems, little aura). GLOOMY GUS is the zone 2 boss (same chunky style as the other bosses).
+
+```
+Create a single sprite sheet of 16 items for a kids' Roblox mining game called "Plinko Miner". Arrange them in a perfect grid: 4 columns x 4 rows. Make the image square (2048x2048).
+
+ART STYLE (same for every item): detailed 64x64 pixel art in the style of a modern indie game, the same style as a set of chunky cartoon boss monsters. Bold 1-pixel dark outline, 4-5 tone shading lit from the top-left, bright rim light, saturated neon colors, a little sparkle/shine on shiny materials. Each item is a single object shown whole, centered in its own equal square cell, filling about 80% of the cell, with lots of empty space between cells so nothing touches or overlaps. No text, no letters, no numbers, no shadows on the ground, no frames, no borders, no cell backgrounds.
+
+BACKGROUND: one flat, solid pure magenta (#FF00FF) behind everything, no gradients, no patterns. Do not use magenta anywhere on the items.
+
+All items are original creations, not based on any existing game, movie or brand. Toy-like and kid-friendly. Items 1-15 are rare collectible pets: cute, full body, facing slightly toward the viewer, each with a soft magical aura that matches its colors.
+
+The 16 items, left to right, top to bottom:
+Row 1:
+1. BLOCKY PUP: a puppy built from chunky voxel cubes (grass-green and dirt-brown blocks), square tail, tiny gold cube collar
+2. 8-BIT BAT: a bat drawn in very chunky retro low-resolution pixels, bright purple and cyan, with a little pixel heart floating above it
+3. LIMINAL MOTH: a soft pale-yellow moth with fuzzy wings patterned like old office wallpaper, glowing fluorescent-light eyes
+4. NOODLE NEWT: a goofy wobbly newt shaped like a squiggly noodle, bright lime green with pink spots and silly swirly eyes
+Row 2:
+5. ASTRO PUP: a puppy in a tiny white space suit with a round glass helmet and a mini jetpack puffing blue flame
+6. JUMPY CUBE: a happy bouncing jelly cube, bright red with checkered stripes, little springs on its feet
+7. MINER CROW: a black crow wearing a yellow miner helmet with a headlamp, holding a tiny pickaxe in its beak
+8. GEM GECKO: a turquoise gecko covered in tiny faceted gems, curly tail ending in a big diamond
+Row 3:
+9. MIDAS MOLE: a mole made of shiny solid gold, wearing a tiny crown, gold coins spilling around its paws
+10. VOID WISP: a floating wisp of dark purple-black void flame with two bright white eyes and swirling stars inside
+11. STARDUST DRAKE: a small elegant dragon made of glittering golden stardust, star-shaped scales, wings trailing sparkles
+12. TICKET TOAD: a plump orange toad wearing a striped ticket-booth hat, holding a golden ticket
+Row 4:
+13. CHAMP CORGI: a corgi wearing a red champion cape and a gold medal, standing proudly, tiny boxing gloves
+14. SEASON GRIFFIN: a majestic chubby baby griffin, half golden eagle half lion cub, glowing gold and white wings spread, crown of light
+15. GLOOMY GUS: a chunky grumpy storm-cloud boss monster, dark blue-grey cloud body with a sulking face, little arms, raining blue drops and one tiny lightning bolt below it (bigger and meaner looking than the pets)
+16. OVERDRIVE ICON: a glowing pink-purple upward double arrow on a round gold badge, with speed lines
+```
+
 ## Re-rolling a single item
 
 If one item looks wrong, ask Gemini: *"Redo only item #N, same style, same magenta background, same size."* and upload the single image; it will be dropped into its slot.

@@ -244,5 +244,23 @@
   "egg_cosmic",
   "egg_star"
  ],
- "sheet12_cols": 3
+ "sheet12_cols": 3,
+ "sheet13": [
+  "pet_blockpup",
+  "pet_pixelbat",
+  "pet_liminalmoth",
+  "pet_noodlenewt",
+  "pet_astropup",
+  "pet_jumpycube",
+  "pet_minecrow",
+  "pet_gemgecko",
+  "pet_midasmole",
+  "pet_voidwisp",
+  "pet_stardrake",
+  "pet_tickettoad",
+  "pet_champcorgi",
+  "pet_seasongriffin",
+  "boss_gloomy",
+  "icon_overdrive"
+ ]
 }

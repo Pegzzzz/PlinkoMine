@@ -78,6 +78,7 @@ local ClaimPassFn = func("ClaimPass")
 local WorldEvent = event("WorldEvent")
 local HatchEgg = func("HatchEgg")
 local PetAction = func("PetAction")
+local PetGiftEvent = event("PetGift") -- v0.16: pets from crates / pass rewards
 Remotes.Parent = ReplicatedStorage
 
 local spawnStar
@@ -238,7 +239,8 @@ local function buildState(s)
 		bestZone = d.bestZone,
 		digging = d.digging,
 		golemHp = d.golemHp or 0,
-		golemMax = d.digging and Mine.zone(d.zone + 1).golemHp or 0,
+		golemMax = d.digging and Config.gate(d.zone, d.finalKills).golemHp or 0,
+		finalKills = d.finalKills or 0,
 		pick = d.pick,
 		carts = d.carts,
 		rebirths = d.rebirths,
@@ -278,6 +280,7 @@ local function buildState(s)
 		relicEquip = d.relicEquip,
 		pets = d.pets,
 		petEquip = d.petEquip,
+		extraPetSlots = d.extraPetSlots or 0,
 		keys = d.keys or 0,
 		quests = questState(d),
 		settings = d.settings,
@@ -343,6 +346,7 @@ local function addCoins(s, n)
 end
 
 local openCrateFor -- defined below
+local addPet, equipBestPets, rollHatch -- v0.15 pets, defined below
 -- v0.11 MINER PASS points (resets every season)
 local function bpState(d)
 	local season = Config.passSeason(os.time())
@@ -359,7 +363,7 @@ end
 
 local function bpAdd(s, kind, mult)
 	local bp = bpState(s.data)
-	local n = (Config.Pass.points[kind] or 0) * (mult or 1)
+	local n = (Config.Pass.points[kind] or 0) * (mult or 1) * (Stats.passPremium(s.data) and (1 + Config.PassPremiumPerks.points) or 1)
 	bp.pts = math.min(Config.Pass.tiers * Config.Pass.perTier, (bp.pts or 0) + n)
 	s.dirty = true
 end
@@ -409,6 +413,27 @@ local function grantReward(s, r)
 	elseif r.kind == "relic" then
 		giveRelic(s, r.relic)
 		return "YOU GOT " .. Stats.relicById[r.relic].name .. "!"
+	elseif r.kind == "pet" then
+		local p = Config.PetById[r.pet]
+		local hadFree = #d.petEquip < Stats.petSlots(d)
+		local e = addPet(d, r.pet, 1, false)
+		if hadFree then
+			equipBestPets(d)
+		end
+		PetGiftEvent:FireClient(s.player, "pass", { { u = e.u, id = r.pet, rarity = p.rarity } })
+		return "EXCLUSIVE PET: " .. p.name .. "!"
+	elseif r.kind == "egg" then
+		local egg = Config.EggById[r.egg]
+		local results = rollHatch(s, egg, r.amount or 1)
+		PetGiftEvent:FireClient(s.player, r.egg, results)
+		return (r.text or "EGGS") .. "!"
+	elseif r.kind == "petslot" then
+		d.extraPetSlots = math.min(3, (d.extraPetSlots or 0) + (r.amount or 1))
+		equipBestPets(d)
+		return "+1 PET SLOT FOREVER!"
+	elseif r.kind == "skin" then
+		d.skins[r.skin] = true
+		return "NEW TRAIL: " .. (r.text or r.skin)
 	end
 	return "?"
 end
@@ -621,6 +646,20 @@ damageGolem = function(s, dmg)
 		dmg *= 2
 	end
 	d.golemHp = math.max(0, d.golemHp - dmg)
+	if d.golemHp <= 0 and d.zone >= #Config.Zones then
+		-- v0.16 FINAL BOSS: stays in the last zone, comes back tougher, pays a lot
+		d.digging = false
+		d.finalKills = (d.finalKills or 0) + 1
+		d.stats.golems += 1
+		local gems = addGems(s, Config.golemGems(d.zone) * 25 * Config.FinalGate.growth ^ (d.finalKills - 1))
+		d.keys = (d.keys or 0) + 3
+		d.stardust = (d.stardust or 0) + 2 * d.finalKills
+		addXp(s, 2000 * d.zone * st.xpMult)
+		RewardsEvent:FireClient(player, { { "golem", d.zone, gems, 3, true } })
+		NotifyEvent:FireClient(player, "THE LAST ROCK FALLS... FOR NOW! (x" .. d.finalKills .. ")")
+		s.dirty = true
+		return
+	end
 	if d.golemHp <= 0 then
 		d.digging = false
 		d.zone += 1
@@ -1011,10 +1050,7 @@ DigFn.OnServerInvoke = function(player)
 		return false, "Not ready"
 	end
 	local d = s.data
-	local nxt = Config.Zones[d.zone + 1]
-	if not nxt then
-		return false, "DEEPEST ZONE REACHED"
-	end
+	local nxt = Config.gate(d.zone, d.finalKills)
 	if d.digging then
 		return false, "SMASH THE GOLEM FIRST"
 	end
@@ -1804,6 +1840,26 @@ openCrateFor = function(s, crateId, count)
 		end
 	end
 	CrateEvent:FireClient(s.player, crateId, results)
+	-- v0.16: this crate's exclusive pet (one roll per crate opened)
+	local cp = Config.CratePet[crateId]
+	if cp then
+		local chance = cp.chance * (s.passes.lucky and 1.5 or 1) * (Stats.passPremium(d) and 1.25 or 1)
+		for _ = 1, count do
+			if rng:NextNumber() < chance then
+				local hadFree = #d.petEquip < Stats.petSlots(d)
+				local shiny = rng:NextNumber() < Config.PetShinyChance
+				local e = addPet(d, cp.id, 1, shiny)
+				if hadFree then
+					equipBestPets(d)
+				end
+				PetGiftEvent:FireClient(s.player, crateId, { { u = e.u, id = cp.id, rarity = cp.rarity, shiny = shiny } })
+				for _, other in sessions do
+					NotifyEvent:FireClient(other.player, s.player.DisplayName .. " FOUND THE EXCLUSIVE " .. cp.name .. "!")
+				end
+				break
+			end
+		end
+	end
 	s.dirty = true
 	return true, results
 end
@@ -1848,7 +1904,7 @@ OpenCrate.OnServerInvoke = function(player, crateId, count)
 end
 
 ---------------------------------------------------------------- v0.15 pets
-local function addPet(d, id, tier, shiny)
+addPet = function(d, id, tier, shiny)
 	d.petUid = (d.petUid or 0) + 1
 	local e = { u = d.petUid, id = id, t = tier or 1, sh = shiny or nil }
 	table.insert(d.pets, e)
@@ -1870,7 +1926,7 @@ local function removePet(d, uid)
 end
 
 -- fill empty pet slots with the strongest pets
-local function equipBestPets(d)
+equipBestPets = function(d)
 	local list = table.clone(d.pets)
 	table.sort(list, function(a, b)
 		return Stats.petPower(a) > Stats.petPower(b)
@@ -1912,6 +1968,13 @@ HatchEgg.OnServerInvoke = function(player, eggId, count)
 	end
 	d[field] -= cost * n
 	s.lastHatch = now
+	return true, rollHatch(s, egg, n)
+end
+
+-- hatch n eggs (already paid for / free reward)
+rollHatch = function(s, egg, n)
+	local d = s.data
+	local player = s.player
 	local luck = Stats.eggLuck(egg, d, s.passes)
 	local results = {}
 	local hadFree = #d.petEquip < Stats.petSlots(d)
@@ -1934,7 +1997,7 @@ HatchEgg.OnServerInvoke = function(player, eggId, count)
 		equipBestPets(d)
 	end
 	s.dirty = true
-	return true, results
+	return results
 end
 
 PetAction.OnServerInvoke = function(player, action, arg)

@@ -7,6 +7,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Format = require(Shared.Format)
 local Style = require(script.Parent.Style)
+local Glyph = require(script.Parent.Glyph)
 
 local make = Style.make
 local label = Style.label
@@ -277,14 +278,15 @@ return function(UI)
 
 	---------------------------------------------------------------- v0.14 FIRST CLEAR
 	-- first time a boss goes down: the boss pops over a loot chest, gems + crate counter
-	function UI:firstClear(zone, gems, keys)
-		local beaten = Config.Zones[zone + 1]
+	function UI:firstClear(zone, gems, keys, final)
+		local beaten = Config.Zones[zone]
 		local holder = make("TextButton", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromOffset(250, 250), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, ZIndex = 60, Parent = self.gui })
 		local sc = make("UIScale", { Scale = 0, Parent = holder })
 		local glow = Style.glow({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(300, 300), ImageTransparency = 0.25, ZIndex = 60, Parent = holder }, Colors.gold)
 		local chest = Style.image({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -40), Size = UDim2.fromOffset(130, 130), ZIndex = 62, Parent = holder }, Style.imageId("chest_boss") and "chest_boss" or "crate_gem", Colors.gold)
 		local boss = Style.image({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -120), Size = UDim2.fromOffset(110, 110), ZIndex = 61, Parent = holder }, beaten and beaten.boss or "golem", Colors.text)
-		local title = label({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.new(1, 40, 0, 34), Text = "FIRST CLEAR!", TextSize = 22, TextColor3 = Colors.gold, ZIndex = 63, Parent = holder })
+		local title = label({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.new(1, 40, 0, 34), Text = final and "FINAL BOSS DOWN!" or "FIRST CLEAR!", TextSize = 22, TextColor3 = Colors.gold, ZIndex = 63, Parent = holder })
+		Glyph.attach(title, 2)
 		title.TextStrokeTransparency = 0
 		local reward = label({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.new(1, 40, 0, 34), Text = "+" .. Format.num(gems) .. " GEMS   +" .. keys .. " CRATE" .. (keys > 1 and "S" or ""), TextSize = 15, TextColor3 = Colors.gem, ZIndex = 63, Parent = holder })
 		reward.TextStrokeTransparency = 0

@@ -8,6 +8,7 @@ local Config = require(Shared.Config)
 local Stats = require(Shared.Stats)
 local Format = require(Shared.Format)
 local Style = require(script.Parent.Style)
+local Glyph = require(script.Parent.Glyph)
 
 local make = Style.make
 local label = Style.label
@@ -205,6 +206,29 @@ return function(UI)
 		self.petGrid = make("Frame", { Size = UDim2.new(1, -4, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = 21, Parent = p })
 		make("UIGridLayout", { CellSize = UDim2.fromOffset(64, 76), CellPadding = UDim2.fromOffset(4, 4), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center, Parent = self.petGrid })
 		self.petEmpty = fit(label({ Size = UDim2.new(1, -4, 0, 30), Text = "HATCH AN EGG!", TextSize = 11, TextColor3 = Colors.textDim, LayoutOrder = 22, Parent = p }), 14)
+
+		-- v0.16 exclusive pets: never in eggs. Silhouettes until you own one.
+		local exTitle = fit(label({ Size = UDim2.new(1, -4, 0, 24), Text = "EXCLUSIVE PETS", TextSize = 13, TextColor3 = C(255, 120, 255), LayoutOrder = 30, Parent = p }), 16)
+		Glyph.attach(exTitle, 1.9)
+		fit(label({ Size = UDim2.new(1, -4, 0, 16), Text = "FROM CRATES AND THE MINER PASS ONLY. x1.5 POWER!", TextSize = 8, TextColor3 = Colors.textDim, LayoutOrder = 31, Parent = p }), 10)
+		local exGrid = make("Frame", { Size = UDim2.new(1, -4, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = 32, Parent = p })
+		make("UIGridLayout", { CellSize = UDim2.fromOffset(84, 104), CellPadding = UDim2.fromOffset(4, 4), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center, Parent = exGrid })
+		self.exCells = {}
+		for i, pd in Config.ExclusivePets do
+			local rar = Config.Rarities[pd.rarity]
+			local cell = Style.slot({ LayoutOrder = i, Parent = exGrid })
+			local im = Style.image({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 4), Size = UDim2.fromOffset(56, 56), Parent = cell }, Config.petImage(pd), rar.color)
+			fit(label({ Position = UDim2.fromOffset(2, 60), Size = UDim2.new(1, -4, 0, 16), Text = pd.name, TextSize = 8, TextColor3 = rar.color, Parent = cell }), 10)
+			local src
+			if pd.crate then
+				local cr = Stats.crateById(pd.crate)
+				src = (cr and cr.name or "CRATE") .. string.format(" %.2g%%", pd.chance * 100)
+			else
+				src = "MINER PASS"
+			end
+			fit(label({ Position = UDim2.fromOffset(2, 78), Size = UDim2.new(1, -4, 0, 22), Text = src, TextSize = 7, TextColor3 = Colors.textDim, TextWrapped = true, Parent = cell }), 9)
+			self.exCells[pd.id] = { cell = cell, im = im, rar = rar }
+		end
 	end
 
 	local function oddsText(luck)
@@ -291,6 +315,19 @@ return function(UI)
 	end
 
 	function UI:refreshPets()
+		do
+			local own = {}
+			for _, e in (self.app.state.pets or {}) do
+				own[e.id] = true
+			end
+			for id, c in self.exCells or {} do
+				c.im.ImageColor3 = own[id] and Color3.new(1, 1, 1) or Color3.fromRGB(20, 12, 36)
+				local st = c.cell:FindFirstChildOfClass("UIStroke")
+				if st then
+					st.Color = own[id] and c.rar.color or Colors.panelLight
+				end
+			end
+		end
 		local app = self.app
 		local st = app.state
 		local slots = Stats.petSlots(st)
@@ -367,7 +404,7 @@ return function(UI)
 	-- and the pet pops out with an effect that grows with its rarity.
 	function UI:showHatch(eggId, results, done)
 		local app = self.app
-		local egg = Config.EggById[eggId]
+		local egg = type(eggId) == "table" and eggId or Config.EggById[eggId]
 		local quick = app.settings.quickCrate
 		local best = 1
 		for _, r in results do
@@ -466,6 +503,7 @@ return function(UI)
 				tween(pet, 0.5, { Size = UDim2.fromScale(0.95, 0.95), Rotation = 0 }, Enum.EasingStyle.Back)
 				local nm = label({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 4), Size = UDim2.fromOffset(200, 24), Text = (e.r.shiny and "SHINY " or "") .. p.name, TextSize = 14, TextColor3 = rar.color, ZIndex = 77, Parent = e.holder })
 				nm.TextStrokeTransparency = 0
+				Glyph.attach(nm, 1.9)
 				label({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 28), Size = UDim2.fromOffset(200, 18), Text = rar.name, TextSize = 10, TextColor3 = rar.color, ZIndex = 77, Parent = e.holder })
 				if not owned[e.r.id] then
 					owned[e.r.id] = 1
@@ -563,6 +601,7 @@ return function(UI)
 			tween(pet, 0.5, { Size = UDim2.fromOffset(170, 170) }, Enum.EasingStyle.Back)
 			local nm = label({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.62), Size = UDim2.fromOffset(320, 30), Text = Config.PetTierName[res.t] .. p.name .. "!", TextSize = 18, TextColor3 = col, ZIndex = 77, Parent = layer })
 			nm.TextStrokeTransparency = 0
+			Glyph.attach(nm, 2)
 			app:sound("jackpot", 0)
 			task.spawn(function()
 				local t0 = os.clock()
@@ -592,5 +631,108 @@ return function(UI)
 		end
 		shade.Activated:Connect(close)
 		task.delay(3.5, close)
+	end
+
+	---------------------------------------------------------------- v0.16 EQUIPPED strip (top of the left column)
+	function UI:buildEquipped()
+		local box = Style.slot({ Size = UDim2.new(1, -4, 0, 92), LayoutOrder = -100, Parent = self.leftCol })
+		box:FindFirstChildOfClass("UIStroke").Color = Colors.gold
+		self.eqBox = box
+		self.eqRows = {}
+		for i, def in { { "GEAR", "relics" }, { "PETS", "pets" } } do
+			local y = 4 + (i - 1) * 44
+			local tag = make("TextButton", { Position = UDim2.fromOffset(4, y), Size = UDim2.fromOffset(46, 40), Text = "", AutoButtonColor = false, BackgroundTransparency = 1, Parent = box })
+			fit(label({ Size = UDim2.fromScale(1, 1), Text = def[1], TextSize = 9, TextColor3 = Colors.gold, Parent = tag }), 11)
+			tag.Activated:Connect(function()
+				self:show(def[2])
+			end)
+			local strip = make("Frame", { Position = UDim2.fromOffset(52, y), Size = UDim2.new(1, -56, 0, 40), BackgroundTransparency = 1, Parent = box })
+			make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder, Parent = strip })
+			self.eqRows[i] = { strip = strip, section = def[2] }
+		end
+	end
+
+	local function eqIcon(self, row, order, img, color, size, section, tint)
+		local b = make("TextButton", { Size = UDim2.fromOffset(size, size), Text = "", AutoButtonColor = false, BackgroundColor3 = Style.darken(color, 0.65), LayoutOrder = order, Parent = row.strip })
+		Style.corner(b, 6)
+		Style.stroke(b, 2, color)
+		if img == "icon_plus" then
+			label({ Size = UDim2.fromScale(1, 1), Text = "+", TextSize = 14, TextColor3 = Colors.textDim, Parent = b })
+		else
+			local im = Style.image({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.86, 0.86), Parent = b }, img, color)
+			if tint then
+				im.ImageColor3 = tint
+			end
+		end
+		b.Activated:Connect(function()
+			self:show(section)
+		end)
+		return b
+	end
+
+	function UI:refreshEquipped()
+		local st = self.app.state
+		if not self.eqBox then
+			return
+		end
+		local sig = table.concat(st.relicEquip or {}, ",") .. "|" .. table.concat(st.petEquip or {}, ",") .. "|" .. tostring(st.nuggetSkin) .. "|" .. tostring(st.skin) .. "|" .. tostring(st.extraPetSlots) .. "|" .. tostring(st.bestZone)
+		if sig == self.eqSig then
+			return
+		end
+		self.eqSig = sig
+		for _, row in self.eqRows do
+			for _, ch in row.strip:GetChildren() do
+				if ch:IsA("GuiObject") then
+					ch:Destroy()
+				end
+			end
+		end
+		-- gear: pickaxe relics, nugget skin, ball trail
+		local gear = {}
+		for _, id in st.relicEquip or {} do
+			local rel = Stats.relicById[id]
+			if rel and rel.kind ~= "nugget" then
+				table.insert(gear, { rel.img, Config.Rarities[rel.rarity].color, "relics" })
+			end
+		end
+		local slots = Stats.relicSlots(st, st.passes)
+		for _ = #gear + 1, slots do
+			table.insert(gear, { "icon_plus", Colors.panelLight, "relics", true })
+		end
+		local nug = st.nuggetSkin and Stats.relicById[st.nuggetSkin]
+		if nug then
+			table.insert(gear, { nug.img, Config.Rarities[nug.rarity].color, "relics" })
+		end
+		local skin = Stats.skinById[st.skin or "classic"]
+		if skin then
+			table.insert(gear, { "icon_trails", skin.trailColor, "trails", false, skin.trailColor })
+		end
+		local function fill(row, list)
+			local w = row.strip.AbsoluteSize.X
+			w = (w and w > 0) and w or 260
+			local size = math.clamp(math.floor((w - 3 * (#list - 1)) / math.max(1, #list)), 22, 38)
+			for i, it in list do
+				if it[4] == true then
+					local b = eqIcon(self, row, i, "icon_plus", it[2], size, it[3])
+					b.BackgroundTransparency = 0.6
+				else
+					eqIcon(self, row, i, it[1], it[2], size, it[3], it[5])
+				end
+			end
+		end
+		fill(self.eqRows[1], gear)
+		-- pets
+		local pets = {}
+		for _, e in Stats.petEquipped(st) do
+			local p = Config.PetById[e.id]
+			if p then
+				local col = e.sh and Color3.fromRGB(255, 255, 255) or ((e.t or 1) == 3 and Color3.fromRGB(255, 120, 255) or ((e.t or 1) == 2 and Colors.gold or Config.Rarities[p.rarity].color))
+				table.insert(pets, { Config.petImage(p), col, "pets" })
+			end
+		end
+		for _ = #pets + 1, Stats.petSlots(st) do
+			table.insert(pets, { "icon_plus", Colors.panelLight, "pets", true })
+		end
+		fill(self.eqRows[2], pets)
 	end
 end

@@ -9,6 +9,7 @@ local Config = require(Shared.Config)
 local Stats = require(Shared.Stats)
 local Format = require(Shared.Format)
 local Style = require(script.Parent.Style)
+local Glyph = require(script.Parent.Glyph)
 
 local make = Style.make
 local label = Style.label
@@ -120,28 +121,60 @@ return function(UI)
 			self.crateRows[cr.id] = { row = row, odds = odds, btn = btn, recolor = recolor }
 		end
 
-		-- auto open (game pass) + skip animation
-		local autoRow = make("Frame", { Size = UDim2.new(1, -4, 0, 34), BackgroundTransparency = 1, LayoutOrder = 20, Parent = p })
-		self.autoOpenBtn, self.autoOpenRecolor = Style.button({ Size = UDim2.new(0.62, -2, 1, 0), Text = "AUTO OPEN: OFF", TextSize = 8, Color = Colors.grey, Parent = autoRow }, function()
+		-- auto open (game pass): a drop-down list of crates + skip animation
+		local autoWrap = make("Frame", { Size = UDim2.new(1, -4, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = 20, Parent = p })
+		make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, Parent = autoWrap })
+		local autoRow = make("Frame", { Size = UDim2.new(1, 0, 0, 36), BackgroundTransparency = 1, LayoutOrder = 1, Parent = autoWrap })
+		local drop = Style.slot({ Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Visible = false, LayoutOrder = 2, Parent = autoWrap })
+		make("UIListLayout", { Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder, Parent = drop })
+		make("UIPadding", { PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4), PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4), Parent = drop })
+		self.autoDrop = drop
+		local function pick(id)
+			self.app.autoOpen = id
+			drop.Visible = false
+			self:refreshRelics()
+			self:toast(id and ("AUTO OPENING " .. Stats.crateById(id).name) or "AUTO OPEN STOPPED", id and Colors.green or Colors.orange)
+		end
+		local function fillDrop()
+			for _, ch in drop:GetChildren() do
+				if ch:IsA("GuiObject") then
+					ch:Destroy()
+				end
+			end
+			local order = 0
+			local function item(text, icon, color, id)
+				order += 1
+				local b = Style.button({ Size = UDim2.new(1, 0, 0, 34), Text = "", Color = color, LayoutOrder = order, Parent = drop }, function()
+					pick(id)
+				end)
+				if icon then
+					Style.image({ AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 6, 0.5, 0), Size = UDim2.fromOffset(28, 28), ZIndex = b.ZIndex + 1, Parent = b }, icon)
+				end
+				fit(label({ Position = UDim2.fromOffset(icon and 40 or 10, 0), Size = UDim2.new(1, -50, 1, 0), Text = text, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = b.ZIndex + 1, Parent = b }), 13)
+				if id == self.app.autoOpen then
+					Style.stroke(b, 3, Colors.gold)
+				end
+			end
+			item("OFF", nil, self.app.autoOpen and Colors.red or Colors.grey, nil)
+			for _, cr in Config.Crates do
+				if cr.currency ~= "robux" and Stats.crateOpen(cr, self.app.state) then
+					item(cr.name, cr.icon, cr.id == self.app.autoOpen and Colors.green or Colors.panelLight, cr.id)
+				end
+			end
+		end
+		self.autoOpenBtn, self.autoOpenRecolor = Style.button({ Size = UDim2.new(0.62, -2, 1, 0), Text = "AUTO OPEN: OFF  v", TextSize = 9, Color = Colors.grey, Parent = autoRow }, function()
 			local passes = self.app.state.passes or {}
 			if not passes.autoopen then
 				self:show("store")
 				self.app.ui:toast("AUTO OPEN IS A GAME PASS", Colors.orange)
 				return
 			end
-			-- cycle through the crates you can open right now (not robux)
-			local list = { "" }
-			for _, cr in Config.Crates do
-				if cr.currency ~= "robux" and Stats.crateOpen(cr, self.app.state) then
-					table.insert(list, cr.id)
-				end
+			if not drop.Visible then
+				fillDrop()
 			end
-			local cur = table.find(list, self.app.autoOpen or "") or 1
-			local nxt = list[cur % #list + 1]
-			self.app.autoOpen = nxt ~= "" and nxt or nil
-			self:refreshRelics()
+			drop.Visible = not drop.Visible
 		end)
-		self.skipAnimBtn, self.skipAnimRecolor = Style.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.new(0.38, -2, 1, 0), Text = "", TextSize = 8, Color = Colors.grey, Parent = autoRow }, function()
+		self.skipAnimBtn, self.skipAnimRecolor = Style.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.new(0.38, -2, 1, 0), Text = "", TextSize = 9, Color = Colors.grey, Parent = autoRow }, function()
 			self.app:setSetting("quickCrate", not self.app.settings.quickCrate)
 			self:refreshRelics()
 		end)
@@ -229,10 +262,10 @@ return function(UI)
 			self.autoOpenBtn.Text = "AUTO OPEN (LOCKED)"
 			self.autoOpenRecolor(Colors.grey)
 		elseif app.autoOpen then
-			self.autoOpenBtn.Text = "AUTO: " .. Stats.crateById(app.autoOpen).name
+			self.autoOpenBtn.Text = "AUTO: " .. Stats.crateById(app.autoOpen).name .. "  v"
 			self.autoOpenRecolor(Colors.green)
 		else
-			self.autoOpenBtn.Text = "AUTO OPEN: OFF"
+			self.autoOpenBtn.Text = "AUTO OPEN: OFF  v"
 			self.autoOpenRecolor(Colors.blue)
 		end
 		self.skipAnimBtn.Text = app.settings.quickCrate and "ANIMATION: OFF" or "ANIMATION: ON"
@@ -313,22 +346,60 @@ return function(UI)
 	---------------------------------------------------------------- crate reveal: one reel per item, click to skip
 	local CELL = 84
 	function UI:buildCrateReveal()
-		local shade = make("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C(0, 0, 0), BackgroundTransparency = 0.4, Text = "", AutoButtonColor = false, Visible = false, ZIndex = 40, Parent = self.gui })
-		local box = Style.panel({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(640, 300), ZIndex = 41, Edge = Colors.gold, Parent = shade })
+		local shade = make("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C(4, 0, 14), BackgroundTransparency = 0.3, Text = "", AutoButtonColor = false, Visible = false, ZIndex = 40, Parent = self.gui })
+		local box = Style.panel({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(660, 300), BackgroundColor3 = C(30, 16, 58), ZIndex = 41, Edge = Colors.gold, Parent = shade })
 		local sc = make("UIScale", { Parent = box })
-		local title = label({ Position = UDim2.fromOffset(0, 10), Size = UDim2.new(1, 0, 0, 28), Text = "", TextSize = 18, TextColor3 = Colors.gold, ZIndex = 42, Parent = box })
-		local hint = label({ Position = UDim2.fromOffset(0, 36), Size = UDim2.new(1, 0, 0, 14), Text = "TAP TO SKIP", TextSize = 8, TextColor3 = Colors.textDim, ZIndex = 42, Parent = box })
+		-- soft halo behind the panel
+		local halo = Style.glow({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, 220, 1, 220), ImageTransparency = 0.55, ZIndex = 40, Parent = box }, Colors.gold)
+		-- diagonal stripes for texture
+		local stripes = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 41, Parent = box })
+		Style.corner(stripes, 10)
+		for k = -6, 14 do
+			make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, k * 56, 0.5, 0), Size = UDim2.new(0, 16, 2, 0), Rotation = 30, BackgroundColor3 = C(255, 255, 255), BackgroundTransparency = 0.96, BorderSizePixel = 0, ZIndex = 41, Parent = stripes })
+		end
+		-- ribbon header with the crate on it
+		local ribbon = make("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, -20), Size = UDim2.fromOffset(400, 48), BackgroundColor3 = Colors.gold, ZIndex = 43, Parent = box })
+		Style.corner(ribbon, 14)
+		Style.stroke(ribbon, 3)
+		make("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, C(255, 255, 255)), ColorSequenceKeypoint.new(0.5, C(235, 235, 235)), ColorSequenceKeypoint.new(0.51, C(185, 185, 185)), ColorSequenceKeypoint.new(1, C(140, 140, 140)) }), Parent = ribbon })
+		local crateIcon = Style.image({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 4, 0.5, -4), Size = UDim2.fromOffset(76, 76), Rotation = -10, ZIndex = 45, Parent = ribbon }, "crate_miner")
+		local title = label({ Position = UDim2.fromOffset(44, 0), Size = UDim2.new(1, -54, 1, 0), Text = "", TextSize = 20, TextColor3 = C(255, 255, 255), TextScaled = true, ZIndex = 44, Parent = ribbon })
+		make("UITextSizeConstraint", { MaxTextSize = 26, Parent = title })
+		title.TextScaled = false
+		Glyph.attach(title, 2.2)
+		local hint = label({ Position = UDim2.fromOffset(0, 32), Size = UDim2.new(1, 0, 0, 16), Text = "TAP TO SKIP", TextSize = 9, TextColor3 = Colors.textDim, ZIndex = 42, Parent = box })
 		local rows = make("Frame", { Position = UDim2.fromOffset(16, 54), Size = UDim2.new(1, -32, 1, -112), BackgroundTransparency = 1, ZIndex = 42, Parent = box })
 		make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = rows })
-		local okBtn = Style.button({ AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(0.5, -6, 1, -10), Size = UDim2.fromOffset(170, 42), Text = "NICE!", TextSize = 12, ZIndex = 42, Parent = box }, function()
+		local okBtn = Style.button({ AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(0.5, -6, 1, -10), Size = UDim2.fromOffset(180, 44), Text = "NICE!", TextSize = 14, ZIndex = 42, Parent = box }, function()
 			self:hideCrateReveal()
 		end)
-		local againBtn = Style.button({ AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0.5, 6, 1, -10), Size = UDim2.fromOffset(170, 42), Text = "OPEN AGAIN", TextSize = 11, Color = Colors.blue, ZIndex = 42, Parent = box }, function()
+		local againBtn = Style.button({ AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0.5, 6, 1, -10), Size = UDim2.fromOffset(180, 44), Text = "OPEN AGAIN", TextSize = 13, Color = Colors.blue, ZIndex = 42, Parent = box }, function()
 			local id = self.crate.lastId
 			self:hideCrateReveal()
 			if id then
 				self.app:openCrate(id)
 			end
+		end)
+		-- always-there controls: stop auto opening, skip the animation from now on
+		local stopBtn = Style.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 6), Size = UDim2.fromOffset(112, 24), Text = "STOP AUTO", TextSize = 9, Color = Colors.red, ZIndex = 44, Visible = false, Parent = box }, function()
+			self.app.autoOpen = nil
+			self.crate.auto = false
+			self.crate.stopBtn.Visible = false
+			self:toast("AUTO OPEN STOPPED", Colors.orange)
+			self:refreshRelics()
+		end)
+		local animBtn, animRecolor = Style.button({ AnchorPoint = Vector2.new(0, 0), Position = UDim2.new(0, 8, 0, 6), Size = UDim2.fromOffset(112, 24), Text = "SKIP ANIM", TextSize = 9, Color = Colors.grey, ZIndex = 44, Parent = box }, function()
+			local on = not self.app.settings.quickCrate
+			self.app:setSetting("quickCrate", on)
+			self:toast(on and "CRATE ANIMATION HIDDEN" or "CRATE ANIMATION ON", Colors.blue)
+			if on then
+				-- finish this one now: the rest go straight to the loot feed
+				if self.crate.spinning then
+					self:finishReels()
+				end
+				self:hideCrateReveal()
+			end
+			self:refreshRelics()
 		end)
 		shade.Activated:Connect(function()
 			if self.crate.spinning then
@@ -347,7 +418,7 @@ return function(UI)
 		end
 		local flash = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C(255, 255, 255), BackgroundTransparency = 1, ZIndex = 49, Active = false, Parent = shade })
 		local boxStroke = box:FindFirstChildOfClass("UIStroke")
-		self.crate = { shade = shade, box = box, sc = sc, title = title, hint = hint, rows = rows, okBtn = okBtn, againBtn = againBtn, rays = rays, rayParts = rayParts, flash = flash, boxStroke = boxStroke, reels = {} }
+		self.crate = { ribbon = ribbon, crateIcon = crateIcon, halo = halo, stopBtn = stopBtn, animBtn = animBtn, animRecolor = animRecolor, shade = shade, box = box, sc = sc, title = title, hint = hint, rows = rows, okBtn = okBtn, againBtn = againBtn, rays = rays, rayParts = rayParts, flash = flash, boxStroke = boxStroke, reels = {} }
 		game:GetService("RunService").RenderStepped:Connect(function(dt)
 			local cr = self.crate
 			if cr.rays.Visible then
@@ -357,7 +428,7 @@ return function(UI)
 					for i, rp in cr.rayParts do
 						rp.BackgroundColor3 = Color3.fromHSV((h + i / 12) % 1, 0.6, 1)
 					end
-					cr.title.TextColor3 = Color3.fromHSV(h, 0.5, 1)
+					cr.ribbon.BackgroundColor3 = Color3.fromHSV(h, 0.6, 1)
 					if cr.boxStroke then
 						cr.boxStroke.Color = Color3.fromHSV(h, 0.7, 1)
 					end
@@ -447,6 +518,11 @@ return function(UI)
 				end)
 			end
 			rl.window.BackgroundColor3 = Style.darken(rar.color, 0.7)
+			local cs = rl.card:FindFirstChildOfClass("UIStroke")
+			if cs then
+				cs.Color = rar.color
+				cs.Transparency = 0
+			end
 			if rel.rarity >= 4 then
 				local st = Style.stroke(rl.window, 3, rar.color)
 				TweenService:Create(st, TweenInfo.new(0.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Thickness = 6 }):Play()
@@ -466,7 +542,9 @@ return function(UI)
 			self:crateFx(bestR.r)
 		end
 		cr.title.Text = (best >= 6 and (topRar.name .. "!!!") or (topRar.name .. "!")) .. (anyShiny and "  + SHINY!" or "")
-		cr.title.TextColor3 = topRar.color
+		cr.ribbon.BackgroundColor3 = topRar.color
+		cr.halo.ImageColor3 = topRar.color
+		TweenService:Create(cr.crateIcon, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Rotation = 10 }):Play()
 		cr.hint.Visible = false
 		cr.okBtn.Visible = true
 		cr.againBtn.Visible = cr.lastId ~= nil and Stats.crateById(cr.lastId).currency ~= "robux"
@@ -497,7 +575,10 @@ return function(UI)
 		local seq = self.crateSeq
 		cr.lastId = crateId
 		cr.title.Text = (crate and crate.name or "CRATE") .. (#list > 1 and (" x" .. #list) or "")
-		cr.title.TextColor3 = Colors.gold
+		cr.ribbon.BackgroundColor3 = Colors.gold
+		cr.halo.ImageColor3 = Colors.gold
+		cr.crateIcon.Rotation = -10
+		Style.setImage(cr.crateIcon, crate and crate.icon or "crate_miner")
 		cr.hint.Visible = true
 		cr.okBtn.Visible = false
 		cr.againBtn.Visible = false
@@ -508,6 +589,8 @@ return function(UI)
 		end
 		local auto = app.autoOpen ~= nil
 		cr.auto = auto
+		cr.stopBtn.Visible = auto
+		cr.animBtn.Text = "SKIP ANIM"
 		for _, ch in cr.rows:GetChildren() do
 			if not ch:IsA("UIListLayout") then
 				ch:Destroy()
@@ -523,7 +606,7 @@ return function(UI)
 		end
 		local n = math.min(#list, 5)
 		local rowH = n == 1 and 104 or (n <= 3 and 82 or 62)
-		cr.box.Size = UDim2.fromOffset(640, 54 + n * (rowH + 6) + 62)
+		cr.box.Size = UDim2.fromOffset(660, 54 + n * (rowH + 6) + 62)
 		local luck = crate and Stats.crateLuck(crate, app.state, app.state.passes) or 1
 		local rnd = Random.new()
 		local cell = math.floor(rowH * 0.9)
@@ -533,9 +616,18 @@ return function(UI)
 			local row = make("Frame", { Size = UDim2.new(1, 0, 0, rowH), BackgroundTransparency = 1, LayoutOrder = i, ZIndex = 42, Parent = cr.rows })
 			local window = make("Frame", { Size = UDim2.fromOffset(winW, rowH), BackgroundColor3 = C(10, 6, 24), ClipsDescendants = true, ZIndex = 42, Parent = row })
 			Style.corner(window, 8)
+			Style.stroke(window, 2, C(90, 70, 150))
+			local card = Style.slot({ Position = UDim2.fromOffset(winW + 6, 2), Size = UDim2.new(1, -winW - 6, 1, -4), ZIndex = 42, Parent = row })
+			card.BackgroundColor3 = C(16, 8, 34)
 			local strip = make("Frame", { Size = UDim2.new(0, 0, 1, 0), BackgroundTransparency = 1, ZIndex = 43, Parent = window })
-			local marker = make("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.new(0, 3, 1, 0), BackgroundColor3 = Colors.gold, ZIndex = 46, Parent = window })
+			local marker = make("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.new(0, 4, 1, 0), BackgroundColor3 = Colors.gold, ZIndex = 46, Parent = window })
 			Style.stroke(marker, 1)
+			-- pointer notches top and bottom
+			for _, top in { true, false } do
+				make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, top and 0 or 1, 0), Size = UDim2.fromOffset(14, 14), Rotation = 45, BackgroundColor3 = Colors.gold, ZIndex = 46, Parent = window })
+			end
+			-- dark edges so items fade in from the sides
+			make("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(0.15, 0), NumberSequenceKeypoint.new(0.85, 0), NumberSequenceKeypoint.new(1, 0.6) }), Parent = window })
 			local TARGET = 22 + i * 3
 			for k = 1, TARGET + 3 do
 				local id = k == TARGET and r.id or Stats.rollRelic(luck, rnd:NextNumber(), rnd:NextNumber(), crate and crate.world)
@@ -549,11 +641,11 @@ return function(UI)
 					make("UIGradient", { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, rar.color), ColorSequenceKeypoint.new(0.5, C(255, 255, 255)), ColorSequenceKeypoint.new(1, rar.color) }), Rotation = 45, Parent = f })
 				end
 			end
-			local name = fit(label({ Position = UDim2.fromOffset(winW + 10, rowH / 2 - 20), Size = UDim2.new(1, -winW - 12, 0, 20), Text = "...", TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 42, Parent = row }), 13)
-			local status = fit(label({ Position = UDim2.fromOffset(winW + 10, rowH / 2 + 2), Size = UDim2.new(1, -winW - 12, 0, 16), Text = "", TextSize = 8, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 42, Parent = row }), 11)
+			local name = fit(label({ Position = UDim2.fromOffset(winW + 14, rowH / 2 - 20), Size = UDim2.new(1, -winW - 20, 0, 20), Text = "...", TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 42, Parent = row }), 13)
+			local status = fit(label({ Position = UDim2.fromOffset(winW + 14, rowH / 2 + 2), Size = UDim2.new(1, -winW - 20, 0, 16), Text = "", TextSize = 8, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 42, Parent = row }), 11)
 			local jitter = (rnd:NextNumber() - 0.5) * cell * 0.5
 			local endX = -((TARGET - 0.5) * cell - winW / 2) + jitter
-			table.insert(cr.reels, { result = r, strip = strip, window = window, endX = endX, name = name, status = status })
+			table.insert(cr.reels, { card = card, result = r, strip = strip, window = window, endX = endX, name = name, status = status })
 		end
 		if #list > n then
 			cr.title.Text ..= "  (BEST 5 SHOWN, +" .. (#list - n) .. " IN THE FEED)"

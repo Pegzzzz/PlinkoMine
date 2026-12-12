@@ -77,10 +77,10 @@ return function(UI)
 			for i, z in Config.Zones do
 				local seen = i <= best + 1
 				local row = rowFrame(L, 64, i)
-				local boss = i > 1 and (z.boss or ("boss_" .. i)) or "ore_stone"
+				local boss = z.boss or "golem"
 				Style.image({ Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(52, 52), ImageColor3 = seen and C(255, 255, 255) or C(0, 0, 0), Parent = row }, boss, z.tint)
 				fit(left({ Position = UDim2.fromOffset(64, 4), Size = UDim2.new(1, -70, 0, 18), Text = i .. ". " .. (seen and z.name or "???"), TextSize = 11, TextColor3 = seen and z.tint or Colors.grey, Parent = row }), 13)
-				local bossTxt = i == 1 and "" or (seen and (z.golem or "?") or "???")
+				local bossTxt = seen and (z.golem or "?") or "???"
 				fit(left({ Position = UDim2.fromOffset(64, 22), Size = UDim2.new(1, -70, 0, 14), Text = bossTxt, TextSize = 8, TextColor3 = Colors.orange, Parent = row }), 10)
 				fit(left({ Position = UDim2.fromOffset(64, 38), Size = UDim2.new(1, -70, 0, 22), Text = seen and ("ORES x" .. Format.num(z.mult) .. "   DIG COST " .. Format.num(z.digCost) .. (i > 1 and ("   BOSS HP " .. Format.num(z.golemHp)) or "")) or "???", TextSize = 8, TextColor3 = Colors.textDim, TextWrapped = true, Parent = row }), 10)
 				if i <= best then
@@ -162,6 +162,26 @@ return function(UI)
 		Style.button({ AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -8, 1, -8), Size = UDim2.new(0.38, -8, 0, 40), Text = "+1 TIER R$ 39", TextSize = 8, Color = Colors.blue, Parent = head }, function()
 			self.app:buyProduct("bpskip")
 		end)
+		-- v0.16 what premium gets you
+		local perks = rowFrame(p, 92, 1)
+		perks:FindFirstChildOfClass("UIStroke").Color = C(255, 120, 255)
+		make("UIGradient", { Rotation = 0, Color = ColorSequence.new(C(255, 230, 255), C(200, 170, 255)), Parent = perks })
+		local pk = Config.PassPremiumPerks
+		fit(label({ Position = UDim2.fromOffset(8, 4), Size = UDim2.new(1, -16, 0, 18), Text = "PREMIUM: +" .. math.floor(pk.coins * 100) .. "% COINS  +" .. math.floor(pk.gems * 100) .. "% GEMS  +" .. math.floor(pk.points * 100) .. "% PASS POINTS", TextSize = 10, TextColor3 = Colors.gold, Parent = perks }), 12)
+		local strip = make("Frame", { Position = UDim2.fromOffset(8, 24), Size = UDim2.new(1, -16, 0, 64), BackgroundTransparency = 1, Parent = perks })
+		make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0, 6), Parent = strip })
+		for _, it in {
+			{ Config.petImage(Config.PetById.seasongriffin), "GRIFFIN x2" },
+			{ Config.petImage(Config.PetById.champcorgi), "CORGI" },
+			{ "relic_pass_karambit", "KARAMBIT" },
+			{ "icon_trails", "TRAIL" },
+			{ "icon_pets", "+1 SLOT" },
+			{ "egg_cosmic", "EGGS" },
+		} do
+			local f = make("Frame", { Size = UDim2.fromOffset(52, 64), BackgroundTransparency = 1, Parent = strip })
+			Style.image({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromOffset(46, 46), Parent = f }, it[1], Colors.gold)
+			fit(label({ Position = UDim2.fromOffset(-6, 46), Size = UDim2.new(1, 12, 0, 16), Text = it[2], TextSize = 7, Parent = f }), 9)
+		end
 		self.passRows = {}
 		for t = 1, P.tiers do
 			local row = rowFrame(p, 56, 1 + t)
@@ -173,7 +193,7 @@ return function(UI)
 				Style.corner(cell, 6)
 				local stroke = Style.stroke(cell, 2, premium and Colors.gold or Colors.blue)
 				Style.image({ Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(40, 40), Parent = cell }, r.icon, Colors.gold)
-				local txt = fit(left({ Position = UDim2.fromOffset(48, 2), Size = UDim2.new(1, -52, 0, 26), Text = (r.kind == "relic" and "EXCLUSIVE: " or "") .. r.text, TextSize = 8, TextWrapped = true, TextColor3 = r.kind == "relic" and Colors.gold or Colors.text, Parent = cell }), 10)
+				local txt = fit(left({ Position = UDim2.fromOffset(48, 2), Size = UDim2.new(1, -52, 0, 26), Text = ((r.kind == "relic" or r.kind == "pet" or r.kind == "skin" or r.kind == "petslot") and "EXCLUSIVE: " or "") .. r.text, TextSize = 8, TextWrapped = true, TextColor3 = (r.kind == "relic" or r.kind == "pet" or r.kind == "skin" or r.kind == "petslot") and Colors.gold or Colors.text, Parent = cell }), 10)
 				local status = fit(left({ Position = UDim2.fromOffset(48, 28), Size = UDim2.new(1, -52, 0, 14), Text = "", TextSize = 8, Parent = cell }), 9)
 				cell.Activated:Connect(function()
 					self.app:claimPass(t, premium)

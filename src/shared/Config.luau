@@ -8,7 +8,7 @@ local C = Color3.fromRGB
 
 local Config = {}
 
-Config.Version = "0.15.0"
+Config.Version = "0.16.0"
 Config.DataStoreName = "PlinkoMine_v3"
 
 -- Board geometry (design pixels; the UI scales it to the screen).
@@ -354,8 +354,8 @@ Config.Pickaxes = {
 -- v0.12: 21 zones. The six themed worlds are real zones you dig into (3, 6, 9, 12, 15, 18).
 -- old = index in the 15-zone layout (art, music and save migration).
 Config.Zones = {
-	{ old = 1, boss = "boss_1", bg = "bg_zone_1", music = 1, name = "PEBBLE PIT", maxOre = 5, mult = 1, digCost = 0, golemHp = 0, tint = C(170, 140, 255), sky = C(36, 16, 70), ambient = "dust", amb = C(200, 180, 150) },
-	{ old = 2, boss = "boss_2", bg = "bg_zone_2", music = 2, name = "GLOOMY GLOOMS", golem = "BOULDER BOB", bossDesc = "STOMPS AND SHAKES THE BOARD", maxOre = 6, mult = 1.6, digCost = 1100, golemHp = 70, tint = C(90, 170, 255), sky = C(14, 30, 80), ambient = "dust", amb = C(180, 190, 220) },
+	{ old = 1, boss = "boss_2", golem = "BOULDER BOB", bossDesc = "STOMPS AND SHAKES THE BOARD", bg = "bg_zone_1", music = 1, name = "PEBBLE PIT", maxOre = 5, mult = 1, digCost = 0, golemHp = 0, tint = C(170, 140, 255), sky = C(36, 16, 70), ambient = "dust", amb = C(200, 180, 150) },
+	{ old = 2, boss = "boss_gloomy", bg = "bg_zone_2", music = 2, name = "GLOOMY GLOOMS", golem = "GLOOMY GUS", bossDesc = "MAKES IT RAIN ON THE BOARD", maxOre = 6, mult = 1.6, digCost = 1100, golemHp = 70, tint = C(90, 170, 255), sky = C(14, 30, 80), ambient = "dust", amb = C(180, 190, 220) },
 	{ name = "BLOCKLANDS", theme = "blocklands", golem = "KING CUBEBEARD", bossDesc = "STACKS BLOCKS AND THROWS TNT", boss = "boss_blocklands", bg = "bg_world_blocklands", music = "world_blocklands", maxOre = 7, mult = 2.6, digCost = 13000, golemHp = 270, tint = C(120, 220, 90), sky = C(110, 180, 255), ambient = "dust", amb = C(200, 255, 170) },
 	{ old = 3, boss = "boss_3", bg = "bg_zone_3", music = 3, name = "BRRR-ZONE", golem = "CHILLY GARY", bossDesc = "BLOWS A FREEZING WIND", maxOre = 8, mult = 4.3, digCost = 170000, golemHp = 1100, tint = C(140, 230, 255), sky = C(10, 60, 110), ambient = "snow", amb = C(230, 245, 255) },
 	{ old = 4, boss = "boss_4", bg = "bg_zone_4", music = 4, name = "SPARKLE GROTTO", golem = "SHINY STEVE", bossDesc = "BLINDS YOU WITH SPARKLES", maxOre = 8, mult = 7, digCost = 2.4e+6, golemHp = 4100, tint = C(230, 120, 255), sky = C(60, 10, 110), ambient = "sparkle", amb = C(170, 240, 255) },
@@ -376,6 +376,44 @@ Config.Zones = {
 	{ old = 14, boss = "boss_14", bg = "bg_zone_14", music = 14, name = "GLITCH ZONE", golem = "ERR0R GOLEM", bossDesc = "GLITCHES THROUGH REALITY", maxOre = 20, mult = 10000, digCost = 1.5e+23, golemHp = 1.2e+11, tint = C(60, 255, 120), sky = C(0, 30, 10), ambient = "sparkle", amb = C(60, 255, 120) },
 	{ old = 15, boss = "boss_15", bg = "bg_zone_15", music = 15, name = "THE END?", golem = "THE LAST ROCK", bossDesc = "GOES INTO A RAGE AT LOW HP", maxOre = 20, mult = 16000, digCost = 3e+24, golemHp = 4e+11, tint = C(255, 255, 255), sky = C(30, 30, 40), ambient = "star", amb = C(255, 255, 255) },
 }
+-- v0.16: every zone ENDS with its own boss (zone.boss / zone.golem = the boss you fight to leave it).
+-- The fight uses the next zone's dig cost and HP: Config.gate(zone). The last zone's boss is a
+-- repeatable FINAL BOSS that gets tougher (and pays more) every time.
+Config.FinalGate = { costMult = 25, hpMult = 10, growth = 1.6 }
+function Config.gate(zone, finalKills)
+	local nxt = Config.Zones[zone + 1]
+	if nxt then
+		return nxt
+	end
+	local last = Config.Zones[#Config.Zones]
+	local g = Config.FinalGate.growth ^ (finalKills or 0)
+	return { digCost = math.floor(last.digCost * Config.FinalGate.costMult * g), golemHp = math.floor(last.golemHp * Config.FinalGate.hpMult * g), final = true, mult = last.mult, maxOre = last.maxOre }
+end
+-- each boss's personality on the board: colour, taunt, idle motion and signature move
+Config.BossLook = {
+	boss_2 = { color = C(150, 145, 160), taunt = "STOMP!", move = "stomp" },
+	boss_gloomy = { color = C(140, 160, 200), taunt = "SO GLOOMY...", move = "rain" },
+	boss_blocklands = { color = C(120, 220, 90), taunt = "TNT TIME!", move = "explode" },
+	boss_3 = { color = C(160, 230, 255), taunt = "BRRRR!", move = "burst" },
+	boss_4 = { color = C(230, 160, 255), taunt = "SO SHINY!", move = "zap" },
+	boss_backrooms = { color = C(255, 240, 150), taunt = "*FLICKER*", idle = "fade", move = "burst" },
+	boss_5 = { color = C(255, 130, 30), taunt = "HOT HOT HOT!", move = "explode" },
+	boss_6 = { color = C(255, 140, 180), taunt = "ACHOO!", move = "burst" },
+	boss_pixel = { color = C(255, 110, 40), taunt = "RAWR!", move = "rain" },
+	boss_7 = { color = C(240, 220, 160), taunt = "SANDSTORM!", move = "rain" },
+	boss_8 = { color = C(255, 80, 60), taunt = "KABOOM!", move = "explode" },
+	boss_brainrot = { color = C(80, 200, 255), taunt = "CHAOS!", move = "zap" },
+	boss_9 = { color = C(140, 60, 255), taunt = "...", idle = "fade", move = "burst" },
+	boss_10 = { color = C(120, 140, 255), taunt = "WOOOSH!", move = "rain" },
+	boss_orbit = { color = C(120, 255, 140), taunt = "BEAM UP!", move = "zap" },
+	boss_11 = { color = C(255, 120, 180), taunt = "BOING!", idle = "bounce", move = "burst" },
+	boss_12 = { color = C(80, 255, 220), taunt = "BEEP BOOP!", move = "zap" },
+	boss_obby = { color = C(255, 90, 60), taunt = "LAVA BRICKS!", move = "explode" },
+	boss_13 = { color = C(190, 170, 255), taunt = "ZZZ...", idle = "float", move = "burst" },
+	boss_14 = { color = C(60, 255, 120), taunt = "ERR0R!", idle = "glitch", move = "zap" },
+	boss_15 = { color = C(255, 240, 200), taunt = "RAAAGH!", idle = "rage", move = "stomp" },
+}
+
 -- v0.15 HARDER: deeper zones cost more and bosses are tougher; pets make up the difference
 Config.ZoneHardness = { dig = 1.3, hp = 1.25 }
 for i, z in Config.Zones do
@@ -406,6 +444,9 @@ Config.Upgrades = {
 }
 
 Config.UpgradeCapZone = 14 -- upgrade caps: 25% of max at zone 1, growing to 100% at this zone
+-- v0.16 OVERDRIVE: once caps are fully open, upgrades have NO maximum. Levels past the
+-- normal max keep the upgrade's effect at max and add +5% coins each (all upgrades stack).
+Config.Overdrive = { coins = 0.05, costMult = 2, growth = 1.45 }
 
 -- Minecarts: each one is upgraded on its own (tap a cart). Carts are indexed by
 -- distance from the centre (0 = middle, 6 = corner). Corners are hard to reach,
@@ -545,6 +586,7 @@ Config.Skins = {
 	{ id = "stardust", name = "STARDUST", trail = "star", trailColor = C(255, 240, 160), unlock = { kind = "ascend", value = 1 } },
 	{ id = "glitch", name = "GLITCH", trail = "spark", trailColor = C(60, 255, 120), unlock = { kind = "zone", value = 20 } },
 	{ id = "fever", name = "ON FIRE", trail = "flame", trailColor = C(255, 60, 140), unlock = { kind = "goal", value = "fevers_50" } },
+	{ id = "champion", name = "CHAMPION", trail = "rainbow", trailColor = C(255, 215, 90), unlock = { kind = "reward", value = "MINER PASS" } },
 }
 Config.SkinCollectionBonus = 0.03
 
@@ -644,6 +686,8 @@ function Config.passReward(tier, premium)
 	if not premium then
 		if tier == Config.Pass.tiers then
 			return { kind = "relic", relic = "pass_pick", text = "SEASON PICK", icon = "relic_pass_pick" }
+		elseif tier == 15 then
+			return { kind = "pet", pet = "tickettoad", text = "TICKET TOAD PET", icon = Config.petImage(Config.PetById.tickettoad) }
 		elseif tier % 10 == 0 then
 			return { kind = "golden", amount = 1, text = "GOLDEN CRATE", icon = "crate_golden" }
 		elseif tier % 5 == 0 then
@@ -651,10 +695,25 @@ function Config.passReward(tier, premium)
 		end
 		return { kind = "gems", amount = 8 + tier * 2, text = "GEMS", icon = "icon_gem" }
 	end
-	if tier == 10 then
+	-- premium: the best stuff in the game, most of it found nowhere else
+	if tier == 1 then
+		return { kind = "skin", skin = "champion", text = "CHAMPION TRAIL", icon = "icon_trails" }
+	elseif tier == 8 then
+		return { kind = "egg", egg = "magma", amount = 3, text = "3 MAGMA EGGS", icon = "egg_magma" }
+	elseif tier == 10 then
 		return { kind = "relic", relic = "n_trophy", text = "TROPHY NUGGETS", icon = "nug_trophy" }
+	elseif tier == 12 then
+		return { kind = "pet", pet = "champcorgi", text = "CHAMP CORGI PET", icon = Config.petImage(Config.PetById.champcorgi) }
+	elseif tier == 18 then
+		return { kind = "egg", egg = "cosmic", amount = 3, text = "3 COSMIC EGGS", icon = "egg_cosmic" }
 	elseif tier == 20 then
 		return { kind = "relic", relic = "pass_blade", text = "SEASON SABER", icon = "relic_pass_blade" }
+	elseif tier == 22 then
+		return { kind = "petslot", amount = 1, text = "+1 PET SLOT FOREVER", icon = "icon_pets" }
+	elseif tier == 25 then
+		return { kind = "pet", pet = "seasongriffin", text = "SEASON GRIFFIN PET", icon = Config.petImage(Config.PetById.seasongriffin) }
+	elseif tier == 28 then
+		return { kind = "vault", amount = 1, text = "MYTHIC VAULT", icon = "crate_vault" }
 	elseif tier == 30 then
 		return { kind = "relic", relic = "pass_karambit", text = "CHAMPION KARAMBIT", icon = "relic_pass_karambit" }
 	elseif tier % 5 == 0 then
@@ -664,8 +723,10 @@ function Config.passReward(tier, premium)
 	elseif tier % 4 == 0 then
 		return { kind = "luck", amount = 1200, text = "2X LUCK 20M", icon = "icon_clover" }
 	end
-	return { kind = "gems", amount = 30 + tier * 5, text = "GEMS", icon = "icon_gem" }
+	return { kind = "gems", amount = 60 + tier * 10, text = "GEMS", icon = "icon_gem" }
 end
+-- premium also gives these while the season lasts
+Config.PassPremiumPerks = { coins = 0.25, gems = 0.25, points = 0.5 }
 
 ---------------------------------------------------------------- v0.11 ASCENSION MILESTONES
 -- Ascending is the BIG reset: it changes how every future rebirth starts.
@@ -1059,12 +1120,42 @@ Config.Pets = {
 	{ id = "prismphoenix", name = "PRISM PHOENIX", rarity = 8, type = "brawler" },
 	{ id = "rainbowcorn", name = "RAINBOW UNICORN", rarity = 8, type = "lucky" },
 }
+-- v0.16 EXCLUSIVE PETS: never in eggs. Crates have a small chance to drop their pet
+-- (on top of the relics); the Miner Pass gives the rest. Exclusives are x1.5 power
+-- (the season legend is x2).
+Config.ExclusivePets = {
+	{ id = "blockpup", name = "BLOCKY PUP", rarity = 6, type = "miner", crate = "blocklands", chance = 1 / 120 },
+	{ id = "pixelbat", name = "8-BIT BAT", rarity = 6, type = "brawler", crate = "pixel", chance = 1 / 120 },
+	{ id = "liminalmoth", name = "LIMINAL MOTH", rarity = 6, type = "lucky", crate = "backrooms", chance = 1 / 120 },
+	{ id = "noodlenewt", name = "NOODLE NEWT", rarity = 6, type = "lucky", crate = "brainrot", chance = 1 / 120 },
+	{ id = "astropup", name = "ASTRO PUP", rarity = 6, type = "miner", crate = "orbit", chance = 1 / 120 },
+	{ id = "jumpycube", name = "JUMPY CUBE", rarity = 6, type = "brawler", crate = "obby", chance = 1 / 120 },
+	{ id = "minecrow", name = "MINER CROW", rarity = 4, type = "miner", crate = "miner", chance = 1 / 400 },
+	{ id = "gemgecko", name = "GEM GECKO", rarity = 5, type = "lucky", crate = "gem", chance = 1 / 250 },
+	{ id = "midasmole", name = "MIDAS MOLE", rarity = 6, type = "lucky", crate = "golden", chance = 1 / 200 },
+	{ id = "voidwisp", name = "VOID WISP", rarity = 7, type = "brawler", crate = "void", chance = 1 / 150 },
+	{ id = "stardrake", name = "STARDUST DRAKE", rarity = 8, type = "miner", crate = "stardust", chance = 1 / 200 },
+	{ id = "tickettoad", name = "TICKET TOAD", rarity = 5, type = "lucky", pass = true },
+	{ id = "champcorgi", name = "CHAMP CORGI", rarity = 7, type = "brawler", pass = true },
+	{ id = "seasongriffin", name = "SEASON GRIFFIN", rarity = 8, type = "miner", pass = true, mult = 2 },
+}
+Config.CratePet = {}
+for _, p in Config.ExclusivePets do
+	p.exclusive = true
+	p.mult = p.mult or 1.5
+	table.insert(Config.Pets, p)
+	if p.crate then
+		Config.CratePet[p.crate] = p
+	end
+end
 Config.PetById = {}
 for _, p in Config.Pets do
 	p.img = "pet_" .. p.id
 	Config.PetById[p.id] = p
 end
+Config.Images.font_bungee = "rbxassetid://81967654551261" -- v0.16 headline glyph atlas (art/glyphs.png)
 Config.Images.icon_pets = Config.Images.icon_pets or Config.Images.critter_cubebee
+Config.Images.boss_gloomy = Config.Images.boss_gloomy or Config.Images.boss_9
 -- until the pet art is uploaded, pets borrow a critter sprite
 local PET_FALLBACK = { "critter_rock", "critter_cubeslime", "critter_cubebee", "critter_banana", "critter_cup", "critter_ufo", "critter_superstar", "critter_buddy" }
 function Config.petImage(p)

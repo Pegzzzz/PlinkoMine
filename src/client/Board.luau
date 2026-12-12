@@ -599,8 +599,8 @@ function Board:setGolem(alive, hp, max)
 	self.golemV.holder.Visible = g.alive
 	if g.alive and not was then
 		-- v0.11: every zone has its own boss
-		local zi = (self.app.state.zone or 1) + 1
-		Style.setImage(self.golemV.im, (Config.Zones[zi] or {}).boss or ("boss_" .. zi), C(255, 255, 255))
+		local zi = self.app.state.zone or 1
+		Style.setImage(self.golemV.im, (Config.Zones[zi] or {}).boss or "golem", C(255, 255, 255))
 		self.golemV.im.ImageColor3 = C(255, 255, 255)
 		self.golemV.im.ImageTransparency = 0
 		self.bossT = 0
@@ -623,7 +623,7 @@ function Board:paintGolem()
 	local g = self.golem
 	if g.alive then
 		self.golemV.fill.Size = UDim2.fromScale(math.clamp(g.hp / g.max, 0, 1), 1)
-		local z = Config.Zones[(self.app.state.zone or 1) + 1]
+		local z = Config.Zones[self.app.state.zone or 1]
 		self.golemV.hpText.Text = ((z and z.golem) or "GOLEM") .. "  " .. Format.num(math.max(0, g.hp)) .. " HP"
 	end
 end
@@ -1785,11 +1785,11 @@ function Board:showRewards(list)
 			self:burst(g.x, g.y, GOLD, 40)
 			self:ring(g.x, g.y, C(255, 60, 200), 320)
 			self:ring(g.x, g.y, GOLD, 220)
-			self:floatText(g.x, g.y - 34, "GOLEM GO BONK!", C(255, 90, 200), 20)
+			self:floatText(g.x, g.y - 34, res[5] and "THE END?" or "BOSS DOWN!", C(255, 90, 200), 20)
 			self:floatText(g.x, g.y, "+" .. Format.num(gems) .. " GEMS", Style.Colors.gem, 18)
 			self.golem.alive = false
 			self.golemV.holder.Visible = false
-			self.app:onGolemSmashed(zone, gems, res[4])
+			self.app:onGolemSmashed(zone, gems, res[4], res[5])
 		end
 	end
 end
@@ -2180,63 +2180,64 @@ function Board:updateWorld(dt)
 	end
 end
 
--- v0.11 boss personality: idle motion + a signature move every few seconds
-local BOSS_COLORS = { C(150, 145, 160), C(160, 230, 255), C(230, 160, 255), C(255, 130, 30), C(120, 255, 140), C(240, 220, 160), C(255, 210, 60), C(140, 60, 255), C(200, 220, 255), C(255, 120, 180), C(80, 255, 160), C(190, 170, 255), C(60, 255, 120), C(255, 240, 200) }
-local BOSS_TAUNT = { "STOMP!", "BRRRR!", "SO SHINY!", "HOT HOT HOT!", "ACHOO!", "SANDSTORM!", "KABOOM!", "...", "WOOOSH!", "BOING!", "BEEP BOOP!", "ZZZ...", "ERR0R!", "RAAAGH!" }
+-- v0.16 boss personality (Config.BossLook, keyed by the boss): idle motion + a signature move
 function Board:updateBoss(dt)
 	local g = self.golem
 	local v = self.golemV
 	if not (g and g.alive and v and v.holder.Visible) then
 		return
 	end
-	local zi = (self.app.state.zone or 1) + 1
-	local k = zi - 1
+	local z = Config.Zones[self.app.state.zone or 1] or Config.Zones[1]
+	local look = Config.BossLook[z.boss] or { color = C(255, 255, 255), taunt = "!", move = "burst" }
 	local gp = Mine.golemPos
 	self.bossT = (self.bossT or 0) + dt
 	local t = self.bossT
-	local col = BOSS_COLORS[k] or C(255, 255, 255)
+	local col = look.color
 	-- idle
 	local x, y, rot = gp.x, gp.y + math.sin(t * 2) * 3, math.sin(t * 1.5) * 3
-	if k == 10 then -- gummy: bouncy squash
+	if look.idle == "bounce" then
 		y = gp.y - math.abs(math.sin(t * 4)) * 14
-	elseif k == 13 then -- error: glitch jitter
+	elseif look.idle == "float" then
+		y = gp.y + math.sin(t * 0.9) * 10
+		rot = math.sin(t * 0.7) * 6
+	elseif look.idle == "glitch" then
 		if self.rng:NextNumber() < 0.1 then
 			x += self.rng:NextInteger(-6, 6)
 			v.im.ImageColor3 = self.rng:NextNumber() < 0.5 and C(255, 120, 255) or C(120, 255, 160)
 		else
 			v.im.ImageColor3 = C(255, 255, 255)
 		end
-	elseif k == 8 then -- nothing ned fades
+	elseif look.idle == "fade" then
 		v.im.ImageTransparency = 0.5 + 0.45 * math.sin(t * 1.3)
-	elseif k == 14 and g.hp < g.max * 0.3 then -- rage
+	elseif look.idle == "rage" and g.hp < g.max * 0.3 then
 		x += self.rng:NextInteger(-2, 2)
 		v.im.ImageColor3 = C(255, 150, 150)
 	end
 	v.holder.Position = UDim2.fromOffset(x, y)
 	v.holder.Rotation = rot
-	-- ambient particles in the boss colour
 	if self.rng:NextNumber() < 0.15 then
 		self:particle(x + self.rng:NextInteger(-30, 30), y + self.rng:NextInteger(-30, 30), (self.rng:NextNumber() - 0.5) * 40, -30 - self.rng:NextNumber() * 30, col, 3, 0.8, 0)
 	end
 	-- signature move
 	if t >= (self.bossNext or 4) then
 		self.bossNext = t + 5 + self.rng:NextNumber() * 3
-		self:floatText(x, y - 70, BOSS_TAUNT[k] or "!", col, 16)
+		self:floatText(x, y - 70, look.taunt, col, 16)
 		v.scale.Scale = 1.2
-		if k == 1 or k == 14 then
+		local mv = look.move
+		if mv == "stomp" then
 			self.shake = math.max(self.shake, 7)
 			for _, peg in self.pegs do
 				peg.wob = 0.3
 			end
-		elseif k == 7 then
+		elseif mv == "explode" then
 			self:explode(nil, x + self.rng:NextInteger(-120, 120), y + self.rng:NextInteger(40, 160), 60)
-		elseif k == 11 then
+		elseif mv == "zap" then
 			for _ = 1, 3 do
 				local peg = self.pegs[self.rng:NextInteger(1, #self.pegs)]
 				self:zapLine(x, y, peg.x, peg.y, col)
 			end
-		elseif k == 9 then
-			for _ = 1, 6 do
+		elseif mv == "rain" then
+			for _ = 1, 8 do
 				self:particle(self.rng:NextInteger(40, W - 40), 20, (self.rng:NextNumber() - 0.5) * 100, 300, col, 5, 1.2, 0)
 			end
 		else

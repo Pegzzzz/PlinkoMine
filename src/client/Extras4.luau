@@ -14,6 +14,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Stats = require(Shared.Stats)
 local Style = require(script.Parent.Style)
+local Glyph = require(script.Parent.Glyph)
 
 local make = Style.make
 local label = Style.label
@@ -193,6 +194,7 @@ return function(UI)
 		local img = Style.image({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.4), Size = UDim2.fromOffset(150, 150), ZIndex = 56, Parent = hero }, rel.img, rar.color)
 		local rname = label({ Position = UDim2.new(0, 0, 1, -78), Size = UDim2.new(1, 0, 0, 26), Text = rar.name .. (r.shiny and "  SHINY" or ""), TextSize = 18, TextColor3 = rar.color, ZIndex = 57, Parent = hero })
 		rname.TextStrokeTransparency = 0
+		Glyph.attach(rname, 2)
 		local iname = label({ Position = UDim2.new(0, 10, 1, -50), Size = UDim2.new(1, -20, 0, 40), Text = rel.name, TextSize = 13, TextWrapped = true, ZIndex = 57, Parent = hero })
 		iname.TextStrokeTransparency = 0
 		local sc = make("UIScale", { Scale = 0, Parent = hero })

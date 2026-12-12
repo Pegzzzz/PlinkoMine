@@ -420,8 +420,14 @@ function App:chestHit(n)
 	Remotes.ChestHit:FireServer(n)
 end
 
-function App:onGolemSmashed(zone, gems, firstKeys)
+function App:onGolemSmashed(zone, gems, firstKeys, final)
 	self:sound("zone", 0)
+	if final then
+		task.delay(1.2, function()
+			self.ui:firstClear(zone, gems, firstKeys, true)
+		end)
+		return
+	end
 	if firstKeys then
 		task.delay(1.2, function()
 			self.ui:firstClear(zone - 1, gems, firstKeys)
@@ -551,7 +557,7 @@ function App:dig()
 	local ok, res = Remotes.Dig:InvokeServer()
 	if ok then
 		self:sound("golem", 0)
-		local z = Config.Zones[(self.state.zone or 1) + 1]
+		local z = Config.Zones[self.state.zone or 1]
 		self.ui:showBanner(((z and z.golem) or "A GOLEM") .. " BLOCKS THE WAY!", Color3.fromRGB(255, 90, 160))
 	else
 		fail(res)
@@ -808,6 +814,26 @@ Remotes.Crate.OnClientEvent:Connect(function(crateId, results)
 	App.ui:showCrateReveal(crateId, results)
 end)
 
+-- v0.16 a pet from a crate drop or a pass reward: reveal it once the crate popup is gone
+Remotes:WaitForChild("PetGift").OnClientEvent:Connect(function(source, results)
+	task.spawn(function()
+		task.wait(0.3)
+		while App.ui.crateBusy or App.hatching do
+			task.wait(0.2)
+		end
+		local egg = source
+		if not Config.EggById[source] then
+			local crate = Stats.crateById(source)
+			egg = { img = crate and crate.icon or "icon_pass", color = Colors.gold }
+			App.ui:showBanner("EXCLUSIVE PET!", Color3.fromRGB(255, 120, 255))
+		end
+		App.hatching = true
+		App.ui:showHatch(egg, results, function()
+			App.hatching = false
+		end)
+	end)
+end)
+
 Remotes.Notify.OnClientEvent:Connect(function(text)
 	App.ui:showBanner(text, Colors.gold)
 end)
@@ -846,7 +872,7 @@ task.spawn(function()
 		end
 		local st = App.state
 		-- auto dig: start digging the moment the next zone is affordable
-		local nxt = Config.Zones[(st.zone or 1) + 1]
+		local nxt = Config.gate(st.zone or 1, st.finalKills)
 		if App.autoDig and nxt and not st.digging and st.coins >= nxt.digCost and not App.digBusy then
 			App.digBusy = true
 			pcall(App.dig, App)

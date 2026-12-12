@@ -11,6 +11,7 @@ local Stats = require(Shared.Stats)
 local Format = require(Shared.Format)
 local Mine = require(Shared.Mine)
 local Style = require(script.Parent.Style)
+local Glyph = require(script.Parent.Glyph)
 
 local make = Style.make
 local label = Style.label
@@ -211,12 +212,15 @@ function UI:buildHud(root)
 	local box = Style.panel({ Position = UDim2.fromOffset(LEFT_X, 10), Size = UDim2.fromOffset(COL_W, 108), Edge = Colors.gold, Parent = root })
 	Style.coin({ Position = UDim2.fromOffset(12, 10), Size = UDim2.fromOffset(40, 40), Parent = box })
 	self.coinsLabel = fit(label({ Position = UDim2.fromOffset(60, 8), Size = UDim2.fromOffset(170, 44), Text = "0", TextSize = 26, TextColor3 = Colors.gold, TextXAlignment = Enum.TextXAlignment.Left, Parent = box }), 36)
+	Glyph.attach(self.coinsLabel, 1.85)
 	self.coinScale = make("UIScale", { Parent = self.coinsLabel })
 	self.rateLabel = fit(label({ Position = UDim2.fromOffset(200, 14), Size = UDim2.fromOffset(112, 18), Text = "", TextSize = 9, TextColor3 = Colors.textDim, TextXAlignment = Enum.TextXAlignment.Right, Parent = box }), 13)
 	self.gemIcon = Style.gem({ Position = UDim2.fromOffset(14, 58), Size = UDim2.fromOffset(26, 26), Parent = box })
 	self.gemsLabel = fit(label({ Position = UDim2.fromOffset(48, 56), Size = UDim2.fromOffset(110, 30), Text = "0", TextSize = 16, TextColor3 = Colors.gem, TextXAlignment = Enum.TextXAlignment.Left, Parent = box }), 22)
+	Glyph.attach(self.gemsLabel, 1.8)
 	self.dustIcon = Style.image({ Position = UDim2.fromOffset(170, 58), Size = UDim2.fromOffset(26, 26), Parent = box }, "icon_ascend", Colors.gold)
 	self.dustLabel = fit(label({ Position = UDim2.fromOffset(202, 56), Size = UDim2.fromOffset(110, 30), Text = "0", TextSize = 16, TextColor3 = C(255, 240, 150), TextXAlignment = Enum.TextXAlignment.Left, Parent = box }), 22)
+	Glyph.attach(self.dustLabel, 1.8)
 	local xpBack = make("Frame", { Position = UDim2.fromOffset(12, 86), Size = UDim2.fromOffset(COL_W - 24, 16), BackgroundColor3 = C(10, 6, 24), Parent = box })
 	Style.corner(xpBack, 8)
 	self.xpFill = make("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = Colors.xp, Parent = xpBack })
@@ -280,7 +284,7 @@ function UI:computeGoal()
 	end
 	local pickCost = Stats.nextPickaxeCost(stats.pickTier)
 	if st.digging then
-		local z = Config.Zones[st.zone + 1]
+		local z = Config.Zones[st.zone]
 		return { text = "BONK " .. ((z and z.golem) or "THE GOLEM") .. "!", have = (st.golemMax or 1) - (st.golemHp or 0), need = math.max(1, st.golemMax or 1), icon = "golem", tab = "dig" }
 	end
 	if st.zone >= Config.Ascend.minZone and (st.ascensions or 0) == 0 then
@@ -296,6 +300,10 @@ function UI:computeGoal()
 		return { text = "BUY MORE ORE!", have = coins, need = Stats.upgradeCost("veins", st.upgrades.veins or 0), icon = "ore_coal", tab = "shop" }
 	end
 	local nxt = Config.Zones[st.zone + 1]
+	if not nxt and (st.ascensions or 0) > 0 then
+		local fg = Config.gate(st.zone, st.finalKills)
+		return { text = "FIGHT THE FINAL BOSS!", have = coins, need = fg.digCost, icon = "icon_dig", tab = "dig" }
+	end
 	if nxt then
 		return { text = "DIG TO " .. nxt.name, have = coins, need = nxt.digCost, icon = "icon_dig", tab = "dig" }
 	end
@@ -411,6 +419,7 @@ function UI:buildColumns(root)
 	self.leftCol = column(LEFT_X, 126, DESIGN_H - 126 - 6)
 	self.rightCol = column(RIGHT_X, 254, DESIGN_H - 254 - 6)
 	self:buildTabs(root)
+	self:buildEquipped()
 	for i, sec in SECTIONS do
 		self:buildSection(sec, i)
 	end
@@ -497,7 +506,7 @@ function UI:buildSection(sec, order)
 	local stroke = make("UIStroke", { Thickness = 3, Color = sec.color, Transparency = 0.15, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = header })
 	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(C(255, 255, 255), C(170, 160, 200)), Parent = header })
 	Style.image({ Position = UDim2.fromOffset(8, 5), Size = UDim2.fromOffset(30, 30), Parent = header }, sec.icon, sec.color)
-	label({ AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 46, 0.5, 0), Size = UDim2.new(1, -100, 0, 22), Text = sec.name, TextSize = 13, TextColor3 = sec.color, TextXAlignment = Enum.TextXAlignment.Left, Parent = header })
+	Glyph.attach(label({ AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 46, 0.5, 0), Size = UDim2.new(1, -100, 0, 22), Text = sec.name, TextSize = 13, TextColor3 = sec.color, TextXAlignment = Enum.TextXAlignment.Left, Parent = header }), 2.1)
 	local arrow = label({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(24, 24), Text = "+", TextSize = 18, Parent = header })
 	local badge = make("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -42, 0.5, 0), Size = UDim2.fromOffset(24, 24), BackgroundColor3 = Colors.red, Visible = false, Parent = header })
 	Style.corner(badge, 12)
@@ -651,7 +660,8 @@ function UI:refreshShop()
 			hidden += 1
 		end
 		local cap = Stats.upgradeCap(u.id, st.zone)
-		r.val.Text = "LV " .. lvl .. "/" .. cap .. "   " .. Stats.describeUpgrade(u.id, lvl, cap)
+		r.val.Text = (cap == math.huge and ("LV " .. lvl) or ("LV " .. lvl .. "/" .. cap)) .. "   " .. Stats.describeUpgrade(u.id, lvl, cap)
+		r.val.TextColor3 = lvl > u.max and Color3.fromRGB(255, 120, 255) or Colors.xp
 		if lvl >= cap then
 			local nz = Stats.upgradeCapNextZone(u.id, st.zone)
 			r.btn.Text = nz and ("ZONE " .. nz) or "MAX"
@@ -766,32 +776,28 @@ function UI:refreshDig()
 	local st = self.app.state
 	self.autoDigBtn.Text = self.app.autoDig and "AUTO DIG: ON" or "AUTO DIG: OFF"
 	self.autoDigRecolor(self.app.autoDig and Colors.green or Colors.grey)
-	local nxt = Config.Zones[st.zone + 1]
-	if not nxt then
-		self.digTitle.Text = "THE VERY BOTTOM!"
-		self.digBody.Text = ""
-		self.digBtn.Text = "MAXED"
-		self.golemImg.Visible = false
-		self.digRecolor(Colors.grey)
-		self.digOres.Visible = false
-		return
-	end
-	self.digOres.Visible = true
+	-- v0.16: the boss at the end of THIS zone guards the way down
+	local here = Config.Zones[st.zone]
+	local nxt = Config.gate(st.zone, st.finalKills)
+	self.digOres.Visible = not nxt.final
 	self.golemImg.Visible = true
-	self.digTitle.Text = nxt.name
-	if self.golemBoss ~= nxt.boss then
-		self.golemBoss = nxt.boss
-		Style.setImage(self.golemImg, nxt.boss or "golem", C(255, 255, 255))
+	self.digTitle.Text = nxt.final and ("FINAL BOSS x" .. ((st.finalKills or 0) + 1)) or nxt.name
+	if self.golemBoss ~= here.boss then
+		self.golemBoss = here.boss
+		Style.setImage(self.golemImg, here.boss or "golem", C(255, 255, 255))
 		self.golemImg.ImageColor3 = C(255, 255, 255)
 	end
 	if st.digging then
-		self.digBody.Text = (nxt.golem or "BOSS") .. "\n" .. Format.num(st.golemHp or 0) .. " / " .. Format.num(st.golemMax or 0) .. " HP"
+		self.digBody.Text = (here.golem or "BOSS") .. "\n" .. Format.num(st.golemHp or 0) .. " / " .. Format.num(st.golemMax or 0) .. " HP"
 		self.digBtn.Text = "BEAT THE BOSS!"
 		self.digRecolor(Colors.grey)
 	else
-		self.digBody.Text = "ORES x" .. Format.num(nxt.mult) .. "\n" .. (nxt.golem or "BOSS") .. "  " .. Format.num(nxt.golemHp) .. " HP"
-		self.digBtn.Text = "DIG  " .. Format.num(nxt.digCost)
+		self.digBody.Text = (nxt.final and "GEMS + STARDUST" or ("ORES x" .. Format.num(nxt.mult))) .. "\n" .. (here.golem or "BOSS") .. "  " .. Format.num(nxt.golemHp) .. " HP"
+		self.digBtn.Text = (nxt.final and "FIGHT  " or "DIG  ") .. Format.num(nxt.digCost)
 		self.digRecolor(st.coins >= nxt.digCost and Colors.green or Colors.grey)
+	end
+	if nxt.final then
+		return
 	end
 	local cur = Mine.zone(st.zone).maxOre
 	local n = 0
@@ -1235,15 +1241,20 @@ function UI:buildBanner(root)
 	self.bannerStroke = make("UIStroke", { Thickness = 3, Color = Colors.outline, Parent = self.banner })
 	self.banner.Visible = false
 	self.bannerScale = make("UIScale", { Parent = self.banner })
+	self.bannerGlyph = Glyph.attach(self.banner, 2.2)
 	self.bannerTime = 0
 end
 
 function UI:showBanner(text, color)
 	self.banner.Text = text
 	self.banner.TextColor3 = color or Colors.gold
-	self.banner.TextTransparency = 0
-	self.banner.TextStrokeTransparency = 0
-	self.bannerStroke.Transparency = 0
+	if self.bannerGlyph.active then
+		self.bannerGlyph:fade(0)
+	else
+		self.banner.TextTransparency = 0
+		self.banner.TextStrokeTransparency = 0
+		self.bannerStroke.Transparency = 0
+	end
 	self.banner.Visible = true
 	self.banner.Rotation = math.random(-4, 4)
 	self.bannerTime = 2.2
@@ -1280,6 +1291,7 @@ function UI:buildPopup(root)
 	local box = Style.panel({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(480, 240), ZIndex = 31, Edge = Colors.gem, Parent = shade })
 	local sc = make("UIScale", { Parent = box })
 	self.popupTitle = label({ Position = UDim2.fromOffset(0, 18), Size = UDim2.new(1, 0, 0, 28), Text = "", TextSize = 18, TextColor3 = Colors.gold, ZIndex = 32, Parent = box })
+	Glyph.attach(self.popupTitle, 2)
 	self.popupBody = fit(label({ Position = UDim2.fromOffset(20, 56), Size = UDim2.new(1, -40, 0, 100), Text = "", TextSize = 11, TextWrapped = true, ZIndex = 32, Parent = box }), 16)
 	local btn = Style.button({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -18), Size = UDim2.fromOffset(220, 48), Text = "OK", TextSize = 12, ZIndex = 32, Parent = box }, function()
 		shade.Visible = false
@@ -1343,6 +1355,7 @@ function UI:refresh()
 	self.dustIcon.Visible = showDust
 	self.dustLabel.Visible = showDust
 	self.dustLabel.Text = Format.num(st.stardust or 0)
+	self:refreshEquipped()
 	-- the ascend menu appears when it starts to matter
 	self.sections.ascend.holder.Visible = self.tab == "grow" and ((st.bestZone or 1) >= 8 or (st.ascensions or 0) > 0)
 	if self.slotCount ~= app.stats.skillSlots then
@@ -1404,8 +1417,8 @@ function UI:refresh()
 			badges.carts = true
 		end
 	end
-	local nxt = Config.Zones[st.zone + 1]
-	badges.dig = nxt ~= nil and not st.digging and coins >= nxt.digCost
+	local nxt = Config.gate(st.zone, st.finalKills)
+	badges.dig = not st.digging and coins >= nxt.digCost
 	badges.rebirth = st.zone >= math.max(Config.Rebirth.minZone, Stats.rebirthStartZone(st.ascensions) + 1)
 	badges.goals = self:claimableGoals() > 0
 	badges.daily = st.dailyReady == true
@@ -1478,9 +1491,13 @@ function UI:tick(clock)
 		self.bannerTime -= dt
 		if self.bannerTime < 0.5 then
 			local a = 1 - math.max(0, self.bannerTime) / 0.5
-			self.banner.TextTransparency = a
-			self.banner.TextStrokeTransparency = a
-			self.bannerStroke.Transparency = a
+			if self.bannerGlyph.active then
+				self.bannerGlyph:fade(a)
+			else
+				self.banner.TextTransparency = a
+				self.banner.TextStrokeTransparency = a
+				self.bannerStroke.Transparency = a
+			end
 		end
 		if self.bannerTime <= 0 then
 			self.banner.Visible = false
