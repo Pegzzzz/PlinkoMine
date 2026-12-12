@@ -235,7 +235,7 @@ return function(UI)
 			local btn, rc = Style.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -6, 0.5, 0), Size = UDim2.fromOffset(100, 44), Text = "", TextSize = 9, Color = Colors.gem, Parent = row }, function()
 				local st = self.app.state
 				if ((st.perm or {})[pu.id] or 0) >= pu.max then
-					self:toast("MAXED!", Colors.grey)
+					self:toast("OWNED", Colors.grey)
 					return
 				end
 				self.app:buyProduct(pu.product)
@@ -250,21 +250,15 @@ return function(UI)
 			local r = self.permRows[pu.id]
 			local n = (st.perm or {})[pu.id] or 0
 			n = math.min(n, pu.max)
-			local function val(k)
-				if pu.kind == "add" then
-					return "+" .. (pu.per * k)
-				end
-				local v = pu.per ^ k
-				return "x" .. (v == math.floor(v) and tostring(v) or string.format("%.1f", v))
-			end
-			r.lv.Text = val(n) .. " " .. pu.stat .. (n < pu.max and ("  >  " .. val(n + 1)) or "") .. "\n" .. string.rep("*", n) .. string.rep("-", pu.max - n)
+			local v = pu.kind == "add" and ("+" .. pu.per) or ("x" .. pu.per)
+			r.lv.Text = v .. " " .. pu.stat
 			local price
 			for _, p in Config.Products do
 				if p.key == pu.product then
 					price = p.price
 				end
 			end
-			r.btn.Text = n >= pu.max and "MAX" or ("R$ " .. (price or "?"))
+			r.btn.Text = n >= pu.max and "OWNED" or ("R$ " .. (price or "?"))
 			r.rc(n >= pu.max and Colors.grey or Colors.gem)
 		end
 	end

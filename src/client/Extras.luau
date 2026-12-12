@@ -142,7 +142,7 @@ return function(UI)
 			self:refreshRelics()
 		end)
 		self.skipAnimBtn, self.skipAnimRecolor = Style.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.new(0.38, -2, 1, 0), Text = "", TextSize = 8, Color = Colors.grey, Parent = autoRow }, function()
-			self.app:setSetting("skipCrate", not self.app.settings.skipCrate)
+			self.app:setSetting("quickCrate", not self.app.settings.quickCrate)
 			self:refreshRelics()
 		end)
 
@@ -235,8 +235,8 @@ return function(UI)
 			self.autoOpenBtn.Text = "AUTO OPEN: OFF"
 			self.autoOpenRecolor(Colors.blue)
 		end
-		self.skipAnimBtn.Text = app.settings.skipCrate and "ANIMATION: HIDDEN" or "ANIMATION: ON"
-		self.skipAnimRecolor(app.settings.skipCrate and Colors.grey or Colors.green)
+		self.skipAnimBtn.Text = app.settings.quickCrate and "ANIMATION: OFF" or "ANIMATION: ON"
+		self.skipAnimRecolor(app.settings.quickCrate and Colors.grey or Colors.green)
 
 		for _, rel in Config.Relics do
 			local c = self.relicCells[rel.id]
@@ -333,16 +333,9 @@ return function(UI)
 		shade.Activated:Connect(function()
 			if self.crate.spinning then
 				self:finishReels()
+			elseif self.crate.hero then
+				self:closeHero()
 			end
-		end)
-		local hideBtn = Style.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.fromOffset(112, 26), Text = "HIDE ANIMATION", TextSize = 8, Color = Colors.grey, ZIndex = 43, Parent = box }, function()
-			self.app:setSetting("skipCrate", true)
-			if self.crate.spinning then
-				self:finishReels()
-			end
-			self:hideCrateReveal()
-			self:toast("ANIMATION HIDDEN", Colors.blue)
-			self:refresh()
 		end)
 		-- spinning light rays behind the box for big pulls
 		local rays = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(10, 10), BackgroundTransparency = 1, Visible = false, ZIndex = 40, Parent = shade })
@@ -354,7 +347,7 @@ return function(UI)
 		end
 		local flash = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C(255, 255, 255), BackgroundTransparency = 1, ZIndex = 49, Active = false, Parent = shade })
 		local boxStroke = box:FindFirstChildOfClass("UIStroke")
-		self.crate = { shade = shade, box = box, sc = sc, title = title, hint = hint, rows = rows, okBtn = okBtn, againBtn = againBtn, hideBtn = hideBtn, rays = rays, rayParts = rayParts, flash = flash, boxStroke = boxStroke, reels = {} }
+		self.crate = { shade = shade, box = box, sc = sc, title = title, hint = hint, rows = rows, okBtn = okBtn, againBtn = againBtn, rays = rays, rayParts = rayParts, flash = flash, boxStroke = boxStroke, reels = {} }
 		game:GetService("RunService").RenderStepped:Connect(function(dt)
 			local cr = self.crate
 			if cr.rays.Visible then
@@ -375,6 +368,8 @@ return function(UI)
 
 	function UI:hideCrateReveal()
 		local cr = self.crate
+		self:clearFx()
+		cr.hero = nil
 		cr.shade.Visible = false
 		cr.spinning = false
 		cr.rays.Visible = false
@@ -396,39 +391,6 @@ return function(UI)
 			task.delay(dur, function()
 				f:Destroy()
 			end)
-		end
-	end
-
-	-- the big moment: effects scale with the best rarity pulled
-	function UI:revealFx(best, shiny)
-		local cr = self.crate
-		local rar = Config.Rarities[best]
-		if best >= 4 or shiny then
-			cr.rays.Visible = true
-			cr.rainbow = rar.rainbow == true or best >= 7
-			for _, rp in cr.rayParts do
-				rp.BackgroundColor3 = rar.color
-				rp.BackgroundTransparency = best >= 6 and 0.35 or 0.6
-			end
-			if cr.boxStroke then
-				cr.boxStroke.Color = rar.color
-			end
-			cr.flash.BackgroundTransparency = best >= 6 and 0 or 0.4
-			TweenService:Create(cr.flash, TweenInfo.new(best >= 6 and 1.2 or 0.5), { BackgroundTransparency = 1 }):Play()
-			cr.sc.Scale = 1.12
-			TweenService:Create(cr.sc, TweenInfo.new(0.5, Enum.EasingStyle.Elastic, Enum.EasingDirection.Out), { Scale = 1 }):Play()
-			self:confetti(not cr.rainbow and rar.color or nil, best >= 6 and 90 or (best >= 5 and 50 or 24))
-		end
-		if best >= 6 then
-			-- the box trembles
-			task.spawn(function()
-				for k = 1, 14 do
-					cr.box.Position = UDim2.new(0.5, math.random(-8, 8) * (1 - k / 14), 0.5, math.random(-6, 6) * (1 - k / 14))
-					task.wait(0.03)
-				end
-				cr.box.Position = UDim2.fromScale(0.5, 0.5)
-			end)
-			self.app.board.shake = math.max(self.app.board.shake or 0, 10)
 		end
 	end
 
@@ -491,18 +453,23 @@ return function(UI)
 			end
 		end
 		local topRar = Config.Rarities[best]
-		self:revealFx(best, anyShiny)
+		-- v0.12: the big rarity moment (Extras4)
+		local bestR
+		for _, rl in cr.reels do
+			local r = rl.result
+			local rr = Stats.relicById[r.id].rarity + (r.shiny and 0.5 or 0)
+			if not bestR or rr > bestR.rr then
+				bestR = { r = r, rr = rr }
+			end
+		end
+		if bestR then
+			self:crateFx(bestR.r)
+		end
 		cr.title.Text = (best >= 6 and (topRar.name .. "!!!") or (topRar.name .. "!")) .. (anyShiny and "  + SHINY!" or "")
 		cr.title.TextColor3 = topRar.color
 		cr.hint.Visible = false
 		cr.okBtn.Visible = true
 		cr.againBtn.Visible = cr.lastId ~= nil and Stats.crateById(cr.lastId).currency ~= "robux"
-		if best >= 4 then
-			app:sound("jackpot", 0)
-			app.board:celebrate(topRar.color, 60)
-		else
-			app:sound("levelup", 0)
-		end
 	end
 
 	function UI:showCrateReveal(crateId, list)
@@ -513,7 +480,7 @@ return function(UI)
 		local app = self.app
 		local crate = Stats.crateById(crateId)
 		-- quick mode (animation hidden): no popup, just the loot feed
-		if app.settings.skipCrate then
+		if app.settings.quickCrate then
 			for _, r in list do
 				self:pushLoot(r)
 				local rel = Stats.relicById[r.id]
@@ -603,6 +570,13 @@ return function(UI)
 			longest = math.max(longest, dur)
 			rl.tween = TweenService:Create(rl.strip, TweenInfo.new(dur, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(rl.endX, 0) })
 			rl.tween:Play()
+		end
+		do
+			local best = 1
+			for _, rl in cr.reels do
+				best = math.max(best, Stats.relicById[rl.result.id].rarity)
+			end
+			self:crateTease(best, longest)
 		end
 		-- ticks while the first reel spins
 		task.spawn(function()
@@ -840,7 +814,7 @@ return function(UI)
 		{ key = "shake", name = "SCREEN SHAKE" },
 		{ key = "lowFx", name = "LOW EFFECTS (FASTER)" },
 		{ key = "relicLook", name = "SHOW RELIC LOOK" },
-		{ key = "skipCrate", name = "HIDE CRATE ANIMATION" },
+		{ key = "quickCrate", name = "SKIP CRATE ANIMATION" },
 	}
 
 	function UI:buildSettings()

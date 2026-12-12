@@ -39,18 +39,20 @@ return function(UI)
 		local box = Style.slot({ Size = UDim2.new(1, -4, 0, 330), LayoutOrder = 1, Parent = p })
 		local D = 230
 		local holder = make("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 14), Size = UDim2.fromOffset(D, D), BackgroundTransparency = 1, Parent = box })
-		-- the wheel: one rotated wedge-ish "spoke" per prize, coloured, with its text
-		local wheel = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), BackgroundColor3 = C(30, 18, 60), Parent = holder })
-		Style.corner(wheel, D)
-		Style.stroke(wheel, 4, Colors.gold)
+		-- the wheel: one image with the 8 coloured wedges (tools/make_wheel.py), labels on top.
+		-- GUI rotation turns a frame around its own centre, so every label sits in a
+		-- full-size transparent layer rotated to its wedge.
+		local wheel = Style.image({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), Parent = holder }, "spin_wheel", C(30, 18, 60))
+		wheel.ResampleMode = Enum.ResamplerMode.Default
+		if not Style.imageId("spin_wheel") then
+			Style.corner(wheel, D)
+		end
+		self.spinLabels = {}
 		for i, prize in Config.Spin.prizes do
-			local ang = (i - 0.5) * SEG
-			-- a coloured blade from the centre to the rim
-			local arm = make("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0, 2 * math.tan(math.rad(SEG / 2)) * D * 0.47, 0.47, 0), Rotation = ang, BackgroundColor3 = prize.color, BackgroundTransparency = 0.15, Parent = wheel })
-			make("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.75, 0.1), NumberSequenceKeypoint.new(1, 1) }), Rotation = 90, Parent = arm })
-			Style.corner(arm, 10)
-			local t = fit(label({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 4), Size = UDim2.new(1, 6, 0, 30), Text = prize.text, TextSize = 9, TextWrapped = true, TextColor3 = C(255, 255, 255), ZIndex = 2, Parent = arm }), 10)
+			local layer = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), Rotation = (i - 0.5) * SEG, BackgroundTransparency = 1, ZIndex = 2, Parent = wheel })
+			local t = fit(label({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.07, 0), Size = UDim2.new(0, 64, 0.26, 0), Text = prize.text, TextSize = 10, TextWrapped = true, TextColor3 = C(255, 255, 255), ZIndex = 2, Parent = layer }), 11)
 			t.TextStrokeTransparency = 0
+			self.spinLabels[i] = { label = t, scale = make("UIScale", { Parent = t }) }
 		end
 		local hub = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(40, 40), BackgroundColor3 = Colors.gold, ZIndex = 3, Parent = wheel })
 		Style.corner(hub, 40)
@@ -119,6 +121,20 @@ return function(UI)
 		tw.Completed:Wait()
 		self.spinning = false
 		local prize = Config.Spin.prizes[res.index]
+		-- make it obvious where it stopped: the winning label pops, the others dim
+		for i, l in self.spinLabels do
+			l.label.TextTransparency = i == res.index and 0 or 0.6
+			if i == res.index then
+				l.scale.Scale = 1.6
+				TweenService:Create(l.scale, TweenInfo.new(0.6, Enum.EasingStyle.Elastic), { Scale = 1.25 }):Play()
+			end
+		end
+		task.delay(3, function()
+			for _, l in self.spinLabels do
+				l.label.TextTransparency = 0
+				l.scale.Scale = 1
+			end
+		end)
 		self.spinResult.Text = res.text or prize.text
 		self.spinResult.TextColor3 = prize.color
 		self.app:sound(res.index >= 6 and "jackpot" or "levelup", 0)
@@ -143,7 +159,7 @@ return function(UI)
 			self.spinBtn.Text = string.format("FREE SPIN IN %d:%02d", left // 60, left % 60)
 			self.spinRecolor(Colors.grey)
 		end
-		self.spinInfo.Text = "A FREE SPIN EVERY " .. math.floor(Config.Spin.every / 60) .. " MINUTES (SAVES UP TO " .. Config.Spin.maxFree .. ", EVEN WHILE YOU'RE AWAY)." .. (((st.luckLeft or 0) > 0) and "  2X CRATE LUCK ACTIVE!" or "")
+		self.spinInfo.Text = ((st.luckLeft or 0) > 0) and ("2X LUCK  " .. Format.time(st.luckLeft)) or ""
 		for _, b in self.spinBuy do
 			b.Visible = st.paidRandom ~= false
 		end

@@ -1489,6 +1489,7 @@ end
 require(script.Parent.Extras)(UI)
 require(script.Parent.Extras2)(UI)
 require(script.Parent.Extras3)(UI)
+require(script.Parent.Extras4)(UI)
 do
 	local orig = UI.refreshAscend
 	UI.refreshAscend = function(self)

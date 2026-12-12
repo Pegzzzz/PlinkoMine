@@ -37,6 +37,7 @@ Config.Board = {
 Config.Images = {
 	-- v0.12 backgrounds (Gemini art)
 	bg_lobby = "rbxassetid://140337532716680",
+	spin_wheel = "rbxassetid://103963502954858",
 	-- v0.12 bosses (Gemini art)
 	boss_backrooms = "rbxassetid://118056604465620",
 	boss_blocklands = "rbxassetid://79115452806257",
@@ -549,22 +550,22 @@ Config.Products = {
 	{ key = "keys5", id = 3743342675, price = 39, icon = "crate_gem", name = "5 GEM CRATES", desc = "5 gem crates" },
 	{ key = "spins3", id = 3743379621, price = 29, icon = "icon_spin", name = "3 WHEEL SPINS", desc = "3 spins" },
 	{ key = "spins10", id = 3743379647, price = 79, icon = "icon_spin", name = "10 WHEEL SPINS", desc = "10 spins" },
-	{ key = "perm_coins", id = 3743379670, price = 49, icon = "icon_coin", name = "PERMA COINS", desc = "x2 coins" },
-	{ key = "perm_power", id = 3743603735, price = 49, icon = "skill_punch", name = "PERMA POWER", desc = "x2 boss damage" },
-	{ key = "perm_picks", id = 3743603714, price = 49, icon = "skill_multiball", name = "PERMA PICKAXES", desc = "+1 pickaxe" },
-	{ key = "perm_luck", id = 3743379703, price = 49, icon = "icon_clover", name = "PERMA LUCK", desc = "x1.5 crate luck" },
-	{ key = "perm_gems", id = 3743379736, price = 49, icon = "icon_gem", name = "PERMA GEMS", desc = "x1.5 gems" },
+	{ key = "perm_coins", id = 3743379670, price = 99, icon = "icon_coin", name = "PERMA COINS", desc = "x3 coins" },
+	{ key = "perm_power", id = 3743603735, price = 79, icon = "skill_punch", name = "PERMA POWER", desc = "x3 boss damage" },
+	{ key = "perm_picks", id = 3743603714, price = 99, icon = "skill_multiball", name = "PERMA PICKAXES", desc = "+2 pickaxes" },
+	{ key = "perm_luck", id = 3743379703, price = 79, icon = "icon_clover", name = "PERMA LUCK", desc = "x2 crate luck" },
+	{ key = "perm_gems", id = 3743379736, price = 79, icon = "icon_gem", name = "PERMA GEMS", desc = "x2 gems" },
 	{ key = "minerpass", id = 3743379763, price = 499, icon = "icon_pass", name = "MINER PASS PREMIUM", desc = "premium rewards" },
 	{ key = "bpskip", id = 3743379789, price = 39, icon = "icon_pass", name = "+1 PASS TIER", desc = "+1 tier" },
 }
 -- v0.11 PERMANENT upgrades bought with Robux (never reset, not even by ascending)
--- v0.12: big, compounding boosts. mult: per ^ level. add: per * level.
+-- v0.12: one-time Robux buys, each a big boost that never resets.
 Config.PermUpgrades = {
-	{ id = "coins", product = "perm_coins", name = "PERMA COINS", kind = "mult", per = 2, max = 5, icon = "icon_coin", stat = "COINS" },
-	{ id = "power", product = "perm_power", name = "PERMA POWER", kind = "mult", per = 2, max = 5, icon = "skill_punch", stat = "BOSS DAMAGE" },
-	{ id = "picks", product = "perm_picks", name = "PERMA PICKAXES", kind = "add", per = 1, max = 3, icon = "skill_multiball", stat = "PICKAXES" },
-	{ id = "gems", product = "perm_gems", name = "PERMA GEMS", kind = "mult", per = 1.5, max = 5, icon = "icon_gem", stat = "GEMS" },
-	{ id = "luck", product = "perm_luck", name = "PERMA LUCK", kind = "mult", per = 1.5, max = 5, icon = "icon_clover", stat = "CRATE LUCK" },
+	{ id = "coins", product = "perm_coins", name = "PERMA COINS", kind = "mult", per = 3, max = 1, icon = "icon_coin", stat = "COINS" },
+	{ id = "power", product = "perm_power", name = "PERMA POWER", kind = "mult", per = 3, max = 1, icon = "skill_punch", stat = "BOSS DAMAGE" },
+	{ id = "picks", product = "perm_picks", name = "PERMA PICKAXES", kind = "add", per = 2, max = 1, icon = "skill_multiball", stat = "PICKAXES" },
+	{ id = "gems", product = "perm_gems", name = "PERMA GEMS", kind = "mult", per = 2, max = 1, icon = "icon_gem", stat = "GEMS" },
+	{ id = "luck", product = "perm_luck", name = "PERMA LUCK", kind = "mult", per = 2, max = 1, icon = "icon_clover", stat = "CRATE LUCK" },
 }
 Config.PermById = {}
 for _, pu in Config.PermUpgrades do
@@ -807,7 +808,7 @@ Config.DefaultSettings = {
 	shake = true,
 	relicLook = true,
 	lowFx = false,
-	skipCrate = false,
+	quickCrate = false, -- v0.12 (replaces skipCrate so everyone sees the new animations again)
 	tutorial = false, -- v0.12: finished the 4-step tutorial
 }
 
