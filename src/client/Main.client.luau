@@ -440,7 +440,7 @@ function App:ascend()
 		return
 	end
 	local dust = Config.stardustFor(self.state.ascCoins)
-	self.ui:showPopup("ASCEND?", "YOU GET +" .. dust .. " STARDUST FOR CONSTELLATIONS.\nEVERYTHING RESETS: COINS, UPGRADES, ZONE, REBIRTHS, GEMS AND PERKS.\nYOU KEEP: LEVEL, SKILLS, TRAILS, ORE-DEX, CONSTELLATIONS.", "ASCEND!", function()
+	self.ui:showPopup("ASCEND?", "+" .. dust .. " STARDUST\n\nRESETS GEMS AND PERKS TOO", "ASCEND!", function()
 		local ok, res = Remotes.Ascend:InvokeServer()
 		if ok then
 			self.ui:showBanner("ASCENDED! +" .. tostring(res) .. " STARDUST", Colors.gold)
@@ -568,7 +568,7 @@ end
 
 function App:toggleAutoSkills()
 	if not self.stats.autoSkills then
-		fail("AUTO SKILLS: GET THE PASS IN THE STORE, OR ASCEND ONCE")
+		fail("AUTO SKILLS: LOCKED")
 		self.ui:show("store")
 		return
 	end
@@ -607,7 +607,7 @@ function App:clickStar(n)
 	elseif res.id == "cash" then
 		b:cashRain(res.coins)
 	elseif res.id == "crate" then
-		self.ui:toast("+1 GEM CRATE! OPEN IT IN RELICS", C3(120, 40, 140))
+		self.ui:toast("+1 GEM CRATE", C3(120, 40, 140))
 	end
 end
 
@@ -631,7 +631,7 @@ end
 
 function App:toggleAutoBuy()
 	if not self.stats.autoBuy then
-		fail("UNLOCK AUTO BUY WITH GEMS (REBIRTH)")
+		fail("AUTO BUY: LOCKED")
 		return
 	end
 	self.autoBuy = not self.autoBuy
@@ -643,6 +643,9 @@ function App:autoBuyStep()
 	local ok, n = Remotes.AutoBuy:InvokeServer()
 	if ok and n and n > 0 then
 		self:sound("buy", 0.05)
+	else
+		-- nothing affordable: back off so we don't spam the server (coins arrive fast, 1.5s is fine)
+		self.nextAutoBuy = math.max(self.nextAutoBuy or 0, os.clock() + 1.5)
 	end
 end
 
@@ -662,7 +665,7 @@ function App:rebirth()
 		return
 	end
 	local gems = Config.rebirthGems(self.state.zone, self.state.runCoins)
-	self.ui:showPopup("REBIRTH?", "YOU GET +" .. Format.num(gems) .. " GEMS AND A PERMANENT COIN BOOST.\nCOINS, UPGRADES, CARTS, PICKAXE AND ZONE RESET.", "REBIRTH!", function()
+	self.ui:showPopup("REBIRTH?", "+" .. Format.num(gems) .. " GEMS\n\nRESETS COINS, UPGRADES AND ZONE", "REBIRTH!", function()
 		local ok, res = Remotes.Rebirth:InvokeServer()
 		if ok then
 			self.ui:showBanner("REBIRTH! +" .. tostring(res) .. " GEMS", Colors.gem)
@@ -773,7 +776,7 @@ Remotes.Welcome.OnClientEvent:Connect(function(coins, away, capped)
 	local hours = math.floor(away / 3600)
 	local mins = math.floor((away % 3600) / 60)
 	local awayText = hours > 0 and (hours .. "H " .. mins .. "M") or (mins .. "M")
-	App.ui:showPopup("WELCOME BACK!", "YOUR MINERS KEPT DIGGING FOR " .. awayText .. (capped and " (MAX)" or "") .. ".\n+" .. Format.num(coins) .. " COINS", "COLLECT", function()
+	App.ui:showPopup("WELCOME BACK!", "+" .. Format.num(coins) .. " COINS\n\n" .. awayText .. (capped and " (MAX)" or ""), "COLLECT", function()
 		if App.state.dailyReady then
 			App.ui:show("daily")
 		end

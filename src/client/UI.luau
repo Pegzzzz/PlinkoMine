@@ -29,26 +29,26 @@ UI.__index = UI
 
 -- Every foldable section. side = which column it lives in.
 local SECTIONS = {
-	{ id = "shop", name = "UPGRADES", desc = "Spend coins to mine faster", icon = "icon_coin", side = "left", color = C(40, 214, 90) },
-	{ id = "carts", name = "MINECARTS", desc = "Bigger cart multipliers", icon = "icon_carts", side = "left", color = C(255, 160, 40) },
-	{ id = "dig", name = "DIG DEEPER", desc = "Beat the golem, reach new zones", icon = "icon_dig", side = "left", color = C(255, 90, 160) },
+	{ id = "shop", name = "UPGRADES", icon = "icon_coin", side = "left", color = C(40, 214, 90) },
+	{ id = "carts", name = "MINECARTS", icon = "icon_carts", side = "left", color = C(255, 160, 40) },
+	{ id = "dig", name = "DIG DEEPER", icon = "icon_dig", side = "left", color = C(255, 90, 160) },
 	-- right side: grouped into tabs
-	{ id = "rebirth", name = "REBIRTH", desc = "Start over for gems + permanent perks", tab = "grow", icon = "icon_rebirth", side = "right", color = C(170, 80, 255) },
-	{ id = "skills", name = "SKILLS", desc = "Equip and level up active skills", tab = "grow", icon = "icon_skills", side = "right", color = C(40, 150, 255) },
-	{ id = "ascend", name = "ASCEND", desc = "Endgame: stardust + constellations", tab = "grow", icon = "icon_ascend", side = "right", color = C(255, 240, 140) },
-	{ id = "relics", name = "RELICS & CRATES", desc = "Open crates, equip relic pickaxes", tab = "loot", icon = "crate_gem", side = "right", color = C(255, 120, 230) },
-	{ id = "index", name = "INDEX", desc = "Every zone, boss, ore, pickaxe + level rewards", tab = "loot", icon = "icon_dex", side = "right", color = C(120, 200, 255) },
-	{ id = "dex", name = "ORE-DEX", desc = "Mine every ore for star rewards", tab = "loot", icon = "icon_dex", side = "right", color = C(60, 160, 255) },
-	{ id = "trails", name = "TRAILS", desc = "Pickaxe trails (+3% coins each)", tab = "loot", icon = "icon_trails", side = "right", color = C(110, 240, 255) },
-	{ id = "spin", name = "LUCKY WHEEL", desc = "A free spin every 20 minutes", tab = "free", icon = "icon_spin", side = "right", color = C(255, 90, 200) },
-	{ id = "gifts", name = "PLAYTIME GIFTS", desc = "Free rewards just for playing", tab = "free", icon = "icon_gift", side = "right", color = C(120, 255, 120) },
-	{ id = "quests", name = "DAILY QUESTS", desc = "3 quests a day: gems + free crates", tab = "free", icon = "icon_quest", side = "right", color = C(255, 200, 90) },
-	{ id = "daily", name = "DAILY GIFT", desc = "Log in every day for a streak", tab = "free", icon = "icon_daily", side = "right", color = C(255, 70, 220) },
-	{ id = "goals", name = "GOALS", desc = "Achievements that pay gems", tab = "free", icon = "icon_goals", side = "right", color = C(255, 222, 40) },
-	{ id = "minerpass", name = "MINER PASS", desc = "30 tiers of rewards every season", tab = "pass", icon = "icon_pass", side = "right", color = C(255, 200, 60) },
-	{ id = "perm", name = "PERMANENT UPGRADES", desc = "Robux boosts that never reset", tab = "shop", icon = "icon_x2", side = "right", color = C(90, 220, 255) },
-	{ id = "store", name = "STORE", desc = "Game passes and boosts", tab = "shop", icon = "icon_store", side = "right", color = C(255, 140, 30) },
-	{ id = "leaders", name = "LEADERBOARDS", desc = "The best miners on Roblox", tab = "top", icon = "icon_trophy", side = "right", color = C(255, 210, 60) },
+	{ id = "rebirth", name = "REBIRTH", tab = "grow", icon = "icon_rebirth", side = "right", color = C(170, 80, 255) },
+	{ id = "skills", name = "SKILLS", tab = "grow", icon = "icon_skills", side = "right", color = C(40, 150, 255) },
+	{ id = "ascend", name = "ASCEND", tab = "grow", icon = "icon_ascend", side = "right", color = C(255, 240, 140) },
+	{ id = "relics", name = "RELICS & CRATES", tab = "loot", icon = "crate_gem", side = "right", color = C(255, 120, 230) },
+	{ id = "index", name = "INDEX", tab = "loot", icon = "icon_dex", side = "right", color = C(120, 200, 255) },
+	{ id = "dex", name = "ORE-DEX", tab = "loot", icon = "icon_dex", side = "right", color = C(60, 160, 255) },
+	{ id = "trails", name = "TRAILS", tab = "loot", icon = "icon_trails", side = "right", color = C(110, 240, 255) },
+	{ id = "spin", name = "LUCKY WHEEL", tab = "free", icon = "icon_spin", side = "right", color = C(255, 90, 200) },
+	{ id = "gifts", name = "PLAYTIME GIFTS", tab = "free", icon = "icon_gift", side = "right", color = C(120, 255, 120) },
+	{ id = "quests", name = "DAILY QUESTS", tab = "free", icon = "icon_quest", side = "right", color = C(255, 200, 90) },
+	{ id = "daily", name = "DAILY GIFT", tab = "free", icon = "icon_daily", side = "right", color = C(255, 70, 220) },
+	{ id = "goals", name = "GOALS", tab = "free", icon = "icon_goals", side = "right", color = C(255, 222, 40) },
+	{ id = "minerpass", name = "MINER PASS", tab = "pass", icon = "icon_pass", side = "right", color = C(255, 200, 60) },
+	{ id = "perm", name = "PERMANENT", tab = "shop", icon = "icon_x2", side = "right", color = C(90, 220, 255) },
+	{ id = "store", name = "STORE", tab = "shop", icon = "icon_store", side = "right", color = C(255, 140, 30) },
+	{ id = "leaders", name = "LEADERBOARDS", tab = "top", icon = "icon_trophy", side = "right", color = C(255, 210, 60) },
 }
 local RIGHT_TABS = {
 	{ id = "grow", name = "GROW", icon = "icon_rebirth", color = C(170, 80, 255) },
@@ -197,7 +197,7 @@ function UI:buildBoard(root)
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.fromOffset(BOARD_X + BW / 2, BOARD_Y + 40),
 		Size = UDim2.fromOffset(BW - 40, 20),
-		Text = "CLICK THE TOP TO DROP A PICKAXE!",
+		Text = "TAP TO DROP",
 		TextSize = 11,
 		TextColor3 = Colors.neon,
 		ZIndex = 5,
@@ -490,13 +490,12 @@ function UI:buildSection(sec, order)
 	local parent = sec.side == "left" and self.leftCol or self.rightCol
 	local holder = make("Frame", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = order, Parent = parent })
 	list(holder, 4)
-	local header = make("TextButton", { Size = UDim2.new(1, 0, 0, 46), Text = "", AutoButtonColor = false, BackgroundColor3 = Colors.panel, LayoutOrder = 0, Parent = holder })
+	local header = make("TextButton", { Size = UDim2.new(1, 0, 0, 40), Text = "", AutoButtonColor = false, BackgroundColor3 = Colors.panel, LayoutOrder = 0, Parent = holder })
 	Style.corner(header, 10)
 	local stroke = make("UIStroke", { Thickness = 3, Color = sec.color, Transparency = 0.15, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = header })
 	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(C(255, 255, 255), C(170, 160, 200)), Parent = header })
-	Style.image({ Position = UDim2.fromOffset(8, 7), Size = UDim2.fromOffset(32, 32), Parent = header }, sec.icon, sec.color)
-	label({ Position = UDim2.fromOffset(48, 4), Size = UDim2.new(1, -100, 0, 22), Text = sec.name, TextSize = 13, TextColor3 = sec.color, TextXAlignment = Enum.TextXAlignment.Left, Parent = header })
-	fit(label({ Position = UDim2.fromOffset(48, 26), Size = UDim2.new(1, -100, 0, 14), Text = sec.desc or "", TextSize = 8, TextColor3 = Colors.textDim, TextXAlignment = Enum.TextXAlignment.Left, Parent = header }), 10)
+	Style.image({ Position = UDim2.fromOffset(8, 5), Size = UDim2.fromOffset(30, 30), Parent = header }, sec.icon, sec.color)
+	label({ AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 46, 0.5, 0), Size = UDim2.new(1, -100, 0, 22), Text = sec.name, TextSize = 13, TextColor3 = sec.color, TextXAlignment = Enum.TextXAlignment.Left, Parent = header })
 	local arrow = label({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(24, 24), Text = "+", TextSize = 18, Parent = header })
 	local badge = make("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -42, 0.5, 0), Size = UDim2.fromOffset(24, 24), BackgroundColor3 = Colors.red, Visible = false, Parent = header })
 	Style.corner(badge, 12)
@@ -610,7 +609,7 @@ function UI:buildShop()
 		end)
 		self.rows[u.id].desc.Text = u.desc
 	end
-	self.shopMore = fit(label({ Size = UDim2.new(1, -4, 0, 18), Text = "MORE UPGRADES UNLOCK AS YOU EARN!", TextSize = 8, TextColor3 = Colors.textDim, LayoutOrder = 100, Parent = p }), 11)
+	self.shopMore = fit(label({ Size = UDim2.new(1, -4, 0, 18), Text = "MORE SOON...", TextSize = 8, TextColor3 = Colors.textDim, LayoutOrder = 100, Parent = p }), 11)
 end
 
 function UI:refreshShop()
@@ -635,7 +634,7 @@ function UI:refreshShop()
 		self.pickBtn.Text = "UPGRADE\n" .. Format.num(cost)
 		self.pickRecolor(coins >= cost and Colors.green or Colors.grey)
 	else
-		self.pickDesc.Text = "THE BEST PICKAXE IN THE UNIVERSE!"
+		self.pickDesc.Text = "MAXED"
 		self.pickBtn.Text = "MAX"
 		self.pickRecolor(Colors.grey)
 	end
@@ -646,7 +645,7 @@ function UI:refreshShop()
 			table.insert(powers, pk.traitName .. ": " .. string.upper(pk.traitDesc))
 		end
 	end
-	self.pickPowers.Text = #powers > 0 and ("POWERS  " .. table.concat(powers, "  |  ")) or "EVERY PICKAXE UNLOCKS A NEW POWER!"
+	self.pickPowers.Text = #powers > 0 and ("POWERS  " .. table.concat(powers, "  |  ")) or ""
 	local hidden = 0
 	for _, u in Config.Upgrades do
 		local r = self.rows[u.id]
@@ -692,7 +691,6 @@ function UI:buildCarts()
 		self.app.autoCarts = not self.app.autoCarts
 		self:refresh()
 	end)
-	fit(label({ Size = UDim2.new(1, -4, 0, 18), Text = "CORNER CARTS ARE RARE BUT GROW THE MOST!", TextSize = 8, TextColor3 = Colors.textDim, LayoutOrder = 0, Parent = p }), 11)
 	-- corners first: they are the exciting ones
 	local order = {}
 	for k = 1, Config.Board.Carts do
@@ -771,12 +769,12 @@ end
 
 function UI:refreshDig()
 	local st = self.app.state
-	self.autoDigBtn.Text = self.app.autoDig and "AUTO DIG: ON (DIGS AS SOON AS YOU CAN)" or "AUTO DIG: OFF"
+	self.autoDigBtn.Text = self.app.autoDig and "AUTO DIG: ON" or "AUTO DIG: OFF"
 	self.autoDigRecolor(self.app.autoDig and Colors.green or Colors.grey)
 	local nxt = Config.Zones[st.zone + 1]
 	if not nxt then
 		self.digTitle.Text = "THE VERY BOTTOM!"
-		self.digBody.Text = "YOU DUG THROUGH THE WHOLE UNIVERSE. REBIRTH TO GO AGAIN, EVEN STRONGER!"
+		self.digBody.Text = ""
 		self.digBtn.Text = "MAXED"
 		self.golemImg.Visible = false
 		self.digRecolor(Colors.grey)
@@ -785,19 +783,19 @@ function UI:refreshDig()
 	end
 	self.digOres.Visible = true
 	self.golemImg.Visible = true
-	self.digTitle.Text = "NEXT: " .. nxt.name
+	self.digTitle.Text = nxt.name
 	if self.golemBoss ~= nxt.boss then
 		self.golemBoss = nxt.boss
 		Style.setImage(self.golemImg, nxt.boss or "golem", C(255, 255, 255))
 		self.golemImg.ImageColor3 = C(255, 255, 255)
 	end
 	if st.digging then
-		self.digBody.Text = (nxt.golem or "A GOLEM") .. " IS IN THE WAY! BONK IT WITH PICKAXES. BETTER PICKS HIT HARDER.\nHP " .. Format.num(st.golemHp or 0) .. " / " .. Format.num(st.golemMax or 0)
-		self.digBtn.Text = "BONK THE GOLEM!"
+		self.digBody.Text = (nxt.golem or "BOSS") .. "\n" .. Format.num(st.golemHp or 0) .. " / " .. Format.num(st.golemMax or 0) .. " HP"
+		self.digBtn.Text = "BEAT THE BOSS!"
 		self.digRecolor(Colors.grey)
 	else
-		self.digBody.Text = "ORES WORTH x" .. Format.num(nxt.mult) .. " AND FANCIER ORES!\n" .. (nxt.golem or "A GOLEM") .. " GUARDS IT (" .. Format.num(nxt.golemHp) .. " HP).\n" .. self:worldTeaserText()
-		self.digBtn.Text = "DIG DEEPER!\n" .. Format.num(nxt.digCost)
+		self.digBody.Text = "ORES x" .. Format.num(nxt.mult) .. "\n" .. (nxt.golem or "BOSS") .. "  " .. Format.num(nxt.golemHp) .. " HP"
+		self.digBtn.Text = "DIG  " .. Format.num(nxt.digCost)
 		self.digRecolor(st.coins >= nxt.digCost and Colors.green or Colors.grey)
 	end
 	local cur = Mine.zone(st.zone).maxOre
@@ -828,7 +826,7 @@ function UI:buildRebirth()
 	self.rebirthBtn, self.rebirthRecolor = Style.button({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.new(1, -24, 0, 46), Text = "REBIRTH", TextSize = 12, Color = Colors.purple, Parent = card }, function()
 		self.app:rebirth()
 	end)
-	fit(label({ Size = UDim2.new(1, -4, 0, 22), Text = "GEM PERKS (KEPT THROUGH REBIRTHS)", TextSize = 10, TextColor3 = Colors.gem, LayoutOrder = 1, Parent = p }), 14)
+	fit(label({ Size = UDim2.new(1, -4, 0, 22), Text = "GEM PERKS", TextSize = 10, TextColor3 = Colors.gem, LayoutOrder = 1, Parent = p }), 14)
 	for i, pk in Config.Perks do
 		local r = buyRow(p, 1 + i, pk.icon, Colors.gem, pk.name, function()
 			self.app:buyPerk(pk.id)
@@ -845,10 +843,10 @@ function UI:refreshRebirth()
 	local can = st.zone >= needZone
 	local gems = Config.rebirthGems(st.zone, st.runCoins)
 	if can then
-		self.rebirthInfo.Text = "START OVER FOR +" .. Format.num(gems) .. " GEMS AND x" .. string.format("%.2f", 1 + 0.25 * ((st.rebirths or 0) + 1) ^ 0.7) .. " COINS FOREVER!\nMORE COINS THIS RUN = MORE GEMS (" .. Format.num(st.runCoins or 0) .. ")"
+		self.rebirthInfo.Text = "+" .. Format.num(gems) .. " GEMS\nx" .. string.format("%.2f", 1 + 0.25 * ((st.rebirths or 0) + 1) ^ 0.7) .. " COINS"
 		self.rebirthRecolor(Colors.purple)
 	else
-		self.rebirthInfo.Text = "REACH ZONE " .. needZone .. " (" .. Config.Zones[needZone].name .. ") TO REBIRTH.\nRESETS COINS, UPGRADES, CARTS, PICKAXE, ZONE. KEEPS GEMS, PERKS, SKILLS, TRAILS."
+		self.rebirthInfo.Text = "ZONE " .. needZone .. "\n" .. Config.Zones[needZone].name
 		self.rebirthRecolor(Colors.grey)
 	end
 	for _, pk in Config.Perks do
@@ -899,7 +897,7 @@ function UI:refreshSkills()
 		self.autoSkillBtn.Text = self.app.autoSkills and "AUTO SKILLS: ON" or "AUTO SKILLS: OFF"
 		self.autoSkillRecolor(self.app.autoSkills and Colors.green or Colors.grey)
 	else
-		self.autoSkillBtn.Text = "AUTO SKILLS (STORE PASS OR ASCEND)"
+		self.autoSkillBtn.Text = "AUTO SKILLS (LOCKED)"
 		self.autoSkillRecolor(Colors.grey)
 	end
 	local used = 0
@@ -979,7 +977,7 @@ function UI:buildAscend()
 	self.ascendBtn, self.ascendRecolor = Style.button({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.new(1, -24, 0, 46), Text = "ASCEND", TextSize = 12, Color = Colors.gold, TextColor3 = C(60, 30, 0), Parent = card }, function()
 		self.app:ascend()
 	end)
-	fit(label({ Size = UDim2.new(1, -4, 0, 22), Text = "CONSTELLATIONS (STARDUST, FOREVER)", TextSize = 10, TextColor3 = C(255, 240, 150), LayoutOrder = 1, Parent = p }), 14)
+	fit(label({ Size = UDim2.new(1, -4, 0, 22), Text = "CONSTELLATIONS", TextSize = 10, TextColor3 = C(255, 240, 150), LayoutOrder = 1, Parent = p }), 14)
 	for i, c in Config.Constellations do
 		local r = buyRow(p, 1 + i, c.icon, C(255, 240, 150), c.name, function()
 			self.app:buyConstellation(c.id)
@@ -995,10 +993,10 @@ function UI:refreshAscend()
 	local can = st.zone >= Config.Ascend.minZone
 	local dust = Config.stardustFor(st.ascCoins)
 	if can then
-		self.ascendInfo.Text = "ASCEND FOR +" .. dust .. " STARDUST!\nRESETS EVERYTHING, EVEN REBIRTHS, GEMS AND PERKS.\nKEEPS LEVEL, SKILLS, TRAILS, ORE-DEX AND CONSTELLATIONS.\nCOINS THIS ASCENSION: " .. Format.num(st.ascCoins or 0)
+		self.ascendInfo.Text = "+" .. Format.num(dust) .. " STARDUST"
 		self.ascendRecolor(Colors.gold)
 	else
-		self.ascendInfo.Text = "THE ENDGAME! REACH ZONE " .. Config.Ascend.minZone .. " (" .. Config.Zones[Config.Ascend.minZone].name .. ") TO ASCEND.\nASCENDING GIVES STARDUST FOR HUGE PERMANENT CONSTELLATIONS.\nRIGHT NOW: +" .. Format.num(dust) .. " STARDUST"
+		self.ascendInfo.Text = "ZONE " .. Config.Ascend.minZone .. "\n" .. Config.Zones[Config.Ascend.minZone].name
 		self.ascendRecolor(Colors.grey)
 	end
 	for _, c in Config.Constellations do
@@ -1019,7 +1017,6 @@ end
 ---------------------------------------------------------------- trails
 function UI:buildTrails()
 	local p = self:page("trails")
-	fit(label({ Size = UDim2.new(1, -4, 0, 18), Text = "+3% COINS FOR EVERY TRAIL YOU OWN", TextSize = 8, TextColor3 = Colors.textDim, LayoutOrder = 0, Parent = p }), 11)
 	local grid = make("Frame", { Size = UDim2.new(1, -4, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = 1, Parent = p })
 	make("UIGridLayout", { CellSize = UDim2.fromOffset(98, 92), CellPadding = UDim2.fromOffset(5, 5), SortOrder = Enum.SortOrder.LayoutOrder, Parent = grid })
 	for i, skin in Config.Skins do
@@ -1116,7 +1113,6 @@ end
 ---------------------------------------------------------------- daily
 function UI:buildDaily()
 	local p = self:page("daily")
-	fit(label({ Size = UDim2.new(1, -4, 0, 30), Text = "COME BACK EVERY DAY! MISSING ONE DAY KEEPS YOUR STREAK.", TextSize = 8, TextWrapped = true, TextColor3 = Colors.textDim, LayoutOrder = 0, Parent = p }), 11)
 	local grid = make("Frame", { Size = UDim2.new(1, -4, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = 1, Parent = p })
 	make("UIGridLayout", { CellSize = UDim2.fromOffset(72, 76), CellPadding = UDim2.fromOffset(5, 5), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder, Parent = grid })
 	self.dayCells = {}
@@ -1186,14 +1182,13 @@ function UI:buildStore()
 	end
 	order += 1
 	label({ Size = UDim2.new(1, -4, 0, 20), Text = "BOOSTS", TextSize = 10, LayoutOrder = order, Parent = p })
-	local OWN_SECTION = { perm_coins = true, perm_luck = true, perm_gems = true, minerpass = true, bpskip = true }
+	local OWN_SECTION = { perm_coins = true, perm_luck = true, perm_gems = true, perm_power = true, perm_picks = true, minerpass = true, bpskip = true }
 	for _, pr in Config.Products do
 		if not OWN_SECTION[pr.key] then
 			add(pr, false)
 		end
 	end
 	order += 1
-	fit(label({ Size = UDim2.new(1, -4, 0, 30), Text = "PERMANENT UPGRADES: SEE THE SECTION ABOVE. MINER PASS: SEE THE PASS TAB.", TextSize = 8, TextWrapped = true, TextColor3 = Colors.textDim, LayoutOrder = order, Parent = p }), 10)
 end
 
 -- products that give random items (hidden where paid random items aren't allowed)
@@ -1213,18 +1208,18 @@ function UI:refreshStore()
 			r.row.Visible = not (RANDOM_PRODUCTS[key] and st.paidRandom == false) and not (key == "starter" and st.starterBought)
 			-- show exactly what you get right now
 			if key == "coins" then
-				r.desc.Text = "GET " .. Format.num(Stats.incomeCoins(st, 10)) .. " COINS (10 MIN OF INCOME)"
+				r.desc.Text = "+" .. Format.num(Stats.incomeCoins(st, 10)) .. " COINS"
 			elseif key == "coinsbig" then
-				r.desc.Text = "GET " .. Format.num(Stats.incomeCoins(st, 60)) .. " COINS (1 HOUR OF INCOME)"
+				r.desc.Text = "+" .. Format.num(Stats.incomeCoins(st, 60)) .. " COINS"
 			elseif key == "gems" then
-				r.desc.Text = "GET " .. Format.num(math.floor(25 * gemScale)) .. " GEMS (GROWS AS YOU GO)"
+				r.desc.Text = "+" .. Format.num(math.floor(25 * gemScale)) .. " GEMS"
 			elseif key == "gemsbig" then
-				r.desc.Text = "GET " .. Format.num(math.floor(250 * gemScale)) .. " GEMS (BEST GEM DEAL)"
+				r.desc.Text = "+" .. Format.num(math.floor(250 * gemScale)) .. " GEMS"
 			elseif key == "skipzone" then
 				local nz = Config.Zones[(st.zone or 1) + 1]
-				r.desc.Text = nz and ("JUMP TO ZONE " .. (st.zone + 1) .. ": " .. nz.name) or "YOU ARE AT THE DEEPEST ZONE"
+				r.desc.Text = nz and nz.name or "MAXED"
 			elseif key == "starter" then
-				r.desc.Text = "ONE TIME! 3 COSMIC CRATES + " .. Format.num(math.floor(250 * gemScale)) .. " GEMS + 2X COINS 30 MIN"
+				r.desc.Text = "3 COSMIC CRATES + " .. Format.num(math.floor(250 * gemScale)) .. " GEMS + X2 COINS"
 			end
 		end
 	end
@@ -1371,6 +1366,7 @@ function UI:refresh()
 	end
 	self.pickLabel.Text = "PICKAXE: " .. Stats.pickaxeTitle(st.pick)
 	self.hint.Visible = not app.stats.autoDrop
+	self:tutorialStep()
 
 	-- badges: one reason each, only when you can act
 	local badges = {}

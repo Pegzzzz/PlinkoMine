@@ -1331,7 +1331,7 @@ function Board:mineBlock(peg, b)
 	end
 	if not peg.canMine and self.time - self.lastHardText > 1.2 then
 		self.lastHardText = self.time
-		self:floatText(peg.x, peg.y - 18, "TOO HARD! GET A BETTER PICK", C(255, 90, 90), 12)
+		self:floatText(peg.x, peg.y - 18, "TOO HARD!", C(255, 90, 90), 12)
 	end
 	-- each row is a note of a pentatonic scale: a falling pickaxe plays a little tune
 	self.app:sound("hit", 0, ROW_PITCH[(peg.row or 0) + 1] or 1)
@@ -1844,7 +1844,7 @@ function Board:showStar(n, life)
 		end)
 	end)
 	self.star = st
-	self:floatText(fromLeft and 110 or W - 110, st.y0 - 44, "LUCKY STAR! CLICK IT!", GOLD, 12)
+	self:floatText(fromLeft and 110 or W - 110, st.y0 - 44, "LUCKY STAR!", GOLD, 12)
 	self.app:sound("chest", 0)
 end
 
@@ -1901,7 +1901,7 @@ function Board:showGoblin(n, dur)
 		end)
 	end)
 	self.critter = gb
-	self:floatText(CX, B.CartTop - 110, "CATCH THE GEM GOBLIN!", C(120, 255, 120), 15)
+	self:floatText(CX, B.CartTop - 110, "GEM GOBLIN!", C(120, 255, 120), 15)
 end
 
 function Board:showPinata(n, dur)
@@ -2061,7 +2061,7 @@ function Board:updateWorld(dt)
 			self.chaosEpoch = e
 			self:refreshCarts()
 			if not first then
-				self:floatText(CX, B.CartTop - 90, "CHAOS CARTS! SHUFFLE!", C(255, 150, 220), 18)
+				self:floatText(CX, B.CartTop - 90, "SHUFFLE!", C(255, 150, 220), 18)
 				for k in self.carts do
 					self:bumpCart(k, 0.5)
 				end

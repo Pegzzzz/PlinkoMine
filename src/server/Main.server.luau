@@ -1619,15 +1619,6 @@ local productHandlers = {
 	vault = function(s)
 		openCrateFor(s, "vault", 1, true)
 	end,
-	perm_coins = function(s)
-		s.data.perm.coins = math.min(20, (s.data.perm.coins or 0) + 1)
-	end,
-	perm_luck = function(s)
-		s.data.perm.luck = math.min(10, (s.data.perm.luck or 0) + 1)
-	end,
-	perm_gems = function(s)
-		s.data.perm.gems = math.min(10, (s.data.perm.gems or 0) + 1)
-	end,
 	minerpass = function(s)
 		bpState(s.data).premium = true
 	end,
@@ -1706,6 +1697,12 @@ local productHandlers = {
 		s.megaUntil = math.max(os.clock(), s.megaUntil) + 900
 	end,
 }
+-- v0.12 permanent upgrades: one level per purchase, capped
+for _, pu in Config.PermUpgrades do
+	productHandlers[pu.product] = function(s)
+		s.data.perm[pu.id] = math.min(pu.max, (s.data.perm[pu.id] or 0) + 1)
+	end
+end
 local productKeyById = {}
 for _, p in Config.Products do
 	if p.id ~= 0 then

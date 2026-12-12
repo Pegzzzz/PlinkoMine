@@ -374,7 +374,7 @@ function Stats.gemMult(data, passes)
 	passes = passes or {}
 	local pk = data.perks or {}
 	local cs = data.constellations or {}
-	return (1 + 0.15 * (pk.gemboost or 0)) * (1 + 0.5 * (cs.comet or 0)) * (passes.x2gems and 2 or 1) * (1 + Stats.relicTotals(data, passes).gems) * (1 + 0.10 * ((data.perm or {}).gems or 0))
+	return (1 + 0.15 * (pk.gemboost or 0)) * (1 + 0.5 * (cs.comet or 0)) * (passes.x2gems and 2 or 1) * (1 + Stats.relicTotals(data, passes).gems) * Stats.permValue(data, "gems")
 end
 
 function Stats.dailyGems(streak)
@@ -558,7 +558,7 @@ function Stats.crateLuck(crate, data, passes)
 	if crate.currency == "coins" and not crate.world then
 		l *= 1 + Config.CrateZoneLuck * ((data.zone or 1) - 1)
 	end
-	return l * (passes.lucky and 1.5 or 1) * (1 + 0.15 * ((data.perm or {}).luck or 0))
+	return l * (passes.lucky and 1.5 or 1) * Stats.permValue(data, "luck")
 end
 
 -- v0.11 ascension milestones
@@ -577,7 +577,18 @@ function Stats.rebirthStartZone(asc)
 end
 
 function Stats.permLevel(data, id)
-	return (data.perm or {})[id] or 0
+	local pu = Config.PermById[id]
+	return math.min((data.perm or {})[id] or 0, pu and pu.max or 0)
+end
+
+-- v0.12 permanent Robux upgrades: mult -> per^lvl, add -> per*lvl
+function Stats.permValue(data, id)
+	local pu = Config.PermById[id]
+	local n = Stats.permLevel(data, id)
+	if pu.kind == "add" then
+		return pu.per * n
+	end
+	return pu.per ^ n
 end
 
 function Stats.derive(data, passes)
@@ -589,11 +600,11 @@ function Stats.derive(data, passes)
 	s.pickTier = data.pick or 0
 	local rel = Stats.relicTotals(data, passes)
 	s.relics = rel
-	s.golemDamage = Stats.pickaxe(s.pickTier).power * (1 + 0.25 * (pk.power or 0)) * 1.6 ^ (cs.hercules or 0) * Stats.upgradeValue("grinder", up.grinder) * (1 + rel.golem)
+	s.golemDamage = Stats.pickaxe(s.pickTier).power * (1 + 0.25 * (pk.power or 0)) * 1.6 ^ (cs.hercules or 0) * Stats.upgradeValue("grinder", up.grinder) * (1 + rel.golem) * Stats.permValue(data, "power")
 	s.durability = Stats.upgradeValue("durability", up.durability) + (Stats.hasTrait(s.pickTier, "sturdy") and 2 * Stats.traitPower(s.pickTier) or 0)
 	s.veins = Mine.veinCount(up.veins, pk.veinstart)
 	s.prospect = up.prospect or 0
-	s.maxBalls = Stats.upgradeValue("balls", up.balls) + (passes.extraballs and 2 or 0)
+	s.maxBalls = Stats.upgradeValue("balls", up.balls) + (passes.extraballs and 2 or 0) + Stats.permValue(data, "picks")
 	s.dropInterval = Stats.upgradeValue("speed", up.speed)
 	s.fortune = Stats.upgradeValue("fortune", up.fortune) / 100
 	s.haulMult = Stats.upgradeValue("haul", up.haul)
@@ -612,7 +623,7 @@ function Stats.derive(data, passes)
 		* (1 + Config.SkinCollectionBonus * math.max(0, Stats.countSkins(data.skins) - 1))
 		* (1 + 0.25 * (data.rebirths or 0) ^ 0.7)
 		* (passes.x2coins and 2 or 1)
-		* (1 + 0.10 * ((data.perm or {}).coins or 0))
+		* Stats.permValue(data, "coins")
 		* (passes.vip and 1.5 or 1)
 		* 1.5 ^ (cs.dipper or 0)
 		* (Stats.hasTrait(s.pickTier, "infinity") and 2 or 1)

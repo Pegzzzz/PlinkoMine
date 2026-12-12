@@ -520,47 +520,56 @@ Config.Combo = { window = 1.0, perCatch = 0.01 }
 -- Monetization. Put your real IDs here after creating them on the Creator Dashboard.
 -- An id of 0 shows the item as "SOON" and it can't be bought.
 Config.GamePasses = {
-	{ key = "x2coins", id = 2116922847, price = 249, icon = "icon_x2", name = "2X COINS", desc = "Double coins forever" },
-	{ key = "vip", id = 2118296748, price = 399, icon = "icon_ascend", name = "VIP", desc = "x1.5 coins, ROYAL trail, chat tag" },
-	{ key = "lucky", id = 2118308474, price = 299, icon = "icon_clover", name = "LUCKY", desc = "x2 rare nuggets, x2 stars, luckier crates" },
-	{ key = "extraballs", id = 2116772629, price = 199, icon = "skill_multiball", name = "+2 PICKAXES", desc = "Two extra pickaxes on the board" },
-	{ key = "x2gems", id = 2116646639, price = 199, icon = "icon_gem", name = "2X GEMS", desc = "Double gems from everything" },
-	{ key = "autobuy", id = 2118266664, price = 149, icon = "icon_coin", name = "AUTO BUY", desc = "Auto-buys upgrades from the start" },
-	{ key = "autoskills", id = 2117450587, price = 149, icon = "icon_skills", name = "AUTO SKILLS", desc = "Uses your skills when ready" },
-	{ key = "tripleopen", id = 2118200700, price = 199, icon = "crate_gem", name = "BONUS CRATE", desc = "+1 FREE item every time you open 3 or more" },
-	{ key = "relicslots", id = 2118032543, price = 249, icon = "relic_galaxy", name = "+2 RELIC SLOTS", desc = "Equip 2 more relic pickaxes" },
-	{ key = "autoopen", id = 2118356544, price = 149, icon = "crate_miner", name = "AUTO OPEN", desc = "Keeps opening crates for you" },
+	{ key = "x2coins", id = 2116922847, price = 249, icon = "icon_x2", name = "2X COINS", desc = "x2 coins" },
+	{ key = "vip", id = 2118296748, price = 399, icon = "icon_ascend", name = "VIP", desc = "x1.5 coins + trail + tag" },
+	{ key = "lucky", id = 2118308474, price = 299, icon = "icon_clover", name = "LUCKY", desc = "x2 rare nuggets + luck" },
+	{ key = "extraballs", id = 2116772629, price = 199, icon = "skill_multiball", name = "+2 PICKAXES", desc = "+2 pickaxes" },
+	{ key = "x2gems", id = 2116646639, price = 199, icon = "icon_gem", name = "2X GEMS", desc = "x2 gems" },
+	{ key = "autobuy", id = 2118266664, price = 149, icon = "icon_coin", name = "AUTO BUY", desc = "auto upgrades" },
+	{ key = "autoskills", id = 2117450587, price = 149, icon = "icon_skills", name = "AUTO SKILLS", desc = "auto skills" },
+	{ key = "tripleopen", id = 2118200700, price = 199, icon = "crate_gem", name = "BONUS CRATE", desc = "+1 item per 3+ crates" },
+	{ key = "relicslots", id = 2118032543, price = 249, icon = "relic_galaxy", name = "+2 RELIC SLOTS", desc = "+2 relic slots" },
+	{ key = "autoopen", id = 2118356544, price = 149, icon = "crate_miner", name = "AUTO OPEN", desc = "auto crates" },
 }
 Config.Products = {
-	{ key = "starter", id = 3743356931, price = 99, icon = "icon_gift", name = "STARTER PACK", desc = "ONE TIME: 3 cosmic crates, gem chest, 2x coins 30 min" },
-	{ key = "coins", id = 3743342110, price = 25, icon = "icon_coin", name = "COIN BAG", desc = "10 minutes of coins" },
+	{ key = "starter", id = 3743356931, price = 99, icon = "icon_gift", name = "STARTER PACK", desc = "3 cosmic crates + gems + x2 coins" },
+	{ key = "coins", id = 3743342110, price = 25, icon = "icon_coin", name = "COIN BAG", desc = "10 min of coins" },
 	{ key = "coinsbig", id = 3743342376, price = 99, icon = "icon_x2", name = "COIN VAULT", desc = "1 hour of coins" },
-	{ key = "megarush", id = 3743342399, price = 49, icon = "icon_fever", name = "2X COINS 15 MIN", desc = "Stacks with everything" },
-	{ key = "skipgolem", id = 3743342425, price = 29, icon = "golem", name = "SKIP GOLEM", desc = "Smash the golem right now" },
-	{ key = "skipzone", id = 3743342454, price = 79, icon = "icon_skip", name = "SKIP ZONE", desc = "Jump straight to the next zone" },
-	{ key = "gems", id = 3743342480, price = 49, icon = "icon_gem", name = "GEM POUCH", desc = "Gems for perks & crates (grows as you go)" },
-	{ key = "gemsbig", id = 3743342505, price = 299, icon = "icon_gift", name = "GEM CHEST", desc = "10x the gem pouch!" },
-	{ key = "fever", id = 3743342529, price = 25, icon = "icon_fever", name = "FEVER NOW", desc = "Start a FEVER right away" },
-	{ key = "star", id = 3743342561, price = 19, icon = "lucky_star", name = "LUCKY STAR", desc = "Summon a lucky star" },
-	{ key = "cooldowns", id = 3743342592, price = 15, icon = "icon_skills", name = "RECHARGE", desc = "Reset all skill cooldowns" },
-	{ key = "cosmiccrate", id = 3743342625, price = 49, icon = "crate_cosmic", name = "COSMIC CRATE", desc = "Best odds: Mythic & Secret relics!" },
-	{ key = "cosmiccrate5", id = 3743342650, price = 199, icon = "crate_cosmic", name = "5 COSMIC CRATES", desc = "Five of the luckiest crate" },
-	{ key = "vault", id = 3743356911, price = 149, icon = "crate_vault", name = "MYTHIC VAULT", desc = "Best crate odds in the game!" },
-	{ key = "keys5", id = 3743342675, price = 39, icon = "crate_gem", name = "5 GEM CRATES", desc = "Five free gem crates" },
-	{ key = "spins3", id = 3743379621, price = 29, icon = "icon_spin", name = "3 WHEEL SPINS", desc = "Three spins of the lucky wheel" },
-	{ key = "spins10", id = 3743379647, price = 79, icon = "icon_spin", name = "10 WHEEL SPINS", desc = "Ten spins: best value!" },
-	{ key = "perm_coins", id = 3743379670, price = 35, icon = "icon_coin", name = "PERMA COINS", desc = "+10% coins FOREVER (stacks 20x)" },
-	{ key = "perm_luck", id = 3743379703, price = 35, icon = "icon_clover", name = "PERMA CRATE LUCK", desc = "+15% crate luck FOREVER (stacks 10x)" },
-	{ key = "perm_gems", id = 3743379736, price = 35, icon = "icon_gem", name = "PERMA GEMS", desc = "+10% gems FOREVER (stacks 10x)" },
-	{ key = "minerpass", id = 3743379763, price = 499, icon = "icon_pass", name = "MINER PASS PREMIUM", desc = "This season's premium rewards + exclusive relics" },
-	{ key = "bpskip", id = 3743379789, price = 39, icon = "icon_pass", name = "+1 PASS TIER", desc = "Skip one Miner Pass tier" },
+	{ key = "megarush", id = 3743342399, price = 49, icon = "icon_fever", name = "2X COINS 15 MIN", desc = "x2 coins 15 min" },
+	{ key = "skipgolem", id = 3743342425, price = 29, icon = "golem", name = "SKIP GOLEM", desc = "beat the boss now" },
+	{ key = "skipzone", id = 3743342454, price = 79, icon = "icon_skip", name = "SKIP ZONE", desc = "next zone now" },
+	{ key = "gems", id = 3743342480, price = 49, icon = "icon_gem", name = "GEM POUCH", desc = "gems" },
+	{ key = "gemsbig", id = 3743342505, price = 299, icon = "icon_gift", name = "GEM CHEST", desc = "10x gems" },
+	{ key = "fever", id = 3743342529, price = 25, icon = "icon_fever", name = "FEVER NOW", desc = "fever now" },
+	{ key = "star", id = 3743342561, price = 19, icon = "lucky_star", name = "LUCKY STAR", desc = "lucky star now" },
+	{ key = "cooldowns", id = 3743342592, price = 15, icon = "icon_skills", name = "RECHARGE", desc = "reset skills" },
+	{ key = "cosmiccrate", id = 3743342625, price = 49, icon = "crate_cosmic", name = "COSMIC CRATE", desc = "best odds" },
+	{ key = "cosmiccrate5", id = 3743342650, price = 199, icon = "crate_cosmic", name = "5 COSMIC CRATES", desc = "5 cosmic crates" },
+	{ key = "vault", id = 3743356911, price = 149, icon = "crate_vault", name = "MYTHIC VAULT", desc = "top odds" },
+	{ key = "keys5", id = 3743342675, price = 39, icon = "crate_gem", name = "5 GEM CRATES", desc = "5 gem crates" },
+	{ key = "spins3", id = 3743379621, price = 29, icon = "icon_spin", name = "3 WHEEL SPINS", desc = "3 spins" },
+	{ key = "spins10", id = 3743379647, price = 79, icon = "icon_spin", name = "10 WHEEL SPINS", desc = "10 spins" },
+	{ key = "perm_coins", id = 3743379670, price = 49, icon = "icon_coin", name = "PERMA COINS", desc = "x2 coins" },
+	{ key = "perm_power", id = 3743603735, price = 49, icon = "skill_punch", name = "PERMA POWER", desc = "x2 boss damage" },
+	{ key = "perm_picks", id = 3743603714, price = 49, icon = "skill_multiball", name = "PERMA PICKAXES", desc = "+1 pickaxe" },
+	{ key = "perm_luck", id = 3743379703, price = 49, icon = "icon_clover", name = "PERMA LUCK", desc = "x1.5 crate luck" },
+	{ key = "perm_gems", id = 3743379736, price = 49, icon = "icon_gem", name = "PERMA GEMS", desc = "x1.5 gems" },
+	{ key = "minerpass", id = 3743379763, price = 499, icon = "icon_pass", name = "MINER PASS PREMIUM", desc = "premium rewards" },
+	{ key = "bpskip", id = 3743379789, price = 39, icon = "icon_pass", name = "+1 PASS TIER", desc = "+1 tier" },
 }
 -- v0.11 PERMANENT upgrades bought with Robux (never reset, not even by ascending)
+-- v0.12: big, compounding boosts. mult: per ^ level. add: per * level.
 Config.PermUpgrades = {
-	{ id = "coins", product = "perm_coins", name = "PERMA COINS", per = 0.10, max = 20, icon = "icon_coin", stat = "COINS" },
-	{ id = "luck", product = "perm_luck", name = "PERMA CRATE LUCK", per = 0.15, max = 10, icon = "icon_clover", stat = "CRATE LUCK" },
-	{ id = "gems", product = "perm_gems", name = "PERMA GEMS", per = 0.10, max = 10, icon = "icon_gem", stat = "GEMS" },
+	{ id = "coins", product = "perm_coins", name = "PERMA COINS", kind = "mult", per = 2, max = 5, icon = "icon_coin", stat = "COINS" },
+	{ id = "power", product = "perm_power", name = "PERMA POWER", kind = "mult", per = 2, max = 5, icon = "skill_punch", stat = "BOSS DAMAGE" },
+	{ id = "picks", product = "perm_picks", name = "PERMA PICKAXES", kind = "add", per = 1, max = 3, icon = "skill_multiball", stat = "PICKAXES" },
+	{ id = "gems", product = "perm_gems", name = "PERMA GEMS", kind = "mult", per = 1.5, max = 5, icon = "icon_gem", stat = "GEMS" },
+	{ id = "luck", product = "perm_luck", name = "PERMA LUCK", kind = "mult", per = 1.5, max = 5, icon = "icon_clover", stat = "CRATE LUCK" },
 }
+Config.PermById = {}
+for _, pu in Config.PermUpgrades do
+	Config.PermById[pu.id] = pu
+end
 -- store labels (honest: no fake "was" prices)
 Config.StoreTags = { x2coins = "MOST POPULAR", vip = "BEST VALUE", starter = "ONE TIME!", spins10 = "BEST VALUE", gemsbig = "BEST VALUE", minerpass = "SEASON" }
 
@@ -750,19 +759,19 @@ Config.RelicCollectionBonus = 0.03 -- +3% coins per different relic you own
 -- crates: luck pushes the odds toward rarer relics
 Config.Crates = {
 	-- coins: costMult x (cost of your next dig). luck grows +12% per zone for coin crates.
-	{ id = "miner", name = "MINER CRATE", currency = "coins", costMult = 0.2, icon = "crate_miner", luck = 1, desc = "Cheap. Deeper zones = luckier." },
-	{ id = "golden", name = "GOLDEN CRATE", currency = "coins", costMult = 1.5, icon = "crate_golden", luck = 4, unlockZone = 8, desc = "Pricey but much luckier." },
-	{ id = "gem", name = "GEM CRATE", currency = "gems", cost = 120, icon = "crate_gem", luck = 3, desc = "Free crates you earn open this one." },
-	{ id = "void", name = "VOID CRATE", currency = "gems", cost = 1500, icon = "crate_void", luck = 12, unlockZone = 14, desc = "Lots of gems, lots of luck." },
-	{ id = "stardust", name = "STARDUST CRATE", currency = "stardust", cost = 8, icon = "crate_stardust", luck = 30, unlockAsc = 1, desc = "Ascended miners only. Divine odds!" },
-	{ id = "backrooms", name = "BACKROOMS CRATE", currency = "coins", costMult = 0.5, icon = "crate_backrooms", luck = 3, world = "backrooms", desc = "Unlocks when you reach THE BACKROOMS. Exclusive loot!" },
-	{ id = "brainrot", name = "BRAINROT CRATE", currency = "coins", costMult = 0.5, icon = "crate_brainrot", luck = 3, world = "brainrot", desc = "Unlocks when you reach BRAINROT BAY. Exclusive loot!" },
-	{ id = "blocklands", name = "BLOCK CRATE", currency = "coins", costMult = 0.5, icon = "crate_blocklands", luck = 3, world = "blocklands", desc = "Unlocks when you reach BLOCKLANDS. Exclusive loot!" },
-	{ id = "pixel", name = "PIXEL CRATE", currency = "coins", costMult = 0.5, icon = "crate_pixel", luck = 3, world = "pixel", desc = "Unlocks when you reach PIXEL KINGDOM. Exclusive loot!" },
-	{ id = "orbit", name = "ORBIT CRATE", currency = "coins", costMult = 0.5, icon = "crate_orbit", luck = 3, world = "orbit", desc = "Unlocks when you reach ORBIT STATION. Exclusive loot!" },
-	{ id = "obby", name = "OBBY CRATE", currency = "coins", costMult = 0.5, icon = "crate_obby", luck = 3, world = "obby", desc = "Unlocks when you reach SKY OBBY. Exclusive loot!" },
-	{ id = "cosmic", name = "COSMIC CRATE", currency = "robux", product = "cosmiccrate", icon = "crate_cosmic", luck = 15, desc = "Store crate: great Mythic & Secret odds." },
-	{ id = "vault", name = "MYTHIC VAULT", currency = "robux", product = "vault", icon = "crate_vault", luck = 60, desc = "The best odds in the game. Divine hunters!" },
+	{ id = "miner", name = "MINER CRATE", currency = "coins", costMult = 0.2, icon = "crate_miner", luck = 1 },
+	{ id = "golden", name = "GOLDEN CRATE", currency = "coins", costMult = 1.5, icon = "crate_golden", luck = 4, unlockZone = 8 },
+	{ id = "gem", name = "GEM CRATE", currency = "gems", cost = 120, icon = "crate_gem", luck = 3 },
+	{ id = "void", name = "VOID CRATE", currency = "gems", cost = 1500, icon = "crate_void", luck = 12, unlockZone = 14 },
+	{ id = "stardust", name = "STARDUST CRATE", currency = "stardust", cost = 8, icon = "crate_stardust", luck = 30, unlockAsc = 1 },
+	{ id = "backrooms", name = "BACKROOMS CRATE", currency = "coins", costMult = 0.5, icon = "crate_backrooms", luck = 3, world = "backrooms" },
+	{ id = "brainrot", name = "BRAINROT CRATE", currency = "coins", costMult = 0.5, icon = "crate_brainrot", luck = 3, world = "brainrot" },
+	{ id = "blocklands", name = "BLOCK CRATE", currency = "coins", costMult = 0.5, icon = "crate_blocklands", luck = 3, world = "blocklands" },
+	{ id = "pixel", name = "PIXEL CRATE", currency = "coins", costMult = 0.5, icon = "crate_pixel", luck = 3, world = "pixel" },
+	{ id = "orbit", name = "ORBIT CRATE", currency = "coins", costMult = 0.5, icon = "crate_orbit", luck = 3, world = "orbit" },
+	{ id = "obby", name = "OBBY CRATE", currency = "coins", costMult = 0.5, icon = "crate_obby", luck = 3, world = "obby" },
+	{ id = "cosmic", name = "COSMIC CRATE", currency = "robux", product = "cosmiccrate", icon = "crate_cosmic", luck = 15 },
+	{ id = "vault", name = "MYTHIC VAULT", currency = "robux", product = "vault", icon = "crate_vault", luck = 60 },
 }
 Config.CrateZoneLuck = 0.085 -- +8.5% miner-crate luck per zone (21 zones)
 
@@ -799,6 +808,7 @@ Config.DefaultSettings = {
 	relicLook = true,
 	lowFx = false,
 	skipCrate = false,
+	tutorial = false, -- v0.12: finished the 4-step tutorial
 }
 
 -- LUCKY STARS fly across the board every so often. Click one for a random event.

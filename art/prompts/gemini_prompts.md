@@ -1,0 +1,348 @@
+# Plinko Miner: Gemini art prompts
+Every sheet uses the SAME style block so all art matches the boss sheet. Generate each sheet as a 1:1 square image at the largest size (2048x2048). Upload the sheets and they get sliced by `tools/dev/slice_sheet.py`.
+
+## Sheet 1: PICKAXES & BOARD THINGS
+
+```
+Create a single sprite sheet of 20 game items for a kids' Roblox mining game called "Plinko Miner". Arrange them in a perfect grid: 5 columns x 4 rows.
+
+ART STYLE (same for every item): detailed 64x64 pixel art in the style of a modern indie game, the same style as a set of chunky cartoon boss monsters. Bold 1-pixel dark outline, 4-5 tone shading lit from the top-left, bright rim light, saturated neon colors, a little sparkle/shine on shiny materials. Each item is a single object shown whole, centered in its own equal square cell, filling about 80% of the cell, with lots of empty space between cells so nothing touches or overlaps. Items that are tools or weapons point diagonally from bottom-left (handle) to top-right (head/tip). No text, no letters, no numbers (unless an item below says so), no shadows on the ground, no frames, no borders, no cell backgrounds.
+
+BACKGROUND: one flat, solid pure magenta (#FF00FF) behind everything, no gradients, no patterns. Do not use magenta anywhere on the items.
+
+All items are original creations, not based on any existing game, movie or brand. Toy-like and kid-friendly.
+
+The 20 items, left to right, top to bottom:
+Row 1:
+1. WOODEN PICKAXE: plain wooden handle, chipped wooden head
+2. STONE PICKAXE: wooden handle, rough grey stone head tied with rope
+3. IRON PICKAXE: wooden handle, shiny steel-grey head
+4. GOLDEN PICKAXE: gold head with a gleam, red leather grip
+5. DIAMOND PICKAXE: cyan faceted diamond head, dark handle
+Row 2:
+6. MYTHRIL PICKAXE: pale silver-green glowing metal head with runes
+7. STARFORGED PICKAXE: head forged from a glowing yellow star, starry trail
+8. COSMIC PICKAXE: deep blue nebula head full of tiny stars
+9. PLASMA PICKAXE: hot pink glowing energy head on a metal sci-fi handle
+10. RAINBOW PICKAXE: head striped in rainbow colors with sparkles
+Row 3:
+11. DRAGON PICKAXE: red dragon-scale head shaped like a dragon skull, horns
+12. OMEGA PICKAXE: white and gold heavy ornate head with a glowing core
+13. VOID PICKAXE: black head with purple glowing cracks and dark smoke
+14. CHRONO PICKAXE: brass clockwork head with a little clock face and gears
+15. INFINITY PICKAXE: glowing white-gold head shaped like an infinity loop, aura
+Row 4:
+16. TREASURE CHEST: wooden chest with gold trim, closed, slightly glowing gap
+17. GEM GOBLIN: tiny sneaky green goblin running with a sack of gems
+18. PINATA: colorful donkey-shaped party pinata
+19. LUCKY STAR: a smiling golden star with sparkles
+20. GOLD NUGGET: a shiny lumpy gold nugget
+```
+
+## Sheet 2: ORES
+
+```
+Create a single sprite sheet of 20 round ore blocks for a kids' Roblox mining game called "Plinko Miner". Every ore is a ROUND rock disc (a perfect circle, like a button seen from the front) made of stone with the ore crystals or veins embedded in it, so they can be used as round pegs on a plinko board. Arrange them in a perfect grid: 5 columns x 4 rows.
+
+ART STYLE (same for every item): detailed 64x64 pixel art in the style of a modern indie game, the same style as a set of chunky cartoon boss monsters. Bold 1-pixel dark outline, 4-5 tone shading lit from the top-left, bright rim light, saturated neon colors, a little sparkle/shine on shiny materials. Each item is a single object shown whole, centered in its own equal square cell, filling about 80% of the cell, with lots of empty space between cells so nothing touches or overlaps. Items that are tools or weapons point diagonally from bottom-left (handle) to top-right (head/tip). No text, no letters, no numbers (unless an item below says so), no shadows on the ground, no frames, no borders, no cell backgrounds.
+
+BACKGROUND: one flat, solid pure magenta (#FF00FF) behind everything, no gradients, no patterns. Do not use magenta anywhere on the items.
+
+All items are original creations, not based on any existing game, movie or brand. Toy-like and kid-friendly.
+
+The 20 items, left to right, top to bottom:
+Row 1:
+1. PLAIN ROCK: plain grey stone, a few cracks
+2. SOOTY COAL: grey stone with black coal lumps
+3. COPPER: stone with orange-copper chunks and green patina
+4. IRON: stone with beige-pink iron flecks
+5. GOLD: stone with bright shiny gold nuggets
+Row 2:
+6. SAPPHIRE: stone with deep blue faceted gems
+7. RUBY: stone with red faceted gems
+8. EMERALD: stone with green faceted gems
+9. DIAMOND: stone with pale cyan diamonds, sparkling
+10. AMETHYST: stone with purple crystal clusters
+Row 3:
+11. OBSIDIAN: glossy black-purple volcanic glass disc
+12. MYTHRIL: stone with glowing silver-green metal veins
+13. STARSTONE: dark blue stone with glowing yellow star crystals
+14. VOID CRYSTAL: black stone with swirling purple void crystals
+15. PRISMITE: white stone with rainbow prism crystals
+Row 4:
+16. CHRONIUM: bronze stone with tiny glowing clock gears inside
+17. OMEGANITE: white-gold glowing stone with an energy core
+18. BUBBLEGUMITE: pink candy rock with bubblegum bubbles
+19. ROBOTIUM: metal plate disc with bolts and teal glowing circuit lines
+20. INFINITITE: cosmic disc with glowing white-rainbow aura, the rarest ore
+```
+
+## Sheet 3: RELIC PICKAXES 1
+
+```
+Create a single sprite sheet of 20 collectible joke pickaxes and weapons for a kids' Roblox mining game called "Plinko Miner". Arrange them in a perfect grid: 5 columns x 4 rows.
+
+ART STYLE (same for every item): detailed 64x64 pixel art in the style of a modern indie game, the same style as a set of chunky cartoon boss monsters. Bold 1-pixel dark outline, 4-5 tone shading lit from the top-left, bright rim light, saturated neon colors, a little sparkle/shine on shiny materials. Each item is a single object shown whole, centered in its own equal square cell, filling about 80% of the cell, with lots of empty space between cells so nothing touches or overlaps. Items that are tools or weapons point diagonally from bottom-left (handle) to top-right (head/tip). No text, no letters, no numbers (unless an item below says so), no shadows on the ground, no frames, no borders, no cell backgrounds.
+
+BACKGROUND: one flat, solid pure magenta (#FF00FF) behind everything, no gradients, no patterns. Do not use magenta anywhere on the items.
+
+All items are original creations, not based on any existing game, movie or brand. Toy-like and kid-friendly.
+
+The 20 items, left to right, top to bottom:
+Row 1:
+1. BANANA BONKER: a pickaxe whose head is a banana
+2. FISHY SLAPPER: a pickaxe whose head is a floppy fish
+3. BAGUETTE BASHER: a pickaxe made of a baguette
+4. CANDY CANE CRUSHER: red and white candy cane pickaxe
+5. BONE BREAKER: a pickaxe made of bones
+Row 2:
+6. CACTUS POKER: a spiky green cactus pickaxe with a pink flower
+7. LIGHTNING LICKER: yellow lightning bolt shaped pickaxe crackling
+8. CRYSTAL CLEAVER: pickaxe with a big pink crystal head
+9. PIZZA PICK: pickaxe whose head is a cheesy pizza slice
+10. DRAGON TOOTH: a giant curved dragon fang on a handle
+Row 3:
+11. FROSTBITE AXE: icy blue axe with frost crystals
+12. ROBO DRILL 3000: chunky yellow robot hand drill
+13. GALAXY BRAIN: a pickaxe with a glowing galaxy-colored brain on top
+14. PHOENIX FEATHER: flaming orange-gold feather shaped blade
+15. SIR QUACKS-A-LOT: a golden rubber duck wearing a tiny knight helmet, on a stick
+Row 4:
+16. THE GOLDEN PLUNGER: a shiny golden toilet plunger
+17. THE DIVINE TOASTER: a glowing white-gold toaster with a halo and tiny wings
+18. COSMIC SPOON: a huge spoon filled with a swirling galaxy
+19. EXIT SIGN AXE: an axe whose blade is a glowing green emergency exit sign with a running-man pictogram (no letters)
+20. BUZZING LAMP: an old flickering ceiling tube lamp on a handle
+```
+
+## Sheet 4: RELIC PICKAXES 2
+
+```
+Create a single sprite sheet of 20 collectible rare weapons and pickaxes for a kids' Roblox mining game called "Plinko Miner". Weapons are cartoony toy-like collectibles. Arrange them in a perfect grid: 5 columns x 4 rows.
+
+ART STYLE (same for every item): detailed 64x64 pixel art in the style of a modern indie game, the same style as a set of chunky cartoon boss monsters. Bold 1-pixel dark outline, 4-5 tone shading lit from the top-left, bright rim light, saturated neon colors, a little sparkle/shine on shiny materials. Each item is a single object shown whole, centered in its own equal square cell, filling about 80% of the cell, with lots of empty space between cells so nothing touches or overlaps. Items that are tools or weapons point diagonally from bottom-left (handle) to top-right (head/tip). No text, no letters, no numbers (unless an item below says so), no shadows on the ground, no frames, no borders, no cell backgrounds.
+
+BACKGROUND: one flat, solid pure magenta (#FF00FF) behind everything, no gradients, no patterns. Do not use magenta anywhere on the items.
+
+All items are original creations, not based on any existing game, movie or brand. Toy-like and kid-friendly.
+
+The 20 items, left to right, top to bottom:
+Row 1:
+1. SNEAKERINI SMACKERINI: a pickaxe whose head is a chunky colorful sneaker (no brand logos)
+2. PICKAXINO CROCODILLO: a pickaxe whose head is a goofy green crocodile
+3. FOAM SWORD: a soft blue foam toy sword
+4. WATER BLASTER: a bright orange and green toy water gun
+5. PIRATE CUTLASS: curved pirate sword with a gold hand guard
+Row 2:
+6. FOAM DART BLASTER: chunky orange and blue toy foam dart blaster
+7. KATANA: a sleek katana with a red wrapped handle
+8. LASER PISTOL: a small white sci-fi pistol with a glowing blue tip
+9. FADE KARAMBIT: a curved hooked knife with a ring handle, blade with a pink-purple-yellow fade
+10. PLASMA SABER: a glowing blue energy sword with a metal hilt
+Row 3:
+11. GOLDEN HAND CANNON: a giant ornate gold pistol
+12. FROST SCYTHE: a big icy blue scythe with frost mist
+13. DRAGON KATANA: a katana with a red-gold blade and a dragon wrapped around it, flames
+14. CRYSTAL KARAMBIT: a curved hooked ring-knife made of glowing cyan crystal
+15. RAINBOW FADE KARAMBIT: a curved hooked ring-knife with a glowing rainbow fade blade, sparkles
+Row 4:
+16. THE BAN HAMMER: a giant glowing red and gold judge hammer crackling with lightning
+17. BLACK HOLE BLASTER: a sci-fi gun with a swirling black hole in its barrel
+18. CUBE CLEAVER: a blocky voxel sword made of cubes
+19. TNT LAUNCHER: a chunky launcher loaded with a red dynamite crate
+20. 8-BIT BLASTER: a retro pixel-style chunky ray blaster
+```
+
+## Sheet 5: RELICS 3, CARTS & BOARD BLOCKS
+
+```
+Create a single sprite sheet of 20 game items for a kids' Roblox mining game called "Plinko Miner". Arrange them in a perfect grid: 5 columns x 4 rows.
+
+ART STYLE (same for every item): detailed 64x64 pixel art in the style of a modern indie game, the same style as a set of chunky cartoon boss monsters. Bold 1-pixel dark outline, 4-5 tone shading lit from the top-left, bright rim light, saturated neon colors, a little sparkle/shine on shiny materials. Each item is a single object shown whole, centered in its own equal square cell, filling about 80% of the cell, with lots of empty space between cells so nothing touches or overlaps. Items that are tools or weapons point diagonally from bottom-left (handle) to top-right (head/tip). No text, no letters, no numbers (unless an item below says so), no shadows on the ground, no frames, no borders, no cell backgrounds.
+
+BACKGROUND: one flat, solid pure magenta (#FF00FF) behind everything, no gradients, no patterns. Do not use magenta anywhere on the items.
+
+All items are original creations, not based on any existing game, movie or brand. Toy-like and kid-friendly.
+
+The 20 items, left to right, top to bottom:
+Row 1:
+1. HERO'S PIXEL BLADE: a retro 8-bit hero sword with a blue hilt, shining
+2. RAY GUN: a retro 1950s silver ray gun with rings on the barrel
+3. ASTRO AXE: a white and orange space-suit themed axe with electric sparks
+4. CHECKPOINT FLAG: a green and white checkered flag on a pole
+5. GRAVITY HAMMER: a heavy dark hammer with a purple gravity vortex in its head
+Row 2:
+6. SEASON PICK: a purple and gold trophy-style pickaxe with a star
+7. SEASON SABER: a purple and gold energy saber with a star on the hilt
+8. CHAMPION KARAMBIT: a curved ring-knife made of gold with purple gems, champion style
+9. WOODEN MINECART: a minecart seen from the front-side, empty, on no rails
+10. STONE MINECART: minecart made of grey stone
+Row 3:
+11. IRON MINECART: riveted steel minecart
+12. GOLD MINECART: shiny gold minecart
+13. DIAMOND MINECART: cyan diamond minecart
+14. RAINBOW MINECART: rainbow striped minecart with sparkles
+15. COSMIC MINECART: dark blue minecart with nebula and stars
+Row 4:
+16. TNT BLOCK: a round red dynamite bundle with a lit fuse, seen from the front, round silhouette
+17. MYSTERY BLOCK: a round glowing golden block with a big star symbol
+18. CHECKPOINT: a round glowing green pad with a small checkered flag
+19. LAVA BRICK: a round red-orange glowing lava brick
+20. THE ENTITY: a tall shadowy silhouette creature with glowing white eyes, spooky but kid-friendly
+```
+
+## Sheet 6: NUGGET SKINS
+
+```
+Create a single sprite sheet of 20 collectible nugget skins for a kids' Roblox mining game called "Plinko Miner". Each is a small group of 2-3 little objects clustered together like a handful of loot. Arrange them in a perfect grid: 5 columns x 4 rows.
+
+ART STYLE (same for every item): detailed 64x64 pixel art in the style of a modern indie game, the same style as a set of chunky cartoon boss monsters. Bold 1-pixel dark outline, 4-5 tone shading lit from the top-left, bright rim light, saturated neon colors, a little sparkle/shine on shiny materials. Each item is a single object shown whole, centered in its own equal square cell, filling about 80% of the cell, with lots of empty space between cells so nothing touches or overlaps. Items that are tools or weapons point diagonally from bottom-left (handle) to top-right (head/tip). No text, no letters, no numbers (unless an item below says so), no shadows on the ground, no frames, no borders, no cell backgrounds.
+
+BACKGROUND: one flat, solid pure magenta (#FF00FF) behind everything, no gradients, no patterns. Do not use magenta anywhere on the items.
+
+All items are original creations, not based on any existing game, movie or brand. Toy-like and kid-friendly.
+
+The 20 items, left to right, top to bottom:
+Row 1:
+1. GOLD BARS: two little gold bars
+2. PIZZA SLICES: two tiny pizza slices
+3. CANDY DROPS: three wrapped candies
+4. CASH STACKS: two stacks of green cash (no numbers)
+5. GUMMY BEARS: three tiny colorful gummy bears
+Row 2:
+6. DIAMONDS: three sparkling cyan diamonds
+7. TINY DUCKIES: three tiny yellow rubber ducks
+8. GALAXY ORBS: three glowing galaxy marbles
+9. MYSTERY WATER: two small bottles of glowing almond-colored water
+10. BANANINO BONKOLINO: two goofy bananas with tiny faces
+Row 3:
+11. LOVE HEARTS: three shiny pink hearts
+12. SPOOKY SKULLS: three cute white skulls
+13. FIREBALLS: three little fireballs
+14. LIGHTNING ORBS: three electric blue orbs with sparks
+15. RAINBOW STARS: three rainbow sparkly stars
+Row 4:
+16. MINI BLACK HOLES: three tiny swirling black holes with purple rims
+17. GRASS CUBES: three little grass-topped dirt cubes
+18. PIXEL COINS: three retro 8-bit gold coins
+19. TINY PLANETS: three tiny colorful planets, one with a ring
+20. TROPHY NUGGETS: three tiny golden trophies
+```
+
+## Sheet 7: CRATES & CRITTERS
+
+```
+Create a single sprite sheet of 20 game items for a kids' Roblox mining game called "Plinko Miner". Crates are treasure crates seen from a 3/4 front view, all the same shape (a sturdy box with a lid and a lock), each with its own theme. Arrange them in a perfect grid: 5 columns x 4 rows.
+
+ART STYLE (same for every item): detailed 64x64 pixel art in the style of a modern indie game, the same style as a set of chunky cartoon boss monsters. Bold 1-pixel dark outline, 4-5 tone shading lit from the top-left, bright rim light, saturated neon colors, a little sparkle/shine on shiny materials. Each item is a single object shown whole, centered in its own equal square cell, filling about 80% of the cell, with lots of empty space between cells so nothing touches or overlaps. Items that are tools or weapons point diagonally from bottom-left (handle) to top-right (head/tip). No text, no letters, no numbers (unless an item below says so), no shadows on the ground, no frames, no borders, no cell backgrounds.
+
+BACKGROUND: one flat, solid pure magenta (#FF00FF) behind everything, no gradients, no patterns. Do not use magenta anywhere on the items.
+
+All items are original creations, not based on any existing game, movie or brand. Toy-like and kid-friendly.
+
+The 20 items, left to right, top to bottom:
+Row 1:
+1. MINER CRATE: plain wooden crate with iron corners
+2. GOLDEN CRATE: shiny gold crate
+3. GEM CRATE: purple crate studded with gems
+4. VOID CRATE: black crate leaking purple void smoke
+5. STARDUST CRATE: white crate with glowing stars
+Row 2:
+6. MYTHIC VAULT: a heavy red and gold vault safe with a round dial
+7. COSMIC CRATE: dark blue nebula crate glowing pink
+8. BACKROOMS CRATE: mustard-yellow wallpaper crate with a flickering lamp
+9. BRAINROT CRATE: wild crate covered in bananas, coffee cups and stickers
+10. BLOCK CRATE: crate made of grass-topped voxel cubes
+Row 3:
+11. PIXEL CRATE: retro 8-bit pixel crate in red and gold
+12. ORBIT CRATE: white sci-fi space capsule crate with blue lights
+13. OBBY CRATE: crate made of colorful red, yellow, green and blue bricks
+14. CUBE SLIME: a cute green cube-shaped slime
+15. CUBE BEE: a cute boxy little bee
+Row 4:
+16. SUPER STAR: a bouncing golden star with happy eyes
+17. UFO: a small silver flying saucer with green lights
+18. BLOCK BUDDY: a tiny cheerful character made of colored blocks
+19. SILLY BANANA: a banana with sunglasses
+20. COFFEE CUP: a cartoon coffee cup with arms
+```
+
+## Sheet 8: ICONS 1
+
+```
+Create a single sprite sheet of 20 menu icons for a kids' Roblox mining game called "Plinko Miner". Icons are bold, simple, very readable at small size, each one a single chunky symbol. Arrange them in a perfect grid: 5 columns x 4 rows.
+
+ART STYLE (same for every item): detailed 64x64 pixel art in the style of a modern indie game, the same style as a set of chunky cartoon boss monsters. Bold 1-pixel dark outline, 4-5 tone shading lit from the top-left, bright rim light, saturated neon colors, a little sparkle/shine on shiny materials. Each item is a single object shown whole, centered in its own equal square cell, filling about 80% of the cell, with lots of empty space between cells so nothing touches or overlaps. Items that are tools or weapons point diagonally from bottom-left (handle) to top-right (head/tip). No text, no letters, no numbers (unless an item below says so), no shadows on the ground, no frames, no borders, no cell backgrounds.
+
+BACKGROUND: one flat, solid pure magenta (#FF00FF) behind everything, no gradients, no patterns. Do not use magenta anywhere on the items.
+
+All items are original creations, not based on any existing game, movie or brand. Toy-like and kid-friendly.
+
+The 20 items, left to right, top to bottom:
+Row 1:
+1. COIN: shiny gold coin with a pickaxe emblem
+2. GEM: a bright blue faceted gem
+3. DIG: a shovel stuck in a pile of dirt with a down arrow
+4. CARTS: a minecart full of gold
+5. REBIRTH: two purple circular arrows around a sparkle
+Row 2:
+6. ASCEND: a glowing star with angel wings rising
+7. SKILLS: a lightning bolt fist
+8. TRAILS: a comet with a rainbow trail
+9. INDEX: an open book with a gem on its page
+10. STORE: a shopping bag with a gem
+Row 3:
+11. GIFT: a wrapped present box with a bow
+12. DAILY: a calendar page with a star
+13. QUESTS: a scroll with a checkmark
+14. GOALS: a red and white target with an arrow in the center
+15. LEADERBOARD: a gold trophy cup
+Row 4:
+16. SETTINGS: a grey cog wheel
+17. HELP: a speech bubble with a question mark
+18. LUCKY WHEEL: a colorful prize wheel
+19. PASS: a golden ticket with a star
+20. 2X BOOST: a glowing orange badge with the text "x2" (this icon may contain the text x2)
+```
+
+## Sheet 9: ICONS 2 & SKILLS
+
+```
+Create a single sprite sheet of 20 menu and skill icons for a kids' Roblox mining game called "Plinko Miner". Icons are bold, simple, very readable at small size, each one a single chunky symbol. Arrange them in a perfect grid: 5 columns x 4 rows.
+
+ART STYLE (same for every item): detailed 64x64 pixel art in the style of a modern indie game, the same style as a set of chunky cartoon boss monsters. Bold 1-pixel dark outline, 4-5 tone shading lit from the top-left, bright rim light, saturated neon colors, a little sparkle/shine on shiny materials. Each item is a single object shown whole, centered in its own equal square cell, filling about 80% of the cell, with lots of empty space between cells so nothing touches or overlaps. Items that are tools or weapons point diagonally from bottom-left (handle) to top-right (head/tip). No text, no letters, no numbers (unless an item below says so), no shadows on the ground, no frames, no borders, no cell backgrounds.
+
+BACKGROUND: one flat, solid pure magenta (#FF00FF) behind everything, no gradients, no patterns. Do not use magenta anywhere on the items.
+
+All items are original creations, not based on any existing game, movie or brand. Toy-like and kid-friendly.
+
+The 20 items, left to right, top to bottom:
+Row 1:
+1. LUCK: a green four-leaf clover
+2. SKIP: double fast-forward arrows
+3. FEVER: a hot pink flame
+4. PICKAXE PARTY: a bunch of small pickaxes flying out in a fan
+5. BOOM BOOM: a stick of red dynamite with a lit fuse
+Row 2:
+6. MONEY MADNESS: a pile of gold coins with sparkles
+7. GOLEM PUNCH: a big red boxing glove
+8. DRILLZILLA: a big spinning cyan drill bit
+9. MAGNET MANIA: a red and silver horseshoe magnet pulling gold
+10. SLOW-MO: a purple hourglass with motion lines
+Row 3:
+11. METEOR SHOWER: a flaming meteor falling
+12. VIP: a golden crown
+13. AUTO: a little robot hand with a play symbol
+14. LUCK BOOST: a glowing four-leaf clover with x2 sparkles (no text)
+15. COIN BOOST: a gold coin with a rocket flame
+Row 4:
+16. GEM BOOST: a blue gem with a rocket flame
+17. ROCK BUDDY: a goofy little grey rock with big eyes and tiny legs
+18. LOCKED: a chunky grey padlock
+19. CLAIM: a big green checkmark in a circle
+20. TUTORIAL: a glowing pointing hand cursor
+```
+
+## Re-rolling a single item
+
+If one item looks wrong, ask Gemini: *"Redo only item #N, same style, same magenta background, same size."* and upload the single image; it will be dropped into its slot.

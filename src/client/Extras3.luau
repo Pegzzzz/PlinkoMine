@@ -159,7 +159,6 @@ return function(UI)
 		Style.button({ AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -8, 1, -8), Size = UDim2.new(0.38, -8, 0, 40), Text = "+1 TIER R$ 39", TextSize = 8, Color = Colors.blue, Parent = head }, function()
 			self.app:buyProduct("bpskip")
 		end)
-		fit(label({ Size = UDim2.new(1, -4, 0, 26), Text = "EARN PASS POINTS: QUESTS, BOSSES, CRATES, LUCKY STARS, REBIRTHS AND JUST PLAYING.", TextSize = 8, TextWrapped = true, TextColor3 = Colors.textDim, LayoutOrder = 1, Parent = p }), 10)
 		self.passRows = {}
 		for t = 1, P.tiers do
 			local row = rowFrame(p, 56, 1 + t)
@@ -227,7 +226,6 @@ return function(UI)
 	---------------------------------------------------------------- PERMANENT UPGRADES (Robux)
 	function UI:buildPerm()
 		local p = self:page("perm")
-		fit(label({ Size = UDim2.new(1, -4, 0, 28), Text = "NEVER RESET: NOT BY REBIRTH, NOT BY ASCENDING. EACH PURCHASE IS ONE LEVEL.", TextSize = 8, TextWrapped = true, TextColor3 = Colors.textDim, LayoutOrder = 0, Parent = p }), 10)
 		self.permRows = {}
 		for i, pu in Config.PermUpgrades do
 			local row = rowFrame(p, 58, i)
@@ -251,7 +249,15 @@ return function(UI)
 		for _, pu in Config.PermUpgrades do
 			local r = self.permRows[pu.id]
 			local n = (st.perm or {})[pu.id] or 0
-			r.lv.Text = "LV " .. n .. "/" .. pu.max .. "   NOW +" .. math.floor(n * pu.per * 100 + 0.5) .. "% " .. pu.stat .. (n < pu.max and ("  >  +" .. math.floor((n + 1) * pu.per * 100 + 0.5) .. "%") or "")
+			n = math.min(n, pu.max)
+			local function val(k)
+				if pu.kind == "add" then
+					return "+" .. (pu.per * k)
+				end
+				local v = pu.per ^ k
+				return "x" .. (v == math.floor(v) and tostring(v) or string.format("%.1f", v))
+			end
+			r.lv.Text = val(n) .. " " .. pu.stat .. (n < pu.max and ("  >  " .. val(n + 1)) or "") .. "\n" .. string.rep("*", n) .. string.rep("-", pu.max - n)
 			local price
 			for _, p in Config.Products do
 				if p.key == pu.product then
@@ -265,12 +271,7 @@ return function(UI)
 
 	---------------------------------------------------------------- REBIRTH vs ASCEND explainer + milestones
 	function UI:buildMilestones()
-		local rp = self:page("rebirth")
-		local r1 = rowFrame(rp, 44, -1)
-		fit(label({ Position = UDim2.fromOffset(8, 2), Size = UDim2.new(1, -16, 1, -4), Text = "REBIRTH = SMALL RESET (ZONE, COINS, UPGRADES) FOR GEMS. GEMS BUY PERKS THAT MAKE EVERY RUN FASTER.", TextSize = 8, TextWrapped = true, TextColor3 = Colors.gem, Parent = r1 }), 10)
 		local ap = self:page("ascend")
-		local r2 = rowFrame(ap, 44, -1)
-		fit(label({ Position = UDim2.fromOffset(8, 2), Size = UDim2.new(1, -16, 1, -4), Text = "ASCEND = THE BIG RESET (EVEN GEMS + PERKS) FOR STARDUST. EACH ASCENSION ALSO CHANGES HOW YOUR RUNS START (MILESTONES BELOW).", TextSize = 8, TextWrapped = true, TextColor3 = C(255, 240, 150), Parent = r2 }), 10)
 		fit(label({ Size = UDim2.new(1, -4, 0, 22), Text = "ASCENSION MILESTONES", TextSize = 10, TextColor3 = C(255, 240, 150), LayoutOrder = 100, Parent = ap }), 14)
 		self.milestoneRows = {}
 		for i, m in Config.AscendMilestones do

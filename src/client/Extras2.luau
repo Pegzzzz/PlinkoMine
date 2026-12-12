@@ -168,7 +168,6 @@ return function(UI)
 			local w = Config.WorldById[theme]
 			task.delay(2.6, function()
 				self:showBanner("THEMED ZONE: " .. w.name .. "!", w.tint)
-				self:toast(w.desc, w.tint)
 				self.app.board:celebrate(w.tint, 50)
 			end)
 		end
@@ -187,6 +186,87 @@ return function(UI)
 			return "ALL THEMED ZONES FOUND!"
 		end
 		return "NEXT THEMED ZONE: " .. w.name .. " (ZONE " .. w.unlock .. ")"
+	end
+
+	---------------------------------------------------------------- v0.12 TUTORIAL (4 steps, no walls of text)
+	-- a pointing hand on the thing to press + 2 words on the board. Done once, saved in settings.
+	local TUTORIAL = {
+		{ text = "TAP TO DROP", target = "board", done = function(st) return (st.totalMined or 0) > 0 end },
+		{ text = "UPGRADE!", target = "shop", done = function(st)
+			for _, v in st.upgrades or {} do
+				if v > 0 then
+					return true
+				end
+			end
+			return false
+		end },
+		{ text = "DIG DEEPER!", target = "dig", done = function(st) return st.digging or (st.zone or 1) >= 2 end },
+		{ text = "BEAT THE BOSS!", target = "boss", done = function(st) return (st.zone or 1) >= 2 end },
+	}
+
+	function UI:tutorialHand()
+		if not self.tutHand then
+			self.tutHand = make("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(40, 40), BackgroundTransparency = 1, Text = "\u{1F449}", TextSize = 30, ZIndex = 50, Font = Enum.Font.GothamBold, TextColor3 = Colors.text })
+			self.tutScale = make("UIScale", { Parent = self.tutHand })
+			task.spawn(function()
+				local t = 0
+				while self.tutHand do
+					t += task.wait()
+					self.tutScale.Scale = 1 + 0.15 * math.sin(t * 7)
+				end
+			end)
+		end
+		return self.tutHand
+	end
+
+	function UI:tutorialStep()
+		local app = self.app
+		local st = app.state
+		if not st or not app.settings or app.settings.tutorial then
+			return
+		end
+		-- veterans skip it
+		if (st.bestZone or 1) > 2 or (st.rebirths or 0) > 0 then
+			app:setSetting("tutorial", true)
+			return
+		end
+		local step
+		for i, s in TUTORIAL do
+			if not s.done(st) then
+				step = i
+				break
+			end
+		end
+		local hand = self:tutorialHand()
+		if not step then
+			hand:Destroy()
+			self.tutHand = nil
+			self.hint.Text = "TAP TO DROP"
+			self.hint.Visible = not app.stats.autoDrop
+			app:setSetting("tutorial", true)
+			self:showBanner("YOU GOT IT!", Colors.neon)
+			return
+		end
+		local s = TUTORIAL[step]
+		self.hint.Text = s.text
+		self.hint.Visible = true
+		if s.target == "board" then
+			hand.Text = "\u{1F447}"
+			hand.Parent = self.boardFrame
+			hand.Position = UDim2.new(0.5, 0, 0, 34)
+			hand.Visible = not app.stats.autoDrop
+		elseif s.target == "boss" then
+			hand.Text = "\u{1F447}"
+			hand.Parent = self.boardFrame
+			hand.Position = UDim2.new(0.5, 0, 0.32, 0)
+			hand.Visible = true
+		else
+			local sec = self.sections[s.target]
+			hand.Text = "\u{1F449}"
+			hand.Parent = sec and sec.header or nil
+			hand.Position = UDim2.new(1, -70, 0.5, 0)
+			hand.Visible = true
+		end
 	end
 
 	function UI:formatGemsShort(n)

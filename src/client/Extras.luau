@@ -110,15 +110,14 @@ return function(UI)
 		info.LayoutOrder = -1
 
 		for i, cr in Config.Crates do
-			local row = rowFrame(p, 62, i)
-			Style.image({ Position = UDim2.fromOffset(6, 7), Size = UDim2.fromOffset(48, 48), Parent = row }, cr.icon, Colors.gold)
-			fit(label({ Position = UDim2.fromOffset(60, 4), Size = UDim2.new(1, -164, 0, 18), Text = cr.name, TextSize = 11, TextColor3 = cr.currency == "robux" and Colors.gem or (cr.world and Config.WorldById[cr.world].tint or Colors.text), TextXAlignment = Enum.TextXAlignment.Left, Parent = row }), 14)
-			local odds = fit(label({ Position = UDim2.fromOffset(60, 22), Size = UDim2.new(1, -164, 0, 14), Text = "", TextSize = 8, TextColor3 = Colors.textDim, TextXAlignment = Enum.TextXAlignment.Left, RichText = true, Parent = row }), 10)
-			local desc = fit(label({ Position = UDim2.fromOffset(60, 38), Size = UDim2.new(1, -164, 0, 14), Text = cr.desc, TextSize = 8, TextColor3 = Colors.textDim, TextXAlignment = Enum.TextXAlignment.Left, Parent = row }), 10)
+			local row = rowFrame(p, 56, i)
+			Style.image({ Position = UDim2.fromOffset(6, 4), Size = UDim2.fromOffset(48, 48), Parent = row }, cr.icon, Colors.gold)
+			fit(label({ Position = UDim2.fromOffset(60, 8), Size = UDim2.new(1, -164, 0, 18), Text = cr.name, TextSize = 11, TextColor3 = cr.currency == "robux" and Colors.gem or (cr.world and Config.WorldById[cr.world].tint or Colors.text), TextXAlignment = Enum.TextXAlignment.Left, Parent = row }), 14)
+			local odds = fit(label({ Position = UDim2.fromOffset(60, 30), Size = UDim2.new(1, -164, 0, 14), Text = "", TextSize = 8, TextColor3 = Colors.textDim, TextXAlignment = Enum.TextXAlignment.Left, RichText = true, Parent = row }), 10)
 			local btn, recolor = Style.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -6, 0.5, 0), Size = UDim2.fromOffset(96, 44), Text = "OPEN", TextSize = 9, Parent = row }, function()
 				self.app:openCrate(cr.id)
 			end)
-			self.crateRows[cr.id] = { row = row, odds = odds, desc = desc, btn = btn, recolor = recolor }
+			self.crateRows[cr.id] = { row = row, odds = odds, btn = btn, recolor = recolor }
 		end
 
 		-- auto open (game pass) + skip animation
@@ -147,10 +146,10 @@ return function(UI)
 			self:refreshRelics()
 		end)
 
-		fit(label({ Size = UDim2.new(1, -4, 0, 20), Text = "RELIC PICKAXES (TAP TO EQUIP)", TextSize = 10, TextColor3 = Colors.gem, LayoutOrder = 21, Parent = p }), 13)
+		fit(label({ Size = UDim2.new(1, -4, 0, 20), Text = "RELICS", TextSize = 10, TextColor3 = Colors.gem, LayoutOrder = 21, Parent = p }), 13)
 		local grid = make("Frame", { Size = UDim2.new(1, -4, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = 22, Parent = p })
 		make("UIGridLayout", { CellSize = UDim2.fromOffset(74, 94), CellPadding = UDim2.fromOffset(4, 6), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center, Parent = grid })
-		fit(label({ Size = UDim2.new(1, -4, 0, 30), Text = "NUGGET SKINS (1 EQUIPPED): CHANGE HOW EVERY NUGGET LOOKS", TextSize = 9, TextColor3 = Colors.gold, TextWrapped = true, LayoutOrder = 23, Parent = p }), 12)
+		fit(label({ Size = UDim2.new(1, -4, 0, 20), Text = "NUGGET SKINS", TextSize = 9, TextColor3 = Colors.gold, TextWrapped = true, LayoutOrder = 23, Parent = p }), 12)
 		local grid2 = make("Frame", { Size = UDim2.new(1, -4, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = 24, Parent = p })
 		make("UIGridLayout", { CellSize = UDim2.fromOffset(74, 94), CellPadding = UDim2.fromOffset(4, 6), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center, Parent = grid2 })
 		for i, rel in Config.Relics do
@@ -227,7 +226,7 @@ return function(UI)
 
 		local passes = st.passes or {}
 		if not passes.autoopen then
-			self.autoOpenBtn.Text = "AUTO OPEN (GAME PASS)"
+			self.autoOpenBtn.Text = "AUTO OPEN (LOCKED)"
 			self.autoOpenRecolor(Colors.grey)
 		elseif app.autoOpen then
 			self.autoOpenBtn.Text = "AUTO: " .. Stats.crateById(app.autoOpen).name
@@ -318,7 +317,7 @@ return function(UI)
 		local box = Style.panel({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(640, 300), ZIndex = 41, Edge = Colors.gold, Parent = shade })
 		local sc = make("UIScale", { Parent = box })
 		local title = label({ Position = UDim2.fromOffset(0, 10), Size = UDim2.new(1, 0, 0, 28), Text = "", TextSize = 18, TextColor3 = Colors.gold, ZIndex = 42, Parent = box })
-		local hint = label({ Position = UDim2.fromOffset(0, 36), Size = UDim2.new(1, 0, 0, 14), Text = "CLICK ANYWHERE TO SKIP", TextSize = 8, TextColor3 = Colors.textDim, ZIndex = 42, Parent = box })
+		local hint = label({ Position = UDim2.fromOffset(0, 36), Size = UDim2.new(1, 0, 0, 14), Text = "TAP TO SKIP", TextSize = 8, TextColor3 = Colors.textDim, ZIndex = 42, Parent = box })
 		local rows = make("Frame", { Position = UDim2.fromOffset(16, 54), Size = UDim2.new(1, -32, 1, -112), BackgroundTransparency = 1, ZIndex = 42, Parent = box })
 		make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = rows })
 		local okBtn = Style.button({ AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(0.5, -6, 1, -10), Size = UDim2.fromOffset(170, 42), Text = "NICE!", TextSize = 12, ZIndex = 42, Parent = box }, function()
@@ -342,7 +341,7 @@ return function(UI)
 				self:finishReels()
 			end
 			self:hideCrateReveal()
-			self:toast("CRATE ANIMATION HIDDEN. TURN IT BACK ON IN RELICS OR SETTINGS", Colors.blue)
+			self:toast("ANIMATION HIDDEN", Colors.blue)
 			self:refresh()
 		end)
 		-- spinning light rays behind the box for big pulls
@@ -662,7 +661,6 @@ return function(UI)
 			end)
 			self.giftCells[i] = { cell = cell, timer = timer, stroke = stroke }
 		end
-		fit(label({ Size = UDim2.new(1, -4, 0, 22), Text = "FREE GIFTS FOR PLAYING! THEY RESET EVERY TIME YOU JOIN.", TextSize = 8, TextColor3 = Colors.textDim, TextWrapped = true, LayoutOrder = 2, Parent = p }), 10)
 	end
 
 	function UI:giftState(i)
@@ -719,7 +717,6 @@ return function(UI)
 			end)
 			self.questRows[i] = { text = text, fill = fill, prog = prog, btn = btn, recolor = recolor }
 		end
-		fit(label({ Size = UDim2.new(1, -4, 0, 30), Text = "EACH QUEST: GEMS + 1 FREE GEM CRATE.\nFINISH ALL 3 FOR +" .. Config.QuestReward.bonusKeys .. " BONUS CRATES!", TextSize = 8, TextColor3 = Colors.gem, TextWrapped = true, LayoutOrder = 9, Parent = p }), 11)
 	end
 
 	function UI:claimableQuests()
@@ -799,7 +796,7 @@ return function(UI)
 			row.Visible = false
 			self.boardRows[i] = { row = row, rank = rank, av = av, name = name, val = val }
 		end
-		self.boardEmpty = fit(label({ Size = UDim2.new(1, -4, 0, 40), Text = "LOADING... (LEADERBOARDS UPDATE EVERY 2 MINUTES)", TextSize = 8, TextColor3 = Colors.textDim, TextWrapped = true, LayoutOrder = 40, Parent = p }), 11)
+		self.boardEmpty = fit(label({ Size = UDim2.new(1, -4, 0, 40), Text = "LOADING...", TextSize = 8, TextColor3 = Colors.textDim, TextWrapped = true, LayoutOrder = 40, Parent = p }), 11)
 	end
 
 	function UI:refreshBoards()
@@ -842,7 +839,7 @@ return function(UI)
 		{ key = "popups", name = "SMALL NUMBER POPUPS" },
 		{ key = "shake", name = "SCREEN SHAKE" },
 		{ key = "lowFx", name = "LOW EFFECTS (FASTER)" },
-		{ key = "relicLook", name = "PICKAXES LOOK LIKE MY RELIC" },
+		{ key = "relicLook", name = "SHOW RELIC LOOK" },
 		{ key = "skipCrate", name = "HIDE CRATE ANIMATION" },
 	}
 
