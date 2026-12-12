@@ -1802,7 +1802,7 @@ function Board:clickable(name, size, color, onClick)
 		Size = UDim2.fromOffset(size, size),
 		BackgroundTransparency = 1,
 		Image = Style.imageId(name) or "",
-		ResampleMode = Enum.ResamplerMode.Pixelated,
+		ResampleMode = Enum.ResamplerMode.Default,
 		ZIndex = 10,
 		Parent = self.world,
 	})

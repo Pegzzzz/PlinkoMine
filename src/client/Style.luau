@@ -8,8 +8,14 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 local C = Color3.fromRGB
 local Style = {}
 
-Style.Font = Enum.Font.FredokaOne
+-- v0.13 fonts: chunky cartoon display face for buttons/titles, rounded heavy sans for body text
+Style.Font = Enum.Font.FredokaOne -- legacy fallback
+Style.TitleFont = Font.new("rbxasset://fonts/families/LuckiestGuy.json", Enum.FontWeight.Regular)
+Style.BodyFont = Font.new("rbxasset://fonts/families/Nunito.json", Enum.FontWeight.Heavy)
+Style.TitleMin = 15 -- base TextSize at/above which labels use the display face
 Style.TextScale = 1.3 -- sizes in the code were picked for the old pixel font
+-- old tiny pixel sprites that should stay crisp; everything else is high-res painted art
+Style.PixelArt = { nug_brick = true, golem = true }
 
 Style.Colors = {
 	panel = C(34, 22, 72),
@@ -122,11 +128,14 @@ end
 
 function Style.label(props)
 	props.BackgroundTransparency = 1
-	props.Font = props.Font or Style.Font
+	local base = props.TextSize or 12
+	if props.Font == nil and props.FontFace == nil then
+		props.FontFace = base >= Style.TitleMin and Style.TitleFont or Style.BodyFont
+	end
 	props.TextColor3 = props.TextColor3 or Style.Colors.text
 	props.TextStrokeTransparency = props.TextStrokeTransparency or 0.2
 	props.TextStrokeColor3 = props.TextStrokeColor3 or Style.Colors.outline
-	props.TextSize = math.floor((props.TextSize or 12) * Style.TextScale)
+	props.TextSize = math.floor(base * Style.TextScale)
 	return make("TextLabel", props)
 end
 
@@ -136,12 +145,17 @@ function Style.button(props, onClick)
 	props.Color = nil
 	props.BackgroundColor3 = color
 	props.AutoButtonColor = false
-	props.Font = Style.Font
+	props.FontFace = Style.TitleFont
 	props.TextColor3 = props.TextColor3 or Style.Colors.text
 	props.TextStrokeTransparency = 0.1
 	props.TextStrokeColor3 = Style.Colors.outline
 	props.TextSize = math.floor((props.TextSize or 12) * Style.TextScale)
 	local b = make("TextButton", props)
+	-- display face is wide: shrink to fit narrow buttons instead of overflowing
+	if not b.TextScaled then
+		b.TextScaled = true
+		make("UITextSizeConstraint", { MaxTextSize = props.TextSize, Parent = b })
+	end
 	Style.corner(b, 8)
 	Style.stroke(b, 2.5)
 	gloss(b)
@@ -179,7 +193,7 @@ function Style.image(props, name, fallback)
 	props.BackgroundTransparency = id and 1 or 0
 	props.BackgroundColor3 = fallback or C(160, 160, 170)
 	props.Image = id or ""
-	props.ResampleMode = Enum.ResamplerMode.Pixelated
+	props.ResampleMode = Style.PixelArt[name] and Enum.ResamplerMode.Pixelated or Enum.ResamplerMode.Default
 	local im = make("ImageLabel", props)
 	return im
 end

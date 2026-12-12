@@ -222,7 +222,7 @@ return function(UI)
 
 	function UI:tutorialHand()
 		if not self.tutHand then
-			self.tutHand = make("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(40, 40), BackgroundTransparency = 1, Text = "\u{1F449}", TextSize = 30, ZIndex = 50, Font = Enum.Font.GothamBold, TextColor3 = Colors.text })
+			self.tutHand = Style.image({ AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(48, 48), ZIndex = 50 }, "icon_play", Colors.text)
 			self.tutScale = make("UIScale", { Parent = self.tutHand })
 			task.spawn(function()
 				local t = 0
@@ -267,18 +267,18 @@ return function(UI)
 		self.hint.Text = s.text
 		self.hint.Visible = true
 		if s.target == "board" then
-			hand.Text = "\u{1F447}"
+			hand.Rotation = 180
 			hand.Parent = self.boardFrame
 			hand.Position = UDim2.new(0.5, 0, 0, 34)
 			hand.Visible = not app.stats.autoDrop
 		elseif s.target == "boss" then
-			hand.Text = "\u{1F447}"
+			hand.Rotation = 180
 			hand.Parent = self.boardFrame
 			hand.Position = UDim2.new(0.5, 0, 0.32, 0)
 			hand.Visible = true
 		else
 			local sec = self.sections[s.target]
-			hand.Text = "\u{1F449}"
+			hand.Rotation = 90
 			hand.Parent = sec and sec.header or nil
 			hand.Position = UDim2.new(1, -70, 0.5, 0)
 			hand.Visible = true
