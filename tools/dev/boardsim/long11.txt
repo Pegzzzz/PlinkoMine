@@ -1,0 +1,162 @@
+t=  0m Z1 R0 lvl 1 WOODEN     coins=      0 gems=  0 dur=5 veins=6 prosp=0 picks=1 fort=0 carts=[0,0,0,0,0,0,0,0,0,0,0,0,0] hits=0 hauls=0(0) catch=0
+  >> STONE pick (R0)            at 0m52s  (lvl 2)
+  >> zone 2 (R0)                at 4m09s  (lvl 6)
+  >> IRON pick (R0)             at 4m35s  (lvl 7)
+t=  5m Z2 R0 lvl 8 IRON       coins=  2.61K gems=  4 dur=16 veins=39 prosp=8 picks=4 fort=5 carts=[7,8,8,8,8,8,8,8,8,8,8,7,7] hits=2499 hauls=19(30.4K) catch=117K
+  >> GOLDEN pick (R0)           at 5m27s  (lvl 9)
+  >> zone 3 (R0)                at 5m31s  (lvl 9)
+  ## REBIRTH #1 at 5m31s zone=3 runCoins=2.17M gems+8 level=9
+  >> STONE pick (R1)            at 5m33s  (lvl 9)
+  >> IRON pick (R1)             at 5m33s  (lvl 9)
+  >> zone 2 (R1)                at 5m43s  (lvl 9)
+  >> GOLDEN pick (R1)           at 6m11s  (lvl 10)
+  >> zone 3 (R1)                at 6m17s  (lvl 10)
+  >> zone 4 (R1)                at 7m06s  (lvl 13)
+  >> DIAMOND pick (R1)          at 7m09s  (lvl 14)
+  >> zone 5 (R1)                at 8m01s  (lvl 18)
+  >> MYTHRIL pick (R1)          at 8m29s  (lvl 22)
+  >> zone 6 (R1)                at 9m56s  (lvl 29)
+t= 10m Z6 R1 lvl29 MYTHRIL    coins=  1.62B gems= 31 dur=34 veins=75 prosp=30 picks=7 fort=17 carts=[30,31,31,31,31,31,31,31,31,31,31,30,30] hits=24942 hauls=617(33.3B) catch=21.7B
+  ## REBIRTH #2 at 10m33s zone=6 runCoins=256B gems+410 level=33
+  >> STONE pick (R2)            at 10m35s  (lvl 33)
+  >> IRON pick (R2)             at 10m35s  (lvl 33)
+  >> GOLDEN pick (R2)           at 10m35s  (lvl 33)
+  >> DIAMOND pick (R2)          at 10m35s  (lvl 33)
+  >> zone 2 (R2)                at 10m35s  (lvl 33)
+  >> MYTHRIL pick (R2)          at 10m37s  (lvl 33)
+  >> zone 3 (R2)                at 10m37s  (lvl 33)
+  >> zone 4 (R2)                at 10m40s  (lvl 33)
+  >> zone 5 (R2)                at 10m51s  (lvl 33)
+  >> zone 6 (R2)                at 11m49s  (lvl 40)
+  >> STARFORGED pick (R2)       at 12m05s  (lvl 42)
+  >> zone 7 (R2)                at 14m24s  (lvl 55)
+t= 15m Z7 R2 lvl59 STARFORGED coins=   198B gems= 53 dur=37 veins=90 prosp=34 picks=7 fort=19 carts=[38,38,39,39,39,39,39,39,39,39,39,38,38] hits=66238 hauls=1615(2.61T) catch=1.53T
+  ## REBIRTH #3 at 15m34s zone=7 runCoins=7.48T gems+1264 level=62
+  >> STONE pick (R3)            at 15m36s  (lvl 62)
+  >> IRON pick (R3)             at 15m36s  (lvl 62)
+  >> GOLDEN pick (R3)           at 15m36s  (lvl 62)
+  >> DIAMOND pick (R3)          at 15m36s  (lvl 62)
+  >> MYTHRIL pick (R3)          at 15m36s  (lvl 62)
+  >> zone 2 (R3)                at 15m36s  (lvl 62)
+  >> zone 3 (R3)                at 15m39s  (lvl 62)
+  >> zone 4 (R3)                at 15m41s  (lvl 62)
+  >> zone 5 (R3)                at 15m48s  (lvl 62)
+  >> zone 6 (R3)                at 16m16s  (lvl 63)
+  >> STARFORGED pick (R3)       at 16m31s  (lvl 65)
+  >> zone 7 (R3)                at 17m12s  (lvl 68)
+  >> COSMIC pick (R3)           at 19m24s  (lvl 79)
+t= 20m Z7 R3 lvl82 COSMIC     coins=   667B gems= 95 dur=37 veins=96 prosp=34 picks=7 fort=19 carts=[42,43,43,43,43,43,43,43,43,43,43,43,42] hits=109703 hauls=2688(30.6T) catch=17.8T
+  >> zone 8 (R3)                at 22m20s  (lvl 90)
+  ## REBIRTH #4 at 22m21s zone=8 runCoins=70.4T gems+2669 level=90
+  >> STONE pick (R4)            at 22m23s  (lvl 90)
+  >> IRON pick (R4)             at 22m23s  (lvl 90)
+  >> GOLDEN pick (R4)           at 22m23s  (lvl 90)
+  >> DIAMOND pick (R4)          at 22m23s  (lvl 90)
+  >> MYTHRIL pick (R4)          at 22m23s  (lvl 90)
+  >> zone 2 (R4)                at 22m26s  (lvl 90)
+  >> zone 3 (R4)                at 22m29s  (lvl 90)
+  >> zone 4 (R4)                at 22m29s  (lvl 90)
+  >> zone 5 (R4)                at 22m38s  (lvl 91)
+  >> zone 6 (R4)                at 22m57s  (lvl 91)
+  >> STARFORGED pick (R4)       at 23m10s  (lvl 92)
+  >> zone 7 (R4)                at 23m51s  (lvl 94)
+  >> COSMIC pick (R4)           at 24m53s  (lvl 98)
+t= 25m Z7 R4 lvl99 COSMIC     coins=  2.24T gems=241 dur=37 veins=102 prosp=34 picks=7 fort=19 carts=[42,42,42,43,43,43,43,43,43,43,42,42,42] hits=152264 hauls=3747(73.4T) catch=42T
+  >> zone 8 (R4)                at 27m11s  (lvl 106)
+t= 30m Z8 R4 lvl118 COSMIC     coins=  15.9T gems=251 dur=41 veins=102 prosp=38 picks=8 fort=21 carts=[47,47,48,48,48,48,48,48,48,48,47,47,47] hits=203621 hauls=4975(370T) catch=197T
+t= 35m Z8 R4 lvl135 COSMIC     coins=    35T gems=251 dur=41 veins=102 prosp=38 picks=8 fort=21 carts=[49,49,50,50,50,50,50,50,50,50,49,49,49] hits=261804 hauls=6288(988T) catch=531T
+  >> PLASMA pick (R4)           at 37m44s  (lvl 144)
+t= 40m Z8 R4 lvl150 PLASMA     coins=   459T gems=251 dur=41 veins=102 prosp=38 picks=8 fort=21 carts=[49,49,50,50,50,50,50,50,50,50,50,49,49] hits=321661 hauls=7594(1.61Qa) catch=883T
+  >> zone 9 (R4)                at 41m10s  (lvl 153)
+  ## REBIRTH #5 at 41m12s zone=9 runCoins=2.63Qa gems+8929 level=153
+  >> STONE pick (R5)            at 41m14s  (lvl 153)
+  >> IRON pick (R5)             at 41m14s  (lvl 153)
+  >> GOLDEN pick (R5)           at 41m14s  (lvl 153)
+  >> DIAMOND pick (R5)          at 41m14s  (lvl 153)
+  >> MYTHRIL pick (R5)          at 41m14s  (lvl 153)
+  >> STARFORGED pick (R5)       at 41m14s  (lvl 153)
+  >> zone 2 (R5)                at 41m14s  (lvl 153)
+  >> zone 3 (R5)                at 41m16s  (lvl 153)
+  >> zone 4 (R5)                at 41m18s  (lvl 153)
+  >> zone 5 (R5)                at 41m21s  (lvl 153)
+  >> zone 6 (R5)                at 41m25s  (lvl 153)
+  >> zone 7 (R5)                at 42m04s  (lvl 154)
+  >> COSMIC pick (R5)           at 42m47s  (lvl 156)
+  >> zone 8 (R5)                at 44m13s  (lvl 159)
+t= 45m Z8 R5 lvl161 COSMIC     coins=  13.3T gems=144 dur=41 veins=102 prosp=38 picks=8 fort=21 carts=[46,46,47,47,47,47,47,47,47,47,47,46,46] hits=370353 hauls=8728(1.94Qa) catch=1.07Qa
+  >> PLASMA pick (R5)           at 49m52s  (lvl 173)
+t= 50m Z8 R5 lvl174 PLASMA     coins=    34T gems=144 dur=41 veins=102 prosp=38 picks=8 fort=21 carts=[49,49,50,50,50,50,50,50,50,50,50,49,49] hits=428451 hauls=10037(3.04Qa) catch=1.66Qa
+  >> zone 9 (R5)                at 52m09s  (lvl 179)
+t= 55m Z9 R5 lvl188 PLASMA     coins=   130T gems=155 dur=44 veins=102 prosp=42 picks=9 fort=23 carts=[52,52,53,53,53,53,53,53,53,53,53,52,52] hits=496417 hauls=11430(7.38Qa) catch=4.22Qa
+t= 60m Z9 R5 lvl202 PLASMA     coins=   548T gems=155 dur=44 veins=102 prosp=42 picks=9 fort=23 carts=[53,54,54,54,54,54,55,54,54,54,54,54,53] hits=570111 hauls=12900(15.7Qa) catch=9.01Qa
+   digging z10 golemHp=51.7M dmg=75.6K golems=36
+  >> zone 10 (R5)               at 61m08s  (lvl 205)
+  ## REBIRTH #6 at 61m09s zone=10 runCoins=24.6Qa gems+18818 level=205
+  >> STONE pick (R6)            at 61m11s  (lvl 205)
+  >> IRON pick (R6)             at 61m11s  (lvl 205)
+  >> GOLDEN pick (R6)           at 61m11s  (lvl 205)
+  >> DIAMOND pick (R6)          at 61m11s  (lvl 205)
+  >> MYTHRIL pick (R6)          at 61m11s  (lvl 205)
+  >> STARFORGED pick (R6)       at 61m11s  (lvl 205)
+  >> COSMIC pick (R6)           at 61m11s  (lvl 205)
+  >> zone 2 (R6)                at 61m14s  (lvl 205)
+  >> zone 3 (R6)                at 61m16s  (lvl 205)
+  >> zone 4 (R6)                at 61m18s  (lvl 205)
+  >> zone 5 (R6)                at 61m20s  (lvl 205)
+  >> zone 6 (R6)                at 61m22s  (lvl 205)
+  >> zone 7 (R6)                at 61m30s  (lvl 205)
+  >> zone 8 (R6)                at 62m59s  (lvl 208)
+t= 65m Z8 R6 lvl212 COSMIC     coins=  27.7T gems=1805 dur=41 veins=102 prosp=38 picks=8 fort=21 carts=[49,49,49,49,49,50,50,50,49,49,49,49,48] hits=623829 hauls=14120(18Qa) catch=10.4Qa
+  >> PLASMA pick (R6)           at 66m51s  (lvl 216)
+  >> zone 9 (R6)                at 68m43s  (lvl 220)
+t= 70m Z9 R6 lvl223 PLASMA     coins=    91T gems=1816 dur=44 veins=102 prosp=42 picks=9 fort=23 carts=[52,52,52,52,53,53,53,53,53,52,52,52,52] hits=687789 hauls=15491(22.2Qa) catch=12.8Qa
+t= 75m Z9 R6 lvl236 PLASMA     coins=   367T gems=1816 dur=44 veins=102 prosp=42 picks=9 fort=23 carts=[54,54,54,54,55,55,55,55,54,54,54,54,54] hits=758912 hauls=16917(33.5Qa) catch=19.4Qa
+   digging z10 golemHp=4.83M dmg=84.5K golems=45
+  >> zone 10 (R6)               at 75m07s  (lvl 236)
+t= 80m Z10 R6 lvl250 PLASMA     coins= 5.55Qa gems=1828 dur=47 veins=102 prosp=45 picks=9 fort=25 carts=[57,57,57,58,58,58,58,58,58,57,57,57,57] hits=834473 hauls=18374(95.6Qa) catch=55.2Qa
+  ** ASCEND #1 at 81m10s zone=10 ascCoins=177Qa dust+14 stars=35 fevers=119
+  ## REBIRTH #1 at 81m10s zone=10 runCoins=149Qa gems+34312 level=253
+  >> STARFORGED pick (R1)       at 81m12s  (lvl 253)
+  >> COSMIC pick (R1)           at 81m12s  (lvl 253)
+  >> zone 7 (R1)                at 81m25s  (lvl 253)
+  >> zone 8 (R1)                at 81m50s  (lvl 253)
+  >> PLASMA pick (R1)           at 82m24s  (lvl 254)
+  >> zone 9 (R1)                at 82m48s  (lvl 255)
+  >> zone 10 (R1)               at 84m31s  (lvl 258)
+t= 85m Z10 R1 lvl260 PLASMA     coins=  5.4Qa gems=1478 dur=47 veins=102 prosp=45 picks=9 fort=25 carts=[56,56,57,57,57,57,57,57,57,57,57,56,56] hits=900254 hauls=19740(165Qa) catch=95.2Qa
+  >> RAINBOW pick (R1)          at 85m46s  (lvl 262)
+  >> zone 11 (R1)               at 89m32s  (lvl 270)
+  ## REBIRTH #2 at 89m32s zone=11 runCoins=689Qa gems+57086 level=270
+  >> COSMIC pick (R2)           at 89m34s  (lvl 270)
+t= 90m Z7 R2 lvl271 COSMIC     coins=    12T gems=2862 dur=37 veins=102 prosp=34 picks=7 fort=19 carts=[46,46,47,47,47,47,47,47,47,47,47,46,46] hits=972653 hauls=21164(550Qa) catch=315Qa
+   digging z8 golemHp=4M dmg=75.8K golems=62
+  >> zone 8 (R2)                at 90m06s  (lvl 271)
+  >> PLASMA pick (R2)           at 90m40s  (lvl 272)
+  >> zone 9 (R2)                at 91m01s  (lvl 272)
+  >> zone 10 (R2)               at 92m06s  (lvl 275)
+  >> RAINBOW pick (R2)          at 92m56s  (lvl 277)
+t= 95m Z10 R2 lvl282 RAINBOW    coins=  118Qa gems=2895 dur=47 veins=102 prosp=45 picks=9 fort=25 carts=[59,59,60,60,60,60,60,60,60,60,60,59,59] hits=1044059 hauls=22562(895Qa) catch=523Qa
+  >> zone 11 (R2)               at 95m55s  (lvl 284)
+t=100m Z11 R2 lvl294 RAINBOW    coins= 1.66Qi gems=2908 dur=47 veins=102 prosp=45 picks=9 fort=25 carts=[65,65,65,65,65,66,66,66,65,65,65,65,65] hits=1120099 hauls=24033(7.21Qi) catch=4.2Qi
+  >> DRAGON pick (R2)           at 100m22s  (lvl 295)
+t=105m Z11 R2 lvl311 DRAGON     coins= 2.28Qi gems=2908 dur=47 veins=102 prosp=45 picks=9 fort=25 carts=[67,67,67,67,68,68,68,68,68,67,67,67,67] hits=1230347 hauls=26145(22.5Qi) catch=12.6Qi
+  >> zone 12 (R2)               at 107m54s  (lvl 320)
+  ## REBIRTH #3 at 107m54s zone=12 runCoins=47.7Qi gems+234427 level=320
+  >> PLASMA pick (R3)           at 107m56s  (lvl 320)
+  >> zone 9 (R3)                at 108m32s  (lvl 321)
+  >> zone 10 (R3)               at 109m23s  (lvl 323)
+t=110m Z10 R3 lvl324 PLASMA     coins=   26Qa gems=9937 dur=47 veins=102 prosp=45 picks=9 fort=25 carts=[57,57,57,58,58,58,58,58,58,58,57,57,57] hits=1319774 hauls=27932(31.2Qi) catch=17.4Qi
+  >> RAINBOW pick (R3)          at 110m02s  (lvl 324)
+  >> zone 11 (R3)               at 112m26s  (lvl 329)
+t=115m Z11 R3 lvl335 RAINBOW    coins= 1.22Qi gems=9950 dur=47 veins=102 prosp=45 picks=9 fort=25 carts=[65,65,65,65,65,66,66,66,65,65,65,65,65] hits=1395332 hauls=29399(37.6Qi) catch=21Qi
+  >> DRAGON pick (R3)           at 115m24s  (lvl 336)
+t=120m Z11 R3 lvl351 DRAGON     coins= 8.03Qi gems=9950 dur=47 veins=102 prosp=45 picks=9 fort=25 carts=[67,67,67,67,68,68,68,68,68,67,67,67,67] hits=1506239 hauls=31509(56.8Qi) catch=31.8Qi
+  >> zone 12 (R3)               at 121m21s  (lvl 355)
+t=125m Z12 R3 lvl367 DRAGON     coins= 5.28Qi gems=9964 dur=47 veins=102 prosp=45 picks=9 fort=25 carts=[70,70,70,70,71,71,71,71,70,70,70,70,70] hits=1618497 hauls=33680(137Qi) catch=77.8Qi
+  ** ASCEND #2 at 127m54s zone=12 ascCoins=310Qi dust+133 stars=44 fevers=185
+  ## REBIRTH #1 at 127m54s zone=12 runCoins=262Qi gems+413605 level=376
+  >> DRAGON pick (R1)           at 129m10s  (lvl 378)
+  >> zone 12 (R1)               at 129m55s  (lvl 380)
+t=130m Z12 R1 lvl381 DRAGON     coins= 4.03Qi gems=22608 dur=47 veins=102 prosp=45 picks=9 fort=25 carts=[67,68,68,68,68,69,69,69,68,68,68,68,67] hits=1720703 hauls=35636(233Qi) catch=136Qi
+t=130m Z12 R1 lvl381 DRAGON     coins= 4.03Qi gems=22608 dur=47 veins=102 prosp=45 picks=9 fort=25 carts=[67,68,68,68,68,69,69,69,68,68,68,68,67] hits=1720703 hauls=35636(233Qi) catch=136Qi
+golems	89	chests	672	particles	364	picks	26	nuggets	226
