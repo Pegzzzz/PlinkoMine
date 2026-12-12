@@ -8,7 +8,7 @@ local C = Color3.fromRGB
 
 local Config = {}
 
-Config.Version = "0.16.6"
+Config.Version = "0.16.7"
 Config.DataStoreName = "PlinkoMine_v3"
 
 -- Board geometry (design pixels; the UI scales it to the screen).
@@ -1065,6 +1065,8 @@ Config.Spin = {
 		{ kind = "vault", weight = 1, text = "MYTHIC VAULT", color = C(255, 60, 90) },
 	},
 }
+
+Config.SpinCounts = { 1, 2, 3, 5 } -- v0.16.7 multi-spin
 
 ---------------------------------------------------------------- v0.10 PLAYTIME GIFTS (per session)
 Config.PlaytimeGifts = {

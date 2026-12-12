@@ -37,7 +37,7 @@ return function(UI)
 
 	function UI:buildSpin()
 		local p = self:page("spin")
-		local box = Style.slot({ Size = UDim2.new(1, -4, 0, 330), LayoutOrder = 1, Parent = p })
+		local box = Style.slot({ Size = UDim2.new(1, -4, 0, 390), LayoutOrder = 1, Parent = p })
 		local D = 230
 		local holder = make("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 14), Size = UDim2.fromOffset(D, D), BackgroundTransparency = 1, Parent = box })
 		-- the wheel: one image with the 8 coloured wedges (tools/make_wheel.py), labels on top.
@@ -62,10 +62,18 @@ return function(UI)
 		local pointer = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, -2), Size = UDim2.fromOffset(18, 18), Rotation = 45, BackgroundColor3 = C(255, 60, 90), ZIndex = 5, Parent = holder })
 		Style.stroke(pointer, 2, C(255, 255, 255))
 		self.spinWheel = wheel
-		self.spinResult = fit(label({ Position = UDim2.fromOffset(8, D + 18), Size = UDim2.new(1, -16, 0, 20), Text = "", TextSize = 12, TextColor3 = Colors.gold, Parent = box }), 14)
-		self.spinBtn, self.spinRecolor = Style.button({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.new(1, -24, 0, 48), Text = "SPIN!", TextSize = 13, Color = Colors.green, Parent = box }, function()
-			self:doSpin()
-		end)
+		self.spinResult = fit(label({ Position = UDim2.fromOffset(8, D + 16), Size = UDim2.new(1, -16, 0, 40), Text = "", TextSize = 11, TextWrapped = true, TextColor3 = Colors.gold, Parent = box }), 13)
+		self.spinLeft = fit(label({ Position = UDim2.fromOffset(8, D + 60), Size = UDim2.new(1, -16, 0, 18), Text = "", TextSize = 10, Parent = box }), 12)
+		-- spin 1 / 2 / 3 / 5 at once
+		local row = make("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.new(1, -16, 0, 44), BackgroundTransparency = 1, Parent = box })
+		make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), HorizontalAlignment = Enum.HorizontalAlignment.Center, Parent = row })
+		self.spinBtns = {}
+		for _, n in Config.SpinCounts do
+			local b, rc = Style.button({ Size = UDim2.new(1 / #Config.SpinCounts, -6, 1, 0), Text = "SPIN x" .. n, TextSize = 10, Color = Colors.green, Parent = row }, function()
+				self:doSpin(n)
+			end)
+			table.insert(self.spinBtns, { n = n, btn = b, rc = rc })
+		end
 		self.spinInfo = fit(label({ Size = UDim2.new(1, -4, 0, 28), Text = "", TextSize = 8, TextColor3 = Colors.textDim, TextWrapped = true, LayoutOrder = 2, Parent = p }), 10)
 		self.spinBuy = {}
 		for i, key in { "spins3", "spins10" } do
@@ -84,13 +92,13 @@ return function(UI)
 		end
 	end
 
-	function UI:doSpin()
+	function UI:doSpin(count)
 		if self.spinning then
 			return
 		end
 		self.spinning = true
 		self.spinResult.Text = ""
-		local ok, res = self.app:spinWheel()
+		local ok, res = self.app:spinWheel(count or 1)
 		if not ok then
 			self.spinning = false
 			return
@@ -136,7 +144,16 @@ return function(UI)
 				l.scale.Scale = 1
 			end
 		end)
-		self.spinResult.Text = res.text or prize.text
+		local all = res.all or { res }
+		if #all > 1 then
+			local lines = {}
+			for _, r in all do
+				table.insert(lines, r.text or Config.Spin.prizes[r.index].text)
+			end
+			self.spinResult.Text = "x" .. #all .. ":  " .. table.concat(lines, "  |  ")
+		else
+			self.spinResult.Text = res.text or prize.text
+		end
 		self.spinResult.TextColor3 = prize.color
 		self.app:sound(res.index >= 6 and "jackpot" or "levelup", 0)
 		self.app.board:celebrate(prize.color, res.index >= 6 and 60 or 24)
@@ -152,13 +169,15 @@ return function(UI)
 		if self.spinning then
 			return
 		end
-		if total > 0 then
-			self.spinBtn.Text = "SPIN!  (" .. total .. " LEFT)"
-			self.spinRecolor(Colors.green)
-		else
+		local nextFree = ""
+		if free < Config.Spin.maxFree then
 			local left = Config.Spin.every - ((serverTime() - (st.spinMark or 0)) % Config.Spin.every)
-			self.spinBtn.Text = string.format("FREE SPIN IN %d:%02d", left // 60, left % 60)
-			self.spinRecolor(Colors.grey)
+			nextFree = string.format("   NEXT FREE IN %d:%02d", left // 60, left % 60)
+		end
+		self.spinLeft.Text = total .. " SPIN" .. (total == 1 and "" or "S") .. " LEFT" .. nextFree
+		self.spinLeft.TextColor3 = total > 0 and Colors.green or Colors.textDim
+		for _, sb in self.spinBtns do
+			sb.rc(total >= sb.n and Colors.green or Colors.grey)
 		end
 		self.spinInfo.Text = ((st.luckLeft or 0) > 0) and ("2X LUCK  " .. Format.time(st.luckLeft)) or ""
 		for _, b in self.spinBuy do

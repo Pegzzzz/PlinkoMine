@@ -262,8 +262,8 @@ function App:claimPass(tier, premium)
 	end
 end
 
-function App:spinWheel()
-	local ok, res = Remotes.Spin:InvokeServer()
+function App:spinWheel(count)
+	local ok, res = Remotes.Spin:InvokeServer(count)
 	if not ok then
 		fail(res)
 		return false
@@ -286,6 +286,7 @@ function App:equipRelic(id)
 	local ok, res = Remotes.EquipRelic:InvokeServer(id)
 	if ok then
 		self:sound("buy", 0.05)
+		self:handPicked()
 	else
 		fail(res)
 	end
@@ -308,6 +309,14 @@ function App:hatchEgg(id, count)
 	end
 end
 
+-- equipping by hand turns AUTO BEST off (the server does the same)
+function App:handPicked()
+	if self.state.autoBest ~= false then
+		self.state.autoBest = false
+		self.ui:toast("AUTO BEST OFF (YOU PICKED BY HAND)", Colors.orange)
+	end
+end
+
 function App:petAction(action, arg)
 	local ok, res = Remotes.PetAction:InvokeServer(action, arg)
 	if ok then
@@ -315,6 +324,13 @@ function App:petAction(action, arg)
 			self.ui:showFuse(res)
 		elseif action == "delete" or action == "trash" then
 			self:sound("shatter", 0.1)
+		elseif action == "equip" then
+			self:sound("click", 0.1)
+			self:handPicked()
+		elseif action == "autobest" then
+			self.state.autoBest = res == true
+			self.ui:toast(res and "AUTO BEST ON: ALWAYS WEARING YOUR BEST" or "AUTO BEST OFF", res and Colors.green or Colors.orange)
+			self.ui:refresh()
 		else
 			self:sound("click", 0.1)
 		end

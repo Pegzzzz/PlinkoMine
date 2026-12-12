@@ -180,10 +180,18 @@ return function(UI)
 		end)
 
 		fit(label({ Size = UDim2.new(1, -4, 0, 20), Text = "RELICS", TextSize = 10, TextColor3 = Colors.gem, LayoutOrder = 21, Parent = p }), 13)
-		local grid = make("Frame", { Size = UDim2.new(1, -4, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = 22, Parent = p })
+		-- v0.16.7 equip best / AUTO BEST (pets + gear + nugget skin)
+		local bestRow = make("Frame", { Size = UDim2.new(1, -4, 0, 32), BackgroundTransparency = 1, LayoutOrder = 22, Parent = p })
+		Style.button({ Size = UDim2.new(0.5, -2, 1, 0), Text = "EQUIP BEST", TextSize = 9, Color = Colors.green, Parent = bestRow }, function()
+			self.app:petAction("best")
+		end)
+		self.relicAutoBest, self.relicAutoBestRc = Style.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.5, -2, 1, 0), Text = "AUTO BEST: ON", TextSize = 9, Color = Colors.green, Parent = bestRow }, function()
+			self.app:petAction("autobest", self.app.state.autoBest == false)
+		end)
+		local grid = make("Frame", { Size = UDim2.new(1, -4, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = 25, Parent = p })
 		make("UIGridLayout", { CellSize = UDim2.fromOffset(74, 94), CellPadding = UDim2.fromOffset(4, 6), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center, Parent = grid })
-		fit(label({ Size = UDim2.new(1, -4, 0, 20), Text = "NUGGET SKINS", TextSize = 9, TextColor3 = Colors.gold, TextWrapped = true, LayoutOrder = 23, Parent = p }), 12)
-		local grid2 = make("Frame", { Size = UDim2.new(1, -4, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = 24, Parent = p })
+		fit(label({ Size = UDim2.new(1, -4, 0, 20), Text = "NUGGET SKINS", TextSize = 9, TextColor3 = Colors.gold, TextWrapped = true, LayoutOrder = 26, Parent = p }), 12)
+		local grid2 = make("Frame", { Size = UDim2.new(1, -4, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = 27, Parent = p })
 		make("UIGridLayout", { CellSize = UDim2.fromOffset(74, 94), CellPadding = UDim2.fromOffset(4, 6), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center, Parent = grid2 })
 		for i, rel in Config.Relics do
 			relicCell(self, rel.kind == "nugget" and grid2 or grid, rel, rel.rarity * 100 + i)
@@ -197,6 +205,9 @@ return function(UI)
 		local equip = st.relicEquip or {}
 		local slots = Stats.relicSlots(st, st.passes)
 		local uniq = Stats.relicUnique(st)
+		local ab = st.autoBest ~= false
+		self.relicAutoBest.Text = ab and "AUTO BEST: ON" or "AUTO BEST: OFF"
+		self.relicAutoBestRc(ab and Colors.green or Colors.grey)
 		local used = 0
 		for _, id in equip do
 			local r = Stats.relicById[id]

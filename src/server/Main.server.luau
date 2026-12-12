@@ -287,6 +287,7 @@ local function buildState(s)
 		lifeCoins = d.lifeCoins or 0,
 		world = Config.zoneTheme(d.zone),
 		nuggetSkin = d.nuggetSkin,
+		autoBest = d.autoBest ~= false,
 		playSeconds = now - (s.joinTime or now),
 		gifts = s.gifts,
 		spins = d.spins or 0,
@@ -347,6 +348,7 @@ end
 
 local openCrateFor -- defined below
 local addPet, equipBestPets, rollHatch -- v0.15 pets, defined below
+local autoBest -- v0.16.7 auto equip best, defined below
 -- v0.11 MINER PASS points (resets every season)
 local function bpState(d)
 	local season = Config.passSeason(os.time())
@@ -387,6 +389,7 @@ local function giveRelic(s, id)
 	elseif #d.relicEquip < Stats.relicSlots(d, s.passes) and not table.find(d.relicEquip, id) then
 		table.insert(d.relicEquip, id)
 	end
+	autoBest(s)
 end
 
 -- shared reward granting (pass, level milestones). returns a message
@@ -420,6 +423,7 @@ local function grantReward(s, r)
 		if hadFree then
 			equipBestPets(d)
 		end
+		autoBest(s)
 		PetGiftEvent:FireClient(s.player, "pass", { { u = e.u, id = r.pet, rarity = p.rarity } })
 		return "EXCLUSIVE PET: " .. p.name .. "!"
 	elseif r.kind == "egg" then
@@ -1509,6 +1513,7 @@ local function onPlayerAdded(player)
 	end
 	applyPassAttributes(s)
 	refreshSkins(s, false)
+	autoBest(s)
 	updateLeaderstats(s)
 	s.dirty = true
 
@@ -1640,6 +1645,7 @@ MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, passI
 		s.passes[k] = true
 		applyPassAttributes(s)
 		refreshSkins(s, true)
+		autoBest(s)
 		push(s)
 		NotifyEvent:FireClient(player, "THANK YOU!")
 	end
@@ -1906,6 +1912,7 @@ openCrateFor = function(s, crateId, count)
 			end
 		end
 	end
+	autoBest(s)
 	s.dirty = true
 	return true, results
 end
@@ -1983,6 +1990,47 @@ equipBestPets = function(d)
 	end
 end
 
+-- strongest gear in every slot + the strongest nugget skin
+local function equipBestRelics(s)
+	local d = s.data
+	local gear, bestNug, bestNugV = {}, nil, -1
+	for id, c in d.relics do
+		local r = Stats.relicById[id]
+		if r and c > 0 then
+			local v = Stats.relicBonus(id, c, (d.shiny or {})[id])
+			if r.kind == "nugget" then
+				if v > bestNugV then
+					bestNug, bestNugV = id, v
+				end
+			else
+				table.insert(gear, { id = id, v = v })
+			end
+		end
+	end
+	table.sort(gear, function(a, b)
+		if a.v ~= b.v then
+			return a.v > b.v
+		end
+		return a.id < b.id
+	end)
+	d.relicEquip = {}
+	for i = 1, math.min(#gear, Stats.relicSlots(d, s.passes)) do
+		table.insert(d.relicEquip, gear[i].id)
+	end
+	if bestNug then
+		d.nuggetSkin = bestNug
+	end
+end
+
+-- AUTO BEST (on unless the player turned it off): re-equip after anything new
+autoBest = function(s, force)
+	if force or s.data.autoBest ~= false then
+		equipBestPets(s.data)
+		equipBestRelics(s)
+		s.dirty = true
+	end
+end
+
 HatchEgg.OnServerInvoke = function(player, eggId, count)
 	local s = sessions[player]
 	if not s or type(eggId) ~= "string" then
@@ -2042,6 +2090,7 @@ rollHatch = function(s, egg, n)
 	if hadFree then
 		equipBestPets(d)
 	end
+	autoBest(s)
 	s.dirty = true
 	return results
 end
@@ -2053,8 +2102,14 @@ PetAction.OnServerInvoke = function(player, action, arg)
 	end
 	local d = s.data
 	if action == "best" then
-		equipBestPets(d)
+		autoBest(s, true)
+	elseif action == "autobest" then
+		d.autoBest = arg == true
+		autoBest(s)
+		s.dirty = true
+		return true, d.autoBest
 	elseif action == "equip" then
+		d.autoBest = false -- picking by hand turns AUTO BEST off
 		local e = type(arg) == "number" and Stats.petByUid(d, arg)
 		if not e then
 			return false, "Not ready"
@@ -2097,6 +2152,7 @@ PetAction.OnServerInvoke = function(player, action, arg)
 		if wasEquipped then
 			table.insert(d.petEquip, ne.u)
 		end
+		autoBest(s)
 		s.dirty = true
 		return true, { u = ne.u, id = ne.id, t = ne.t, shiny = shiny }
 	elseif action == "trash" then
@@ -2126,6 +2182,7 @@ EquipRelic.OnServerInvoke = function(player, id)
 	if (d.relics[id] or 0) <= 0 then
 		return false, "YOU DON'T OWN THAT"
 	end
+	d.autoBest = false -- picking by hand turns AUTO BEST off
 	if Stats.relicById[id].kind == "nugget" then
 		d.nuggetSkin = (d.nuggetSkin ~= id) and id or nil
 		s.dirty = true
@@ -2324,25 +2381,12 @@ local function freeSpins(d)
 	return math.clamp(math.floor((os.time() - (d.spinMark or 0)) / sp.every), 0, sp.maxFree)
 end
 
-SpinFn.OnServerInvoke = function(player)
-	local s = sessions[player]
-	if not s then
-		return false, "Not ready"
-	end
-	local now = os.clock()
-	if now - (s.lastSpin or -1e9) < 1 then
-		return false, "SLOW DOWN"
-	end
+-- one wheel prize; vaultDelay staggers several jackpots in a multi-spin
+local function spinOnce(s, vaultDelay)
 	local d = s.data
+	local player = s.player
+	local now = os.clock()
 	local sp = Config.Spin
-	if (d.spins or 0) > 0 then
-		d.spins -= 1
-	elseif freeSpins(d) > 0 then
-		d.spinMark = math.max(d.spinMark or 0, os.time() - sp.maxFree * sp.every) + sp.every
-	else
-		return false, "NO SPINS LEFT"
-	end
-	s.lastSpin = now
 	local total = 0
 	for _, p in sp.prizes do
 		total += p.weight
@@ -2375,15 +2419,58 @@ SpinFn.OnServerInvoke = function(player)
 		msg = "2X CRATE LUCK FOR " .. math.floor(p.amount / 60) .. " MIN!"
 	elseif p.kind == "vault" then
 		msg = "JACKPOT! A FREE MYTHIC VAULT!"
-		task.delay(4.5, function()
+		task.delay(vaultDelay, function()
 			if sessions[player] == s then
 				openCrateFor(s, "vault", 1)
 			end
 		end)
 	end
+	return { index = idx, text = msg }
+end
+
+-- spin 1 / 2 / 3 / 5 at once (uses paid spins first, then free ones)
+SpinFn.OnServerInvoke = function(player, count)
+	local s = sessions[player]
+	if not s then
+		return false, "Not ready"
+	end
+	local now = os.clock()
+	if now - (s.lastSpin or -1e9) < 1 then
+		return false, "SLOW DOWN"
+	end
+	local d = s.data
+	local sp = Config.Spin
+	local want = table.find(Config.SpinCounts, count) and count or 1
+	local results = {}
+	local vaults = 0
+	for _ = 1, want do
+		if (d.spins or 0) > 0 then
+			d.spins -= 1
+		elseif freeSpins(d) > 0 then
+			d.spinMark = math.max(d.spinMark or 0, os.time() - sp.maxFree * sp.every) + sp.every
+		else
+			break
+		end
+		local r = spinOnce(s, 4.5 + vaults * 6)
+		if sp.prizes[r.index].kind == "vault" then
+			vaults += 1
+		end
+		table.insert(results, r)
+	end
+	if #results == 0 then
+		return false, "NO SPINS LEFT"
+	end
+	s.lastSpin = now
+	-- the wheel lands on the best prize; the list shows them all
+	local best = results[1]
+	for _, r in results do
+		if r.index > best.index then
+			best = r
+		end
+	end
 	s.dirty = true
 	push(s)
-	return true, { index = idx, text = msg }
+	return true, { index = best.index, text = best.text, all = results }
 end
 
 ---------------------------------------------------------------- MINER PASS claims (v0.11)

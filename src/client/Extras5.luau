@@ -116,11 +116,14 @@ return function(UI)
 		self.petBonus = fit(label({ Position = UDim2.fromOffset(10, 26), Size = UDim2.new(1, -20, 0, 32), Text = "", TextSize = 9, TextWrapped = true, Parent = info }), 12)
 
 		local btnRow = make("Frame", { Size = UDim2.new(1, -4, 0, 34), BackgroundTransparency = 1, LayoutOrder = -1, Parent = p })
-		Style.button({ Size = UDim2.new(0.5, -2, 1, 0), Text = "EQUIP BEST", TextSize = 9, Color = Colors.green, Parent = btnRow }, function()
+		Style.button({ Size = UDim2.new(1 / 3, -3, 1, 0), Text = "EQUIP BEST", TextSize = 9, Color = Colors.green, Parent = btnRow }, function()
 			self.app:petAction("best")
 		end)
+		self.petAutoBest, self.petAutoBestRc = Style.button({ Position = UDim2.new(1 / 3, 1, 0, 0), Size = UDim2.new(1 / 3, -3, 1, 0), Text = "AUTO BEST: ON", TextSize = 8, Color = Colors.green, Parent = btnRow }, function()
+			self.app:petAction("autobest", self.app.state.autoBest == false)
+		end)
 		local trashBtn
-		trashBtn = Style.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.5, -2, 1, 0), Text = "TRASH JUNK", TextSize = 9, Color = Colors.red, Parent = btnRow }, function()
+		trashBtn = Style.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(1 / 3, -3, 1, 0), Text = "TRASH JUNK", TextSize = 9, Color = Colors.red, Parent = btnRow }, function()
 			-- tap twice to confirm: deletes unequipped plain COMMON + RARE pets
 			if self.trashArmed and os.clock() - self.trashArmed < 3 then
 				self.trashArmed = nil
@@ -373,6 +376,9 @@ return function(UI)
 			local cost, cur = Stats.eggCost(ah, app.state)
 			waiting = (app.state[cur] or 0) < cost
 		end
+		local ab = app.state.autoBest ~= false
+		self.petAutoBest.Text = ab and "AUTO BEST: ON" or "AUTO BEST: OFF"
+		self.petAutoBestRc(ab and Colors.green or Colors.grey)
 		self.autoHatchBtn.Text = (ah and ("AUTO: " .. ah.name .. (waiting and " (SAVING UP)" or "")) or "AUTO HATCH: OFF") .. "  v"
 		self.autoHatchRc(ah and Colors.green or Colors.grey)
 		self.petBonus.Text = string.format("x%s COINS   x%s BOSS   x%s GEMS   +%d PICKAXES", Format.num(1 + t.coins), Format.num(1 + t.golem), Format.num(1 + t.gems), #t.miners)
