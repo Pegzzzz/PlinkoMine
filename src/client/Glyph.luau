@@ -68,6 +68,7 @@ function Glyph:set(text, color, color2)
 				t.Size = UDim2.fromOffset(math.ceil(g[3] * k), self.height)
 				t.Position = UDim2.fromOffset(math.floor(x * k), 0)
 				t.ZIndex = self.zIndex
+				t.ImageTransparency = self.alpha or 0
 				t.Visible = true
 				x += g[4]
 			else
@@ -119,6 +120,7 @@ function Glyph:color(color, color2)
 end
 
 function Glyph:fade(a)
+	self.alpha = a
 	for i = 1, self.count or 0 do
 		self.tiles[i].ImageTransparency = a
 	end
@@ -141,9 +143,16 @@ function Glyph.attach(lbl, heightMul)
 			table.insert(strokes, ch)
 		end
 	end
+	local function maxWidth()
+		local abs = lbl.AbsoluteSize
+		local hOff = lbl.Size.Y.Offset
+		if abs and abs.X > 0 and abs.Y > 0 and hOff > 0 and lbl.Size.Y.Scale == 0 then
+			return math.floor(abs.X * hOff / abs.Y) -- AbsoluteSize includes every UIScale above: undo it
+		end
+		return lbl.Size.X.Offset > 0 and lbl.Size.X.Offset or nil
+	end
 	local function sync()
-		local w = lbl.AbsoluteSize.X
-		g.maxWidth = (w and w > 0) and w or (lbl.Size.X.Offset > 0 and lbl.Size.X.Offset or nil)
+		g.maxWidth = maxWidth()
 		local on = (Config.Images.font_bungee or "") ~= "" and lbl.Text ~= "" and Glyph.supports(lbl.Text)
 		g.active = on
 		g.frame.Visible = on
@@ -163,7 +172,11 @@ function Glyph.attach(lbl, heightMul)
 			g:color(lbl.TextColor3)
 		end
 	end)
-	lbl:GetPropertyChangedSignal("AbsoluteSize"):Connect(sync)
+	lbl:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		if g.active and maxWidth() ~= g.maxWidth then
+			sync()
+		end
+	end)
 	sync()
 	return g
 end

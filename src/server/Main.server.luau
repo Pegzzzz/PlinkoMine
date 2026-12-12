@@ -655,6 +655,8 @@ damageGolem = function(s, dmg)
 		d.keys = (d.keys or 0) + 3
 		d.stardust = (d.stardust or 0) + 2 * d.finalKills
 		addXp(s, 2000 * d.zone * st.xpMult)
+		bpAdd(s, "golem")
+		updateLeaderstats(s)
 		RewardsEvent:FireClient(player, { { "golem", d.zone, gems, 3, true } })
 		NotifyEvent:FireClient(player, "THE LAST ROCK FALLS... FOR NOW! (x" .. d.finalKills .. ")")
 		s.dirty = true

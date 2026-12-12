@@ -879,7 +879,7 @@ task.spawn(function()
 			App.digBusy = false
 		end
 		-- auto open crates (game pass)
-		if App.autoOpen and (st.passes or {}).autoopen and not App.ui.crateBusy and os.clock() >= (App.nextAutoOpen or 0) then
+		if App.autoOpen and (st.passes or {}).autoopen and not App.ui.crateBusy and not App.hatching and os.clock() >= (App.nextAutoOpen or 0) then
 			App.nextAutoOpen = os.clock() + 1
 			task.spawn(function()
 				if not App:openCrate(App.autoOpen, true) then
