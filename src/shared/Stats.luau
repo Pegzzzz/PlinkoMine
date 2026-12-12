@@ -610,6 +610,15 @@ function Stats.refundGems(rarity, data)
 	return math.floor(Config.RelicRefundGems * 2 ^ (rarity - 1) * 3 ^ math.min(30, data.ascensions or 0))
 end
 
+-- v0.16.5: a maxed duplicate from a crate never pays back the currency the crate costs
+-- (no "spend X to maybe win X"). Gem/stardust crates refund coins, everything else gems.
+function Stats.crateRefund(crate, rarity, data)
+	if crate and (crate.currency == "gems" or crate.currency == "stardust") then
+		return Stats.incomeCoins(data, 0.5 * 2 ^ (rarity - 1)), "coins"
+	end
+	return Stats.refundGems(rarity, data), "gems"
+end
+
 -- coins worth `minutes` of income (store coin bags, cash rain...). Never tiny: at least
 -- a slice of your next dig, so a bag always matters where you are.
 -- v0.16.3: why buying this product right now would be a waste (nil = fine to buy)

@@ -1850,7 +1850,14 @@ openCrateFor = function(s, crateId, count)
 		local before = d.relics[id] or 0
 		local res = { id = id, rarity = rarity }
 		if before >= cap then
-			res.refund = addGems(s, Stats.refundGems(rarity, d))
+			local amount, cur = Stats.crateRefund(crate, rarity, d)
+			if cur == "coins" then
+				addCoins(s, amount)
+				res.refund = amount
+				res.refundCur = "coins"
+			else
+				res.refund = addGems(s, amount)
+			end
 			res.count = before
 		else
 			d.relics[id] = before + 1

@@ -322,7 +322,7 @@ return function(UI)
 		Style.corner(row, 6)
 		Style.stroke(row, 2, rar.color)
 		Style.image({ Position = UDim2.fromOffset(3, 1), Size = UDim2.fromOffset(28, 28), ZIndex = 31, Parent = row }, rel.img, rar.color)
-		local status = r.refund and ("+" .. Format.num(r.refund) .. " GEMS") or (r.count == 1 and "NEW!" or ("STAR " .. Stats.relicStars(r.count) .. "!"))
+		local status = r.refund and ("+" .. Format.num(r.refund) .. (r.refundCur == "coins" and " COINS" or " GEMS")) or (r.count == 1 and "NEW!" or ("STAR " .. Stats.relicStars(r.count) .. "!"))
 		fit(label({ Position = UDim2.fromOffset(34, 1), Size = UDim2.new(1, -38, 0, 15), Text = rel.name, TextSize = 8, TextColor3 = rar.color, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 31, Parent = row }), 10)
 		fit(label({ Position = UDim2.fromOffset(34, 15), Size = UDim2.new(1, -38, 0, 13), Text = rar.name .. "  " .. status, TextSize = 7, TextColor3 = r.count == 1 and Colors.xp or Colors.gold, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 31, Parent = row }), 9)
 		local kids = {}
@@ -495,8 +495,8 @@ return function(UI)
 			rl.name.Text = rel.name
 			rl.name.TextColor3 = rar.color
 			if r.refund then
-				rl.status.Text = "MAXED: +" .. Format.num(r.refund) .. " GEMS"
-				rl.status.TextColor3 = Colors.gem
+				rl.status.Text = "MAXED: +" .. Format.num(r.refund) .. (r.refundCur == "coins" and " COINS" or " GEMS")
+				rl.status.TextColor3 = r.refundCur == "coins" and Colors.gold or Colors.gem
 			elseif r.count == 1 then
 				rl.status.Text = rar.name .. "  NEW!"
 				rl.status.TextColor3 = Colors.xp
