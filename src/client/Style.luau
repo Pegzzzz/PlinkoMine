@@ -15,7 +15,7 @@ Style.BodyFont = Font.new("rbxasset://fonts/families/Nunito.json", Enum.FontWeig
 Style.TitleMin = 15 -- base TextSize at/above which labels use the display face
 Style.TextScale = 1.3 -- sizes in the code were picked for the old pixel font
 -- old tiny pixel sprites that should stay crisp; everything else is high-res painted art
-Style.PixelArt = { nug_brick = true, golem = true }
+Style.PixelArt = {}
 
 Style.Colors = {
 	panel = C(34, 22, 72),

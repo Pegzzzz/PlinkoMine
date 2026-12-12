@@ -1797,7 +1797,7 @@ end
 ---------------------------------------------------------------- v0.15 pets
 -- equipped pets hover over the drop spot. MINER pets drop free pickaxes, BRAWLERS dash at
 -- the boss, LUCKY pets sparkle. (Their stat bonuses are applied by the server.)
-local PET_SIZE = 34
+local PET_SIZE = 40
 function Board:setPets(list)
 	self.petV = self.petV or {}
 	local want = {}
