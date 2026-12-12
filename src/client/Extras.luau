@@ -111,10 +111,10 @@ return function(UI)
 		info.LayoutOrder = -1
 
 		for i, cr in Config.Crates do
-			local row = rowFrame(p, 56, i)
+			local row = rowFrame(p, 70, i)
 			Style.image({ Position = UDim2.fromOffset(6, 4), Size = UDim2.fromOffset(48, 48), Parent = row }, cr.icon, Colors.gold)
 			fit(label({ Position = UDim2.fromOffset(60, 8), Size = UDim2.new(1, -164, 0, 18), Text = cr.name, TextSize = 11, TextColor3 = cr.currency == "robux" and Colors.gem or (cr.world and Config.WorldById[cr.world].tint or Colors.text), TextXAlignment = Enum.TextXAlignment.Left, Parent = row }), 14)
-			local odds = fit(label({ Position = UDim2.fromOffset(60, 30), Size = UDim2.new(1, -164, 0, 14), Text = "", TextSize = 8, TextColor3 = Colors.textDim, TextXAlignment = Enum.TextXAlignment.Left, RichText = true, Parent = row }), 10)
+			local odds = fit(label({ Position = UDim2.fromOffset(60, 28), Size = UDim2.new(1, -164, 0, 36), TextWrapped = true, Text = "", TextSize = 8, TextColor3 = Colors.textDim, TextXAlignment = Enum.TextXAlignment.Left, RichText = true, Parent = row }), 10)
 			local btn, recolor = Style.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -6, 0.5, 0), Size = UDim2.fromOffset(96, 44), Text = "OPEN", TextSize = 9, Parent = row }, function()
 				self.app:openCrate(cr.id)
 			end)
@@ -236,7 +236,8 @@ return function(UI)
 					local v = odds[i] * 100
 					return v >= 1 and string.format("%.1f%%", v) or (v >= 0.01 and string.format("%.2f%%", v) or string.format("%.3f%%", v))
 				end
-				r.odds.Text = string.format("<font color='#FFBE28'>LEG %s</font> <font color='#FF3C78'>MYT %s</font> <font color='#3CFFC8'>SEC %s</font> <font color='#FFFAC8'>DIV %s</font> <font color='#FF78FF'>EXO %s</font>", pct(4), pct(5), pct(6), pct(7), pct(8))
+				local cp = Config.CratePet[cr.id]
+				r.odds.Text = Stats.oddsLine(Stats.crateLuck(cr, st, st.passes), true) .. (cp and string.format("  + %s PET %.2g%%", cp.name, cp.chance * 100) or "")
 				local can, why = Stats.crateOpen(cr, st)
 				if cr.currency == "robux" then
 					local pr = product(cr.product)

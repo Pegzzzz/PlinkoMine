@@ -482,6 +482,44 @@ function Stats.relicScore(data)
 end
 
 -- chance of each rarity (1..6) for a given luck
+-- v0.16.3 odds disclosure: every rarity's chance, shown before any random purchase
+local SHORT = { "COMMON", "RARE", "EPIC", "LEGEND", "MYTHIC", "SECRET", "DIVINE", "EXOTIC" }
+local function pctText(v)
+	v *= 100
+	if v >= 10 then
+		return string.format("%.0f%%", v)
+	elseif v >= 1 then
+		return string.format("%.1f%%", v)
+	elseif v >= 0.01 then
+		return string.format("%.2f%%", v)
+	end
+	return string.format("%.4f%%", v)
+end
+function Stats.oddsLine(luck, rich)
+	local odds = Stats.rarityOdds(luck)
+	local parts = {}
+	for i, p in odds do
+		local name = SHORT[i] or Config.Rarities[i].name
+		if rich then
+			table.insert(parts, string.format("<font color='#%s'>%s %s</font>", Config.Rarities[i].color:ToHex(), name, pctText(p)))
+		else
+			table.insert(parts, name .. " " .. pctText(p))
+		end
+	end
+	return table.concat(parts, "  ")
+end
+function Stats.wheelOddsLine()
+	local total = 0
+	for _, pz in Config.Spin.prizes do
+		total += pz.weight
+	end
+	local parts = {}
+	for _, pz in Config.Spin.prizes do
+		table.insert(parts, pz.text .. " " .. pctText(pz.weight / total))
+	end
+	return table.concat(parts, "  ")
+end
+
 function Stats.rarityOdds(luck)
 	local w, total = {}, 0
 	for i, rar in Config.Rarities do

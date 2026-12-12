@@ -1156,12 +1156,14 @@ function UI:refreshDaily()
 end
 
 ---------------------------------------------------------------- store
+local RANDOM_PRODUCTS = { cosmiccrate = true, cosmiccrate5 = true, vault = true, keys5 = true, starter = true, spins3 = true, spins10 = true }
 function UI:buildStore()
 	local p = self:page("store")
 	local order = 0
 	local function add(item, isPass)
 		order += 1
-		local row = rowFrame(p, 54, order)
+		local random = RANDOM_PRODUCTS[item.key] == true and not isPass
+		local row = rowFrame(p, random and 84 or 54, order)
 		Style.image({ Position = UDim2.fromOffset(8, 10), Size = UDim2.fromOffset(34, 34), Parent = row }, item.icon or "icon_store", Colors.gold)
 		fit(label({ Position = UDim2.fromOffset(50, 7), Size = UDim2.new(1, -150, 0, 18), Text = item.name, TextSize = 10, TextColor3 = isPass and Colors.gold or Colors.gem, TextXAlignment = Enum.TextXAlignment.Left, Parent = row }), 14)
 		local desc = fit(label({ Position = UDim2.fromOffset(50, 27), Size = UDim2.new(1, -150, 0, 14), Text = item.desc, TextSize = 8, TextColor3 = Colors.textDim, TextXAlignment = Enum.TextXAlignment.Left, Parent = row }), 11)
@@ -1185,7 +1187,8 @@ function UI:buildStore()
 			Style.corner(tag, 5)
 			label({ Size = UDim2.fromScale(1, 1), Text = tagText, TextSize = 7, ZIndex = 4, Parent = tag })
 		end
-		table.insert(self.storeRows, { item = item, isPass = isPass, btn = btn, recolor = recolor, row = row, desc = desc })
+		local odds = random and fit(label({ Position = UDim2.fromOffset(8, 50), Size = UDim2.new(1, -16, 0, 30), Text = "", TextSize = 7, TextColor3 = Colors.textDim, TextWrapped = true, RichText = true, TextXAlignment = Enum.TextXAlignment.Left, Parent = row }), 9) or nil
+		table.insert(self.storeRows, { item = item, isPass = isPass, btn = btn, recolor = recolor, row = row, desc = desc, odds = odds })
 	end
 	label({ Size = UDim2.new(1, -4, 0, 20), Text = "GAME PASSES", TextSize = 10, LayoutOrder = 0, Parent = p })
 	for _, gp in Config.GamePasses do
@@ -1203,7 +1206,6 @@ function UI:buildStore()
 end
 
 -- products that give random items (hidden where paid random items aren't allowed)
-local RANDOM_PRODUCTS = { cosmiccrate = true, cosmiccrate5 = true, vault = true, keys5 = true, starter = true, spins3 = true, spins10 = true }
 
 function UI:refreshStore()
 	local st = self.app.state
@@ -1223,6 +1225,17 @@ function UI:refreshStore()
 		end
 		if not r.isPass then
 			r.row.Visible = not (RANDOM_PRODUCTS[key] and st.paidRandom == false) and not (key == "starter" and st.starterBought)
+			-- odds for anything random (shown before buying)
+			if r.odds then
+				local crateId = (key == "vault" and "vault") or (key == "keys5" and "gem") or ((key == "spins3" or key == "spins10") and nil) or "cosmic"
+				if crateId then
+					local cr = Stats.crateById(crateId)
+					local cp = Config.CratePet[crateId]
+					r.odds.Text = "ODDS PER ITEM: " .. Stats.oddsLine(Stats.crateLuck(cr, st, st.passes), true) .. (cp and string.format("  + %s PET %.2g%%", cp.name, cp.chance * 100) or "")
+				else
+					r.odds.Text = "WHEEL ODDS: " .. Stats.wheelOddsLine()
+				end
+			end
 			-- show exactly what you get right now
 			if key == "coins" then
 				r.desc.Text = "+" .. Format.num(Stats.incomeCoins(st, 10)) .. " COINS"
