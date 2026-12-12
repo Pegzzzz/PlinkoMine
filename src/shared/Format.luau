@@ -1,20 +1,24 @@
 local Format = {}
 
-local SUFFIXES = { "", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc", "Ud", "Dd", "Td", "Qad", "Qid", "Sxd", "Spd", "Ocd", "Nod", "Vg" }
+local SUFFIXES = { "", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc", "Ud", "Dd", "Td", "Qad", "Qid", "Sxd", "Spd", "Ocd", "Nod", "Vg", "Uvg", "Dvg", "Tvg", "Qavg", "Qivg", "Sxvg", "Spvg", "Ocvg", "Novg", "Tg" }
 
 function Format.num(n)
 	n = tonumber(n) or 0
 	if n ~= n then
 		return "0"
 	end
+	if n < 0 then
+		return "-" .. Format.num(-n)
+	end
+	if n == math.huge then
+		return "INF"
+	end
 	if n < 1000 then
 		return tostring(math.floor(n))
 	end
-	local i = 1
-	while n >= 1000 and i < #SUFFIXES do
-		n /= 1000
-		i += 1
-	end
+	-- pick the suffix from the exponent (dividing by 1000 in a loop drifts: 1e33 came out as 999No)
+	local i = math.min(#SUFFIXES, math.floor(math.log10(n) * (1 + 1e-12) / 3) + 1)
+	n = n / 1000 ^ (i - 1) * (1 + 1e-12)
 	if n >= 1000 then
 		return string.format("%.2e", n * 1000 ^ (i - 1))
 	end

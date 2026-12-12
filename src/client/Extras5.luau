@@ -680,6 +680,12 @@ return function(UI)
 			return
 		end
 		self.eqSig = sig
+		-- new players: keep the left column clean until there's something to show
+		local hasGear = #(st.relicEquip or {}) > 0 or #(st.petEquip or {}) > 0 or st.nuggetSkin ~= nil
+		self.eqBox.Visible = hasGear
+		if not hasGear then
+			return
+		end
 		for _, row in self.eqRows do
 			for _, ch in row.strip:GetChildren() do
 				if ch:IsA("GuiObject") then

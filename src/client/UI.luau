@@ -663,7 +663,7 @@ function UI:refreshShop()
 		r.val.Text = (cap == math.huge and ("LV " .. lvl) or ("LV " .. lvl .. "/" .. cap)) .. "   " .. Stats.describeUpgrade(u.id, lvl, cap)
 		r.val.TextColor3 = lvl > u.max and Color3.fromRGB(255, 120, 255) or Colors.xp
 		if lvl > u.max and not r.odBadge then
-			r.odBadge = Style.image({ Position = UDim2.fromOffset(22, -4), Size = UDim2.fromOffset(20, 20), ZIndex = r.img.ZIndex + 1, Parent = r.img }, "icon_overdrive", Colors.gold)
+			r.odBadge = Style.image({ Position = UDim2.fromOffset(22, -4), Size = UDim2.fromOffset(20, 20), ZIndex = 3, Parent = r.img }, "icon_overdrive", Colors.gold)
 		end
 		if r.odBadge then
 			r.odBadge.Visible = lvl > u.max
@@ -1170,9 +1170,13 @@ function UI:buildStore()
 				return
 			end
 			if isPass then
+				if (self.app.state.passes or {})[item.key] then
+					self:toast("YOU ALREADY OWN THIS", Colors.blue)
+					return
+				end
 				MarketplaceService:PromptGamePassPurchase(Players.LocalPlayer, item.id)
 			else
-				MarketplaceService:PromptProductPurchase(Players.LocalPlayer, item.id)
+				self.app:buyProduct(item.key)
 			end
 		end)
 		local tagText = (Config.StoreTags or {})[item.key]
@@ -1204,12 +1208,18 @@ local RANDOM_PRODUCTS = { cosmiccrate = true, cosmiccrate5 = true, vault = true,
 function UI:refreshStore()
 	local st = self.app.state
 	local passes = st.passes or {}
-	local gemScale = (1 + ((st.bestZone or 1) - 1) / 2) * 3 ^ math.min(30, st.ascensions or 0)
+	-- must match gemPack() on the server
+	local gemScale = (1 + (Config.zoneDepth(st.bestZone or 1) - 1) / 2) * 3 ^ math.min(30, st.ascensions or 0)
 	for _, r in self.storeRows do
 		local key = r.item.key
 		if r.isPass and passes[key] then
 			r.btn.Text = "OWNED"
 			r.recolor(Colors.grey)
+		end
+		if not r.isPass and r.item.id ~= 0 then
+			local blocked = Stats.productBlocked(key, st)
+			r.btn.Text = blocked and "OWNED" or ("R$ " .. tostring(r.item.price or ""))
+			r.recolor(blocked and Colors.grey or Colors.green)
 		end
 		if not r.isPass then
 			r.row.Visible = not (RANDOM_PRODUCTS[key] and st.paidRandom == false) and not (key == "starter" and st.starterBought)
@@ -1222,9 +1232,10 @@ function UI:refreshStore()
 				r.desc.Text = "+" .. Format.num(math.floor(25 * gemScale)) .. " GEMS"
 			elseif key == "gemsbig" then
 				r.desc.Text = "+" .. Format.num(math.floor(250 * gemScale)) .. " GEMS"
-			elseif key == "skipzone" then
-				local nz = Config.Zones[(st.zone or 1) + 1]
-				r.desc.Text = nz and nz.name or "MAXED"
+			elseif key == "skipzone" or key == "skipgolem" then
+				local here = Config.Zones[st.zone or 1]
+				local nz = Config.gate(st.zone or 1, st.finalKills)
+				r.desc.Text = nz.final and ("BEAT " .. (here.golem or "THE FINAL BOSS")) or (key == "skipzone" and ("GO TO " .. nz.name) or ("BEAT " .. (here.golem or "THE BOSS")))
 			elseif key == "starter" then
 				r.desc.Text = "3 COSMIC CRATES + " .. Format.num(math.floor(250 * gemScale)) .. " GEMS + X2 COINS"
 			end

@@ -745,13 +745,14 @@ for _, e in Config.Events do
 	eventWeight += e.weight
 end
 
-spawnStar = function(s, now)
+spawnStar = function(s, now, life)
 	local st = derive(s)
+	life = life or Config.Stars.life
 	s.starCount += 1
-	s.star = { n = s.starCount, expires = now + Config.Stars.life + 1 }
+	s.star = { n = s.starCount, expires = now + life + 1 }
 	local gap = Config.Stars.minGap + rng:NextNumber() * (Config.Stars.maxGap - Config.Stars.minGap)
 	s.nextStar = now + gap / st.starRate
-	StarEvent:FireClient(s.player, s.starCount, Config.Stars.life)
+	StarEvent:FireClient(s.player, s.starCount, life)
 end
 
 -- coins worth `minutes` of the player's current income (never tiny)
@@ -1657,6 +1658,26 @@ local function skipGolem(s)
 	return true
 end
 
+-- v0.16.3: a purchase must never give nothing. These scale with progress.
+local function gemPack(s, base)
+	local d = s.data
+	local n = math.floor(base * (1 + (Config.zoneDepth(d.bestZone) - 1) / 2) * 3 ^ math.min(30, d.ascensions or 0))
+	d.gems += n
+	return n
+end
+
+-- start (or finish) the fight that's in front of you and win it: next zone, or the final boss
+local function winNextFight(s)
+	if skipGolem(s) then
+		return
+	end
+	local d = s.data
+	local nxt = Config.gate(d.zone, d.finalKills)
+	d.digging = true
+	d.golemHp = nxt.golemHp
+	skipGolem(s)
+end
+
 local productHandlers = {
 	cosmiccrate = function(s)
 		openCrateFor(s, "cosmic", 1, true)
@@ -1671,11 +1692,28 @@ local productHandlers = {
 		openCrateFor(s, "vault", 1, true)
 	end,
 	minerpass = function(s)
-		bpState(s.data).premium = true
+		local bp = bpState(s.data)
+		if bp.premium then
+			-- already premium: 5 free tiers instead (gems if the pass is maxed)
+			local maxPts = Config.Pass.tiers * Config.Pass.perTier
+			if (bp.pts or 0) >= maxPts then
+				NotifyEvent:FireClient(s.player, "+" .. Format.num(gemPack(s, 500)) .. " GEMS")
+			else
+				bp.pts = math.min(maxPts, (bp.pts or 0) + 5 * Config.Pass.perTier)
+				NotifyEvent:FireClient(s.player, "+5 PASS TIERS!")
+			end
+			return
+		end
+		bp.premium = true
 	end,
 	bpskip = function(s)
 		local bp = bpState(s.data)
-		bp.pts = math.min(Config.Pass.tiers * Config.Pass.perTier, (bp.pts or 0) + Config.Pass.perTier)
+		local maxPts = Config.Pass.tiers * Config.Pass.perTier
+		if (bp.pts or 0) >= maxPts then
+			NotifyEvent:FireClient(s.player, "PASS MAXED: +" .. Format.num(gemPack(s, 40)) .. " GEMS")
+			return
+		end
+		bp.pts = math.min(maxPts, (bp.pts or 0) + Config.Pass.perTier)
 	end,
 	spins3 = function(s)
 		s.data.spins = (s.data.spins or 0) + 3
@@ -1686,7 +1724,7 @@ local productHandlers = {
 	starter = function(s)
 		local d = s.data
 		d.starterBought = true
-		d.gems += math.floor(250 * (1 + (Config.zoneDepth(d.bestZone) - 1) / 2) * 3 ^ math.min(30, d.ascensions or 0))
+		gemPack(s, 250)
 		s.megaUntil = math.max(os.clock(), s.megaUntil) + 1800
 		openCrateFor(s, "cosmic", 3, true)
 	end,
@@ -1697,40 +1735,19 @@ local productHandlers = {
 		addCoins(s, incomeCoins(s, 60))
 	end,
 	gems = function(s)
-		local d = s.data
-		d.gems += math.floor(25 * (1 + (Config.zoneDepth(d.bestZone) - 1) / 2) * 3 ^ math.min(30, d.ascensions or 0))
+		gemPack(s, 25)
 	end,
 	gemsbig = function(s)
-		local d = s.data
-		d.gems += math.floor(250 * (1 + (Config.zoneDepth(d.bestZone) - 1) / 2) * 3 ^ math.min(30, d.ascensions or 0))
+		gemPack(s, 250)
 	end,
+	-- beat the boss in front of you (free dig if you weren't digging; the final boss at the bottom)
 	skipgolem = function(s)
-		if not skipGolem(s) then
-			-- no golem right now: dig for free, then smash it
-			local nxt = Config.Zones[s.data.zone + 1]
-			if nxt then
-				s.data.digging = true
-				s.data.golemHp = nxt.golemHp
-				skipGolem(s)
-			else
-				addCoins(s, incomeCoins(s, 30))
-			end
-		end
+		winNextFight(s)
 	end,
+	-- same, plus a head start (coins) in the new zone
 	skipzone = function(s)
-		local d = s.data
-		local nxt = Config.Zones[d.zone + 1]
-		if not nxt then
-			addCoins(s, incomeCoins(s, 90))
-			return
-		end
-		if not golemAlive(d) then
-			d.digging = true
-			d.golemHp = nxt.golemHp
-		end
-		skipGolem(s)
-		-- a little head start in the new zone
-		addCoins(s, incomeCoins(s, 5))
+		winNextFight(s)
+		addCoins(s, incomeCoins(s, 10))
 	end,
 	fever = function(s)
 		local dur = Stats.feverDuration(s.data)
@@ -1739,10 +1756,25 @@ local productHandlers = {
 		RewardsEvent:FireClient(s.player, { { "fever", dur } })
 	end,
 	star = function(s)
-		spawnStar(s, os.clock())
+		-- a bought star stays up much longer so it can't be missed
+		spawnStar(s, os.clock(), 40)
 	end,
 	cooldowns = function(s)
+		local now = os.clock()
+		local any = false
+		for _, t in s.cooldowns do
+			if t > now then
+				any = true
+			end
+		end
 		s.cooldowns = {}
+		if not any then
+			-- nothing was recharging: a fever instead, so the purchase always does something
+			local dur = Stats.feverDuration(s.data)
+			s.feverUntil = math.max(now, s.feverUntil) + dur
+			s.feverHits = 0
+			RewardsEvent:FireClient(s.player, { { "fever", dur } })
+		end
 	end,
 	megarush = function(s)
 		s.megaUntil = math.max(os.clock(), s.megaUntil) + 900
@@ -1751,7 +1783,12 @@ local productHandlers = {
 -- v0.12 permanent upgrades: one level per purchase, capped
 for _, pu in Config.PermUpgrades do
 	productHandlers[pu.product] = function(s)
-		s.data.perm[pu.id] = math.min(pu.max, (s.data.perm[pu.id] or 0) + 1)
+		if (s.data.perm[pu.id] or 0) >= pu.max then
+			-- already owned (bought twice somehow): a big gem pack instead
+			NotifyEvent:FireClient(s.player, "ALREADY OWNED: +" .. Format.num(gemPack(s, 250)) .. " GEMS")
+			return
+		end
+		s.data.perm[pu.id] = (s.data.perm[pu.id] or 0) + 1
 	end
 end
 local productKeyById = {}
@@ -2061,7 +2098,7 @@ PetAction.OnServerInvoke = function(player, action, arg)
 		local keep = {}
 		for _, o in d.pets do
 			local p = Config.PetById[o.id]
-			if table.find(d.petEquip, o.u) or (o.t or 1) > 1 or o.sh or not p or p.rarity > r then
+			if table.find(d.petEquip, o.u) or (o.t or 1) > 1 or o.sh or not p or p.exclusive or p.rarity > r then
 				table.insert(keep, o)
 			end
 		end

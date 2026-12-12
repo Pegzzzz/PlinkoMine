@@ -574,8 +574,27 @@ end
 
 -- coins worth `minutes` of income (store coin bags, cash rain...). Never tiny: at least
 -- a slice of your next dig, so a bag always matters where you are.
+-- v0.16.3: why buying this product right now would be a waste (nil = fine to buy)
+function Stats.productBlocked(key, data)
+	if key == "starter" and data.starterBought then
+		return "YOU ALREADY HAVE THE STARTER PACK"
+	end
+	if key == "minerpass" and Stats.passPremium(data) then
+		return "PREMIUM IS ALREADY ACTIVE THIS SEASON"
+	end
+	if key == "bpskip" and data.bp and data.bp.season == Config.passSeason(os.time()) and (data.bp.pts or 0) >= Config.Pass.tiers * Config.Pass.perTier then
+		return "YOUR MINER PASS IS ALREADY MAXED"
+	end
+	for _, pu in Config.PermUpgrades do
+		if pu.product == key and ((data.perm or {})[pu.id] or 0) >= pu.max then
+			return "YOU ALREADY OWN " .. pu.name
+		end
+	end
+	return nil
+end
+
 function Stats.incomeCoins(data, minutes)
-	local nxt = Config.Zones[(data.zone or 1) + 1] or Config.Zones[#Config.Zones]
+	local nxt = Config.gate(data.zone or 1, data.finalKills)
 	return math.floor(math.max(300, (data.cpm or 0) * minutes, nxt.digCost * 0.02 * minutes))
 end
 

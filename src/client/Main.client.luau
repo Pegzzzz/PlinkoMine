@@ -234,6 +234,11 @@ function App:openCrate(id, quiet)
 end
 
 function App:buyProduct(key)
+	local blocked = Stats.productBlocked(key, self.state)
+	if blocked then
+		fail(blocked)
+		return
+	end
 	for _, p in Config.Products do
 		if p.key == key then
 			if p.id ~= 0 then
