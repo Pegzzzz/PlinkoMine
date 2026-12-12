@@ -8,7 +8,7 @@ local C = Color3.fromRGB
 
 local Config = {}
 
-Config.Version = "0.16.5"
+Config.Version = "0.16.6"
 Config.DataStoreName = "PlinkoMine_v3"
 
 -- Board geometry (design pixels; the UI scales it to the screen).

@@ -898,12 +898,13 @@ task.spawn(function()
 			App.nextAutoHatch = os.clock() + 0.8
 			local egg = Config.EggById[App.autoHatch]
 			local cost, cur = Stats.eggCost(egg, st)
-			if (st[cur] or 0) >= cost and #(st.pets or {}) < Config.PetBag then
-				task.spawn(App.hatchEgg, App, App.autoHatch, (st[cur] or 0) >= cost * 3 and 3 or 1)
-			else
+			if #(st.pets or {}) >= Config.PetBag then
 				App.autoHatch = nil
-				App.ui:toast("AUTO HATCH STOPPED", Colors.red)
+				App.ui:toast("PET BAG FULL: AUTO HATCH STOPPED", Colors.red)
+			elseif (st[cur] or 0) >= cost then
+				task.spawn(App.hatchEgg, App, App.autoHatch, (st[cur] or 0) >= cost * 3 and 3 or 1)
 			end
+			-- not enough yet: keep waiting (the button says SAVING UP)
 		end
 		-- auto carts
 		if App.autoCarts and os.clock() >= (App.nextAutoCarts or 0) then

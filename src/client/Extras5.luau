@@ -135,24 +135,57 @@ return function(UI)
 			end
 		end)
 
-		-- auto hatch (AUTO OPEN pass): cycles through the eggs you can hatch
-		self.autoHatchBtn, self.autoHatchRc = Style.button({ Size = UDim2.new(1, -4, 0, 30), Text = "AUTO HATCH: OFF", TextSize = 8, Color = Colors.grey, LayoutOrder = 0, Parent = p }, function()
+		-- auto hatch (AUTO OPEN pass): pick the egg from a drop-down list
+		local ahWrap = make("Frame", { Size = UDim2.new(1, -4, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = 0, Parent = p })
+		make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, Parent = ahWrap })
+		local ahDrop = Style.slot({ Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Visible = false, LayoutOrder = 2, Parent = ahWrap })
+		make("UIListLayout", { Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder, Parent = ahDrop })
+		make("UIPadding", { PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4), PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4), Parent = ahDrop })
+		local function pickEgg(id)
+			self.app.autoHatch = id
+			ahDrop.Visible = false
+			self:toast(id and ("AUTO HATCHING " .. Config.EggById[id].name) or "AUTO HATCH OFF", id and Colors.green or Colors.orange)
+			self:refreshPets()
+		end
+		local function fillEggs()
+			for _, ch in ahDrop:GetChildren() do
+				if ch:IsA("GuiObject") then
+					ch:Destroy()
+				end
+			end
+			local st = self.app.state
+			local function item(order, text, img, color, id)
+				local b = Style.button({ Size = UDim2.new(1, 0, 0, 34), Text = "", Color = color, LayoutOrder = order, Parent = ahDrop }, function()
+					pickEgg(id)
+				end)
+				if img then
+					Style.image({ AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 6, 0.5, 0), Size = UDim2.fromOffset(28, 28), ZIndex = 4, Parent = b }, img)
+				end
+				fit(label({ Position = UDim2.fromOffset(img and 40 or 10, 0), Size = UDim2.new(1, -50, 1, 0), Text = text, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 4, Parent = b }), 13)
+				if id == self.app.autoHatch then
+					Style.stroke(b, 3, Colors.gold)
+				end
+			end
+			item(0, "OFF", nil, self.app.autoHatch and Colors.red or Colors.grey, nil)
+			for i, egg in Config.Eggs do
+				if Stats.eggOpen(egg, st) then
+					local cost, cur = Stats.eggCost(egg, st)
+					item(i, egg.name .. "  (" .. Format.num(cost) .. " " .. string.upper(cur == "stardust" and "dust" or cur) .. ")", egg.img, egg.id == self.app.autoHatch and Colors.green or Colors.panelLight, egg.id)
+				end
+			end
+		end
+		self.fillAutoHatch = fillEggs
+		self.autoHatchBtn, self.autoHatchRc = Style.button({ Size = UDim2.new(1, 0, 0, 32), Text = "AUTO HATCH: OFF  v", TextSize = 9, Color = Colors.grey, LayoutOrder = 1, Parent = ahWrap }, function()
 			local st = self.app.state
 			if not (st.passes or {}).autoopen then
 				self:show("store")
 				self:toast("AUTO HATCH COMES WITH AUTO OPEN", Colors.orange)
 				return
 			end
-			local list = { "" }
-			for _, egg in Config.Eggs do
-				if Stats.eggOpen(egg, st) then
-					table.insert(list, egg.id)
-				end
+			if not ahDrop.Visible then
+				fillEggs()
 			end
-			local cur = table.find(list, self.app.autoHatch or "") or 1
-			local nxt = list[cur % #list + 1]
-			self.app.autoHatch = nxt ~= "" and nxt or nil
-			self:refreshPets()
+			ahDrop.Visible = not ahDrop.Visible
 		end)
 
 		-- eggs
@@ -335,7 +368,12 @@ return function(UI)
 		local t = app.stats.pets or Stats.petTotals(st)
 		self.petInfo.Text = "PETS " .. #eq .. "/" .. slots .. "   BAG " .. #(st.pets or {}) .. "/" .. Config.PetBag
 		local ah = app.autoHatch and Config.EggById[app.autoHatch]
-		self.autoHatchBtn.Text = ah and ("AUTO HATCH: " .. ah.name) or "AUTO HATCH: OFF"
+		local waiting = false
+		if ah then
+			local cost, cur = Stats.eggCost(ah, app.state)
+			waiting = (app.state[cur] or 0) < cost
+		end
+		self.autoHatchBtn.Text = (ah and ("AUTO: " .. ah.name .. (waiting and " (SAVING UP)" or "")) or "AUTO HATCH: OFF") .. "  v"
 		self.autoHatchRc(ah and Colors.green or Colors.grey)
 		self.petBonus.Text = string.format("x%s COINS   x%s BOSS   x%s GEMS   +%d PICKAXES", Format.num(1 + t.coins), Format.num(1 + t.golem), Format.num(1 + t.gems), #t.miners)
 		for _, egg in Config.Eggs do
