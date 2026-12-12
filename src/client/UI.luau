@@ -109,7 +109,8 @@ function UI.new(app)
 	}, "bg_wall", C(18, 16, 20))
 	self.bgWall.BackgroundTransparency = 1
 	-- the zone scene, big and dimmed, behind everything
-	self.bgScene = Style.image({ Size = UDim2.fromScale(1, 1), ScaleType = Enum.ScaleType.Crop, ImageTransparency = 0.45, Parent = bgGui }, "bg_zone_1", C(20, 10, 40))
+	self.bgScene = Style.image({ Size = UDim2.fromScale(1, 1), ScaleType = Enum.ScaleType.Crop, ImageTransparency = 0.45, Parent = bgGui }, "bg_lobby", C(20, 10, 40))
+	self.bgScene.ResampleMode = Enum.ResamplerMode.Default
 	self.bgScene.BackgroundTransparency = 1
 	self.bgWall.Visible = not Style.imageId("bg_zone_1")
 

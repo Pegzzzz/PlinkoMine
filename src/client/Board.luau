@@ -98,7 +98,8 @@ function Board.new(container, app)
 	self.wall.BackgroundTransparency = 1
 	self.wall.Visible = not Style.imageId("bg_zone_1")
 	-- the zone's own pixel-art scene
-	self.backdrop = Style.image({ Size = UDim2.fromOffset(W, H), Parent = world }, "bg_zone_1", C(30, 20, 60))
+	self.backdrop = Style.image({ Size = UDim2.fromOffset(W, H), ScaleType = Enum.ScaleType.Crop, Parent = world }, "bg_zone_1", C(30, 20, 60))
+	self.backdrop.ResampleMode = Enum.ResamplerMode.Default -- v0.12: painted 512px scenes scale smoothly
 	self.shadeTop = make("Frame", { Size = UDim2.fromOffset(W, H), BackgroundColor3 = C(255, 255, 255), BackgroundTransparency = 0.2, Parent = world })
 	self.skyGradient = make("UIGradient", {
 		Rotation = 90,
