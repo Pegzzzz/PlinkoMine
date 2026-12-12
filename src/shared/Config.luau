@@ -8,7 +8,7 @@ local C = Color3.fromRGB
 
 local Config = {}
 
-Config.Version = "0.11.0"
+Config.Version = "0.12.0"
 Config.DataStoreName = "PlinkoMine_v3"
 
 -- Board geometry (design pixels; the UI scales it to the screen).
@@ -35,20 +35,27 @@ Config.Board = {
 
 -- Uploaded sprite ids ("rbxassetid://123"). Empty = drawn with coloured squares instead.
 Config.Images = {
-	boss_2 = "rbxassetid://126644382947242",
-	boss_3 = "rbxassetid://72651726962132",
-	boss_4 = "rbxassetid://129623948750345",
-	boss_5 = "rbxassetid://73099758244398",
-	boss_6 = "rbxassetid://139936680642266",
-	boss_7 = "rbxassetid://101036247775122",
-	boss_8 = "rbxassetid://99143594452962",
-	boss_9 = "rbxassetid://102537171654204",
-	boss_10 = "rbxassetid://101089067258057",
-	boss_11 = "rbxassetid://79785079957201",
-	boss_12 = "rbxassetid://130190939244268",
-	boss_13 = "rbxassetid://82740662378837",
-	boss_14 = "rbxassetid://121937825469928",
-	boss_15 = "rbxassetid://78968273221815",
+	-- v0.12 bosses (Gemini art)
+	boss_backrooms = "rbxassetid://118056604465620",
+	boss_blocklands = "rbxassetid://79115452806257",
+	boss_brainrot = "rbxassetid://132038144391310",
+	boss_obby = "rbxassetid://116938446916354",
+	boss_orbit = "rbxassetid://78565858942086",
+	boss_pixel = "rbxassetid://95959087424102",
+	boss_2 = "rbxassetid://80893234596314",
+	boss_3 = "rbxassetid://81733484622499",
+	boss_4 = "rbxassetid://84564631807462",
+	boss_5 = "rbxassetid://92744973340735",
+	boss_6 = "rbxassetid://84098683998138",
+	boss_7 = "rbxassetid://130822304636156",
+	boss_8 = "rbxassetid://81109512142609",
+	boss_9 = "rbxassetid://119988719113496",
+	boss_10 = "rbxassetid://130509378478717",
+	boss_11 = "rbxassetid://140486031148830",
+	boss_12 = "rbxassetid://101197672666574",
+	boss_13 = "rbxassetid://85464308810778",
+	boss_14 = "rbxassetid://83420061578623",
+	boss_15 = "rbxassetid://125736615631335",
 	relic_pass_pick = "rbxassetid://118787524949450",
 	relic_pass_blade = "rbxassetid://136143578742366",
 	relic_pass_karambit = "rbxassetid://107533016259729",

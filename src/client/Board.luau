@@ -567,11 +567,11 @@ function Board:buildGolem()
 		Parent = self.pegLayer,
 	})
 	local scale = make("UIScale", { Parent = holder })
-	local im = Style.image({ Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = holder }, "golem", C(110, 100, 120))
-	Style.stroke(im, 2)
+	-- v0.12: the boss art has its own outline, so no box stroke; drawn a bit bigger than the hit area
+	local im = Style.image({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromScale(1.35, 1.35), ZIndex = 2, Parent = holder }, "golem", C(110, 100, 120))
 	local back = make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 0, -6),
+		Position = UDim2.new(0.5, 0, -0.24, -4),
 		Size = UDim2.new(1.6, 0, 0, 8),
 		BackgroundColor3 = C(20, 10, 20),
 		ZIndex = 3,

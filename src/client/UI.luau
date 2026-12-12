@@ -777,12 +777,19 @@ function UI:refreshDig()
 		self.digTitle.Text = "THE VERY BOTTOM!"
 		self.digBody.Text = "YOU DUG THROUGH THE WHOLE UNIVERSE. REBIRTH TO GO AGAIN, EVEN STRONGER!"
 		self.digBtn.Text = "MAXED"
+		self.golemImg.Visible = false
 		self.digRecolor(Colors.grey)
 		self.digOres.Visible = false
 		return
 	end
 	self.digOres.Visible = true
+	self.golemImg.Visible = true
 	self.digTitle.Text = "NEXT: " .. nxt.name
+	if self.golemBoss ~= nxt.boss then
+		self.golemBoss = nxt.boss
+		Style.setImage(self.golemImg, nxt.boss or "golem", C(255, 255, 255))
+		self.golemImg.ImageColor3 = C(255, 255, 255)
+	end
 	if st.digging then
 		self.digBody.Text = (nxt.golem or "A GOLEM") .. " IS IN THE WAY! BONK IT WITH PICKAXES. BETTER PICKS HIT HARDER.\nHP " .. Format.num(st.golemHp or 0) .. " / " .. Format.num(st.golemMax or 0)
 		self.digBtn.Text = "BONK THE GOLEM!"
