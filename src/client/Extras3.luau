@@ -80,11 +80,14 @@ return function(UI)
 				local boss = i > 1 and (z.boss or ("boss_" .. i)) or "ore_stone"
 				Style.image({ Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(52, 52), ImageColor3 = seen and C(255, 255, 255) or C(0, 0, 0), Parent = row }, boss, z.tint)
 				fit(left({ Position = UDim2.fromOffset(64, 4), Size = UDim2.new(1, -70, 0, 18), Text = i .. ". " .. (seen and z.name or "???"), TextSize = 11, TextColor3 = seen and z.tint or Colors.grey, Parent = row }), 13)
-				local bossTxt = i == 1 and "NO BOSS: THE START" or ("BOSS: " .. (seen and (z.golem or "?") or "???") .. (seen and z.bossDesc and ("  - " .. z.bossDesc) or ""))
+				local bossTxt = i == 1 and "" or (seen and (z.golem or "?") or "???")
 				fit(left({ Position = UDim2.fromOffset(64, 22), Size = UDim2.new(1, -70, 0, 14), Text = bossTxt, TextSize = 8, TextColor3 = Colors.orange, Parent = row }), 10)
-				fit(left({ Position = UDim2.fromOffset(64, 38), Size = UDim2.new(1, -70, 0, 22), Text = seen and ("ORES x" .. Format.num(z.mult) .. "   DIG COST " .. Format.num(z.digCost) .. (i > 1 and ("   BOSS HP " .. Format.num(z.golemHp)) or "")) or "KEEP DIGGING TO DISCOVER", TextSize = 8, TextColor3 = Colors.textDim, TextWrapped = true, Parent = row }), 10)
+				fit(left({ Position = UDim2.fromOffset(64, 38), Size = UDim2.new(1, -70, 0, 22), Text = seen and ("ORES x" .. Format.num(z.mult) .. "   DIG COST " .. Format.num(z.digCost) .. (i > 1 and ("   BOSS HP " .. Format.num(z.golemHp)) or "")) or "???", TextSize = 8, TextColor3 = Colors.textDim, TextWrapped = true, Parent = row }), 10)
 				if i <= best then
 					Style.stroke(row, 2, z.tint)
+					if i > 1 and Style.imageId("icon_firstclear") then
+						Style.image({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 6), Size = UDim2.fromOffset(26, 26), Parent = row }, "icon_firstclear")
+					end
 				end
 			end
 		elseif self.indexTab == "ores" then

@@ -126,6 +126,12 @@ function Mine.oreFor(seed, i, veins, prospect, zone)
 	local z = Config.Zones[zone] or Config.Zones[1]
 	local r = Mine.hash(seed, i, 23)
 	local g = 2 + math.floor((prospect or 0) / 3 + r * 3)
+	if g > z.maxOre then
+		-- v0.14: once prospect outgrows the zone, spread over the zone's top 3 ores instead of
+		-- piling everything onto the hardest one (that locked whole boards behind the next pickaxe)
+		local h = Mine.hash(seed, i, 41)
+		g = z.maxOre - (h < 0.5 and 0 or h < 0.8 and 1 or 2)
+	end
 	return math.clamp(g, 2, z.maxOre)
 end
 

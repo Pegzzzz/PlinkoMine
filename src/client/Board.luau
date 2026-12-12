@@ -1789,7 +1789,7 @@ function Board:showRewards(list)
 			self:floatText(g.x, g.y, "+" .. Format.num(gems) .. " GEMS", Style.Colors.gem, 18)
 			self.golem.alive = false
 			self.golemV.holder.Visible = false
-			self.app:onGolemSmashed(zone, gems)
+			self.app:onGolemSmashed(zone, gems, res[4])
 		end
 	end
 end
@@ -1958,7 +1958,7 @@ function Board:showEntity(n, life, ev)
 	end)
 	en.btn.Size = sprite == "entity" and UDim2.fromOffset(48, 72) or UDim2.fromOffset(64, 64)
 	self.critter = en
-	self:floatText(CX, B.CartTop - 110, ev and ev.text or "THE ENTITY IS HERE... CLICK IT!", C(240, 230, 160), 14)
+	self:floatText(CX, B.CartTop - 110, ev and ev.text or "CLICK THE ENTITY!", C(240, 230, 160), 14)
 end
 
 -- BRAINROT BAY: three silly critters bounce down. Each click pays coins.
@@ -1990,7 +1990,7 @@ function Board:showRain(n, life, ev)
 		end)
 		table.insert(self.rain, r)
 	end
-	self:floatText(CX, 140, ev and ev.text or "BRAINROT RAIN! CLICK THEM!", C(255, 150, 220), 16)
+	self:floatText(CX, 140, ev and ev.text or "BRAINROT RAIN!", C(255, 150, 220), 16)
 end
 
 function Board:updateWorld(dt)

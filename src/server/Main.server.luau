@@ -621,19 +621,25 @@ damageGolem = function(s, dmg)
 		d.digging = false
 		d.zone += 1
 		d.stats.golems += 1
+		-- v0.14 FIRST CLEAR: the first time you beat a boss you get a boss chest (x3 gems + gem crate)
+		local first = d.zone > d.bestZone and (d.firstClears or 0) < d.zone
 		if d.zone > d.bestZone then
 			d.bestZone = d.zone
 		end
-		local gems = addGems(s, Config.golemGems(d.zone) * (((d.ascensions or 0) >= 7) and 2 or 1))
+		if first then
+			d.firstClears = d.zone
+			d.keys = (d.keys or 0) + (Config.zoneTheme(d.zone) and 2 or 1)
+		end
+		local gems = addGems(s, Config.golemGems(d.zone) * (((d.ascensions or 0) >= 7) and 2 or 1) * (first and 3 or 1))
 		bpAdd(s, "golem")
 		addXp(s, 200 * d.zone * st.xpMult)
 		s.burst += hitRate(s) * 2
 		refreshSkins(s, true)
 		updateLeaderstats(s)
-		RewardsEvent:FireClient(player, { { "golem", d.zone, gems } })
+		RewardsEvent:FireClient(player, { { "golem", d.zone, gems, first and (Config.zoneTheme(d.zone) and 2 or 1) or nil } })
 		if rng:NextNumber() < 0.25 then
 			d.keys = (d.keys or 0) + 1
-			NotifyEvent:FireClient(player, "THE GOLEM DROPPED A GEM CRATE!")
+			NotifyEvent:FireClient(player, "+1 GEM CRATE!")
 		end
 	end
 	s.dirty = true
@@ -1150,7 +1156,7 @@ UseSkill.OnServerInvoke = function(player, id)
 		return false, "COOLING DOWN"
 	end
 	if id == "punch" and not golemAlive(s.data) then
-		return false, "NO GOLEM TO PUNCH! DIG FIRST"
+		return false, "DIG FIRST!"
 	end
 	local st = derive(s)
 	if id == "punch" then
@@ -1238,7 +1244,7 @@ EquipSkill.OnServerInvoke = function(player, id)
 			return true, "on"
 		end
 	end
-	return false, "SLOTS FULL - UNEQUIP ONE FIRST"
+	return false, "SLOTS FULL!"
 end
 
 ---------------------------------------------------------------- ascension
@@ -1853,7 +1859,7 @@ EquipRelic.OnServerInvoke = function(player, id)
 		table.remove(d.relicEquip, i)
 	else
 		if #d.relicEquip >= Stats.relicSlots(d, s.passes) then
-			return false, "SLOTS FULL - UNEQUIP ONE FIRST"
+			return false, "SLOTS FULL!"
 		end
 		table.insert(d.relicEquip, id)
 	end

@@ -1,4 +1,4 @@
-"""Slice a 5x4 Gemini sprite sheet on magenta into 128px transparent sprites.
+"""Slice a 5-column Gemini sprite sheet on magenta into 128px transparent sprites.
 usage: python3 slice_sheet.py sheet.(png|webp) sheetN outdir [--single KEY]
 Keys come from art/prompts/sheets.json (sheetN -> 20 keys, row-major).
 --single KEY: the image holds just one item (a re-roll)."""
@@ -55,7 +55,8 @@ def main():
         return
     keys = json.load(open(os.path.join(HERE, "..", "..", "art", "prompts", "sheets.json")))[sheet]
     H, W = rgba.shape[:2]
-    cw, ch = W // 5, H // 4
+    rows = max(1, (len(keys) + 4) // 5)  # sheets with fewer than 20 items use fewer rows
+    cw, ch = W // 5, H // rows
     for i, key in enumerate(keys):
         cx, cy = i % 5, i // 5
         spr = to_sprite(rgba[cy * ch:(cy + 1) * ch, cx * cw:(cx + 1) * cw], key.startswith("boss_"))

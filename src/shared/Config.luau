@@ -8,7 +8,7 @@ local C = Color3.fromRGB
 
 local Config = {}
 
-Config.Version = "0.13.0"
+Config.Version = "0.14.0"
 Config.DataStoreName = "PlinkoMine_v3"
 
 -- Board geometry (design pixels; the UI scales it to the screen).
@@ -347,20 +347,20 @@ end
 
 -- Coin upgrades (reset on rebirth). cost = baseCost * growth ^ level
 Config.Upgrades = {
-	{ id = "durability", name = "STURDY STICK", desc = "More hits before a pickaxe snaps", icon = "pick_iron", baseCost = 30, growth = 1.8, max = 40 },
-	{ id = "veins", name = "MORE ORE!", desc = "Turn plain rocks into ore", icon = "ore_coal", baseCost = 15, growth = 1.5, max = 32 },
-	{ id = "prospect", name = "SHINY SNIFFER", desc = "Ores get fancier", icon = "ore_gold", baseCost = 60, growth = 1.75, max = 45 },
-	{ id = "balls", name = "MORE PICKAXES", desc = "Pickaxes falling at once", icon = "skill_multiball", baseCost = 100, growth = 4, max = 8 },
-	{ id = "speed", name = "SPEEDY DROPS", desc = "Less wait between drops", icon = "icon_skills", baseCost = 50, growth = 1.9, max = 20 },
-	{ id = "fortune", name = "DOUBLE TROUBLE", desc = "Chance of a double nugget", icon = "ore_emerald", baseCost = 250, growth = 1.85, max = 25 },
-	{ id = "haul", name = "BIG HAUL", desc = "A pickaxe that lands pays again", icon = "icon_carts", baseCost = 800, growth = 1.9, max = 30 },
-	{ id = "combo", name = "COMBO CRAZE", desc = "Fast catches build a combo", icon = "icon_trails", baseCost = 1500, growth = 1.9, max = 20 },
-	{ id = "blast", name = "KABOOM!", desc = "Hits can blow up nearby ores", icon = "skill_tnt", baseCost = 5000, growth = 2, max = 20 },
-	{ id = "treasure", name = "TREASURE NOSE", desc = "Chests pop up more often", icon = "chest", baseCost = 3000, growth = 2, max = 15 },
-	{ id = "grinder", name = "GOLEM GRINDER", desc = "Hit golems harder", icon = "skill_punch", baseCost = 2000, growth = 2.4, max = 25 },
-	{ id = "crit", name = "CRITICAL BONK", desc = "Chance a nugget is worth x10", icon = "icon_fever", baseCost = 20000, growth = 2.1, max = 25 },
-	{ id = "stars", name = "STAR CATCHER", desc = "Lucky stars fly by more often", icon = "lucky_star", baseCost = 8000, growth = 2.3, max = 10 },
-	{ id = "luck", name = "LUCKY CHARM", desc = "More golden & rainbow nuggets", icon = "icon_clover", baseCost = 1e+06, growth = 2.2, max = 20 },
+	{ id = "durability", name = "STURDY STICK", desc = "MORE HITS", icon = "pick_iron", baseCost = 30, growth = 1.8, max = 40 },
+	{ id = "veins", name = "MORE ORE!", desc = "MORE ORE", icon = "ore_coal", baseCost = 15, growth = 1.5, max = 32 },
+	{ id = "prospect", name = "SHINY SNIFFER", desc = "RARER ORE", icon = "ore_gold", baseCost = 60, growth = 1.75, max = 45 },
+	{ id = "balls", name = "MORE PICKAXES", desc = "+1 PICKAXE", icon = "skill_multiball", baseCost = 100, growth = 4, max = 8 },
+	{ id = "speed", name = "SPEEDY DROPS", desc = "FASTER DROPS", icon = "icon_skills", baseCost = 50, growth = 1.9, max = 20 },
+	{ id = "fortune", name = "DOUBLE TROUBLE", desc = "2X NUGGETS", icon = "ore_emerald", baseCost = 250, growth = 1.85, max = 25 },
+	{ id = "haul", name = "BIG HAUL", desc = "CART BONUS", icon = "icon_carts", baseCost = 800, growth = 1.9, max = 30 },
+	{ id = "combo", name = "COMBO CRAZE", desc = "BIGGER COMBOS", icon = "icon_trails", baseCost = 1500, growth = 1.9, max = 20 },
+	{ id = "blast", name = "KABOOM!", desc = "EXPLOSIONS", icon = "skill_tnt", baseCost = 5000, growth = 2, max = 20 },
+	{ id = "treasure", name = "TREASURE NOSE", desc = "MORE CHESTS", icon = "chest", baseCost = 3000, growth = 2, max = 15 },
+	{ id = "grinder", name = "GOLEM GRINDER", desc = "BOSS DAMAGE", icon = "skill_punch", baseCost = 2000, growth = 2.4, max = 25 },
+	{ id = "crit", name = "CRITICAL BONK", desc = "x10 CRITS", icon = "icon_fever", baseCost = 20000, growth = 2.1, max = 25 },
+	{ id = "stars", name = "STAR CATCHER", desc = "MORE STARS", icon = "lucky_star", baseCost = 8000, growth = 2.3, max = 10 },
+	{ id = "luck", name = "LUCKY CHARM", desc = "SHINIER NUGGETS", icon = "icon_clover", baseCost = 1e+06, growth = 2.2, max = 20 },
 }
 
 Config.UpgradeCapZone = 14 -- upgrade caps: 25% of max at zone 1, growing to 100% at this zone
@@ -380,14 +380,14 @@ Config.Carts = {
 -- Active skills: unlocked by reaching a zone (kept through rebirth). Upgrade with gems.
 -- Equip the ones you like into your skill slots (4, more with constellations).
 Config.Skills = {
-	{ id = "multiball", name = "PICKAXE PARTY", desc = "Drop a whole bunch of pickaxes", unlock = 2, cooldown = 25, color = C(220, 225, 240), maxLevel = 10, upBase = 2, upGrowth = 1.5 },
-	{ id = "tnt", name = "BOOM BOOM", desc = "Next pickaxes explode", unlock = 4, cooldown = 30, color = C(232, 64, 60), maxLevel = 10, upBase = 3, upGrowth = 1.5 },
-	{ id = "goldrush", name = "MONEY MADNESS", desc = "x2 coins for a while", unlock = 5, cooldown = 60, color = C(255, 206, 60), maxLevel = 10, upBase = 4, upGrowth = 1.5 },
-	{ id = "punch", name = "GOLEM PUNCH", desc = "One mega punch to the golem", unlock = 5, cooldown = 35, color = C(255, 90, 60), maxLevel = 10, upBase = 4, upGrowth = 1.5 },
-	{ id = "drill", name = "DRILLZILLA", desc = "Grinds straight down, never breaks", unlock = 7, cooldown = 40, color = C(90, 222, 255), maxLevel = 10, upBase = 5, upGrowth = 1.5 },
-	{ id = "magnet", name = "MAGNET MANIA", desc = "Nuggets fly to the best cart nearby", unlock = 8, cooldown = 45, color = C(255, 60, 100), maxLevel = 10, upBase = 6, upGrowth = 1.5 },
-	{ id = "warp", name = "SLOW-MO", desc = "Pickaxes float down, hitting more", unlock = 10, cooldown = 50, color = C(150, 130, 255), maxLevel = 10, upBase = 7, upGrowth = 1.5 },
-	{ id = "meteor", name = "METEOR SHOWER", desc = "Meteors smash the whole board", unlock = 11, cooldown = 60, color = C(255, 150, 40), maxLevel = 10, upBase = 8, upGrowth = 1.5 },
+	{ id = "multiball", name = "PICKAXE PARTY", desc = "PICKAXE STORM", unlock = 2, cooldown = 25, color = C(220, 225, 240), maxLevel = 10, upBase = 2, upGrowth = 1.5 },
+	{ id = "tnt", name = "BOOM BOOM", desc = "EXPLODING PICKAXES", unlock = 4, cooldown = 30, color = C(232, 64, 60), maxLevel = 10, upBase = 3, upGrowth = 1.5 },
+	{ id = "goldrush", name = "MONEY MADNESS", desc = "x2 COINS", unlock = 5, cooldown = 60, color = C(255, 206, 60), maxLevel = 10, upBase = 4, upGrowth = 1.5 },
+	{ id = "punch", name = "GOLEM PUNCH", desc = "MEGA PUNCH", unlock = 5, cooldown = 35, color = C(255, 90, 60), maxLevel = 10, upBase = 4, upGrowth = 1.5 },
+	{ id = "drill", name = "DRILLZILLA", desc = "DRILLS DOWN", unlock = 7, cooldown = 40, color = C(90, 222, 255), maxLevel = 10, upBase = 5, upGrowth = 1.5 },
+	{ id = "magnet", name = "MAGNET MANIA", desc = "NUGGET MAGNET", unlock = 8, cooldown = 45, color = C(255, 60, 100), maxLevel = 10, upBase = 6, upGrowth = 1.5 },
+	{ id = "warp", name = "SLOW-MO", desc = "FLOATY PICKAXES", unlock = 10, cooldown = 50, color = C(150, 130, 255), maxLevel = 10, upBase = 7, upGrowth = 1.5 },
+	{ id = "meteor", name = "METEOR SHOWER", desc = "METEOR SHOWER", unlock = 11, cooldown = 60, color = C(255, 150, 40), maxLevel = 10, upBase = 8, upGrowth = 1.5 },
 }
 Config.SkillSlots = 4
 
@@ -438,17 +438,17 @@ function Config.rebirthGems(zone, runCoins)
 end
 
 Config.Perks = {
-	{ id = "coins", name = "GREEDY GOBLIN", desc = "+15% coins", icon = "icon_coin", baseCost = 2, growth = 1.6, max = 60 },
-	{ id = "power", name = "MEGA MUSCLES", desc = "+25% golem damage", icon = "pick_stone", baseCost = 2, growth = 1.6, max = 40 },
-	{ id = "gemboost", name = "GEM MAGNET", desc = "+15% gems from all sources", icon = "icon_gem", baseCost = 5, growth = 1.7, max = 20 },
-	{ id = "veinstart", name = "OLD VEINS", desc = "Start each rebirth with +3 veins", icon = "ore_iron", baseCost = 3, growth = 1.8, max = 10 },
-	{ id = "cartstart", name = "GREASY WHEELS", desc = "+10% to every cart, forever", icon = "icon_carts", baseCost = 3, growth = 1.6, max = 30 },
-	{ id = "haste", name = "ZOOMIES", desc = "-6% skill cooldowns", icon = "icon_skills", baseCost = 4, growth = 1.8, max = 8 },
-	{ id = "duration", name = "LONGER PARTY", desc = "+15% power-up & rush time", icon = "icon_daily", baseCost = 4, growth = 1.7, max = 10 },
+	{ id = "coins", name = "GREEDY GOBLIN", desc = "+15% COINS", icon = "icon_coin", baseCost = 2, growth = 1.6, max = 60 },
+	{ id = "power", name = "MEGA MUSCLES", desc = "+25% BOSS DAMAGE", icon = "pick_stone", baseCost = 2, growth = 1.6, max = 40 },
+	{ id = "gemboost", name = "GEM MAGNET", desc = "+15% GEMS", icon = "icon_gem", baseCost = 5, growth = 1.7, max = 20 },
+	{ id = "veinstart", name = "OLD VEINS", desc = "+3 STARTING ORE", icon = "ore_iron", baseCost = 3, growth = 1.8, max = 10 },
+	{ id = "cartstart", name = "GREASY WHEELS", desc = "+10% CARTS", icon = "icon_carts", baseCost = 3, growth = 1.6, max = 30 },
+	{ id = "haste", name = "ZOOMIES", desc = "-6% COOLDOWNS", icon = "icon_skills", baseCost = 4, growth = 1.8, max = 8 },
+	{ id = "duration", name = "LONGER PARTY", desc = "+15% BOOST TIME", icon = "icon_daily", baseCost = 4, growth = 1.7, max = 10 },
 	{ id = "wisdom", name = "BIG BRAIN", desc = "+25% XP", icon = "icon_goals", baseCost = 3, growth = 1.6, max = 20 },
-	{ id = "offline", name = "NAP MINER", desc = "+1h offline earnings, more coins", icon = "icon_dig", baseCost = 5, growth = 1.8, max = 10 },
-	{ id = "headstart", name = "POCKET MONEY", desc = "Start each rebirth with coins", icon = "icon_store", baseCost = 3, growth = 1.9, max = 10 },
-	{ id = "autobuy", name = "ROBO BUYER", desc = "Unlock automatic upgrades", icon = "icon_auto", baseCost = 12, growth = 1, max = 1 },
+	{ id = "offline", name = "NAP MINER", desc = "+1H OFFLINE", icon = "icon_dig", baseCost = 5, growth = 1.8, max = 10 },
+	{ id = "headstart", name = "POCKET MONEY", desc = "STARTING COINS", icon = "icon_store", baseCost = 3, growth = 1.9, max = 10 },
+	{ id = "autobuy", name = "ROBO BUYER", desc = "AUTO UPGRADES", icon = "icon_auto", baseCost = 12, growth = 1, max = 1 },
 }
 
 -- ASCENSION (endgame): reach zone 14 to ascend. Resets rebirths, gems and perks
@@ -458,14 +458,14 @@ function Config.stardustFor(ascCoins)
 	return math.max(1, math.floor(Config.Ascend.scale * ((ascCoins or 0) / Config.Ascend.unit) ^ 0.3))
 end
 Config.Constellations = {
-	{ id = "dipper", name = "BIG DIPPER", desc = "x1.5 coins per level", icon = "icon_coin", baseCost = 1, growth = 1.6, max = 50 },
-	{ id = "orion", name = "ORION'S BELT", desc = "+1 skill slot", icon = "icon_skills", baseCost = 3, growth = 4, max = 2 },
-	{ id = "comet", name = "GEM COMET", desc = "+50% gems", icon = "icon_gem", baseCost = 2, growth = 1.7, max = 20 },
-	{ id = "warpstart", name = "WARP START", desc = "Start rebirths with a better pickaxe", icon = "pick_golden", baseCost = 2, growth = 2.5, max = 4 },
-	{ id = "bigcarts", name = "STAR CARTS", desc = "+25% to every cart", icon = "icon_carts", baseCost = 1, growth = 1.6, max = 40 },
-	{ id = "feverstar", name = "FEVER STAR", desc = "Fever lasts +2s and fills faster", icon = "icon_fever", baseCost = 2, growth = 1.8, max = 10 },
-	{ id = "hercules", name = "HERCULES", desc = "x1.6 golem damage per level", icon = "skill_punch", baseCost = 1, growth = 1.7, max = 30 },
-	{ id = "skillstar", name = "SKILL STAR", desc = "-5% skill cooldowns", icon = "skill_meteor", baseCost = 2, growth = 1.8, max = 8 },
+	{ id = "dipper", name = "BIG DIPPER", desc = "x1.5 COINS", icon = "icon_coin", baseCost = 1, growth = 1.6, max = 50 },
+	{ id = "orion", name = "ORION'S BELT", desc = "+1 SKILL SLOT", icon = "icon_skills", baseCost = 3, growth = 4, max = 2 },
+	{ id = "comet", name = "GEM COMET", desc = "+50% GEMS", icon = "icon_gem", baseCost = 2, growth = 1.7, max = 20 },
+	{ id = "warpstart", name = "WARP START", desc = "BETTER START PICK", icon = "pick_golden", baseCost = 2, growth = 2.5, max = 4 },
+	{ id = "bigcarts", name = "STAR CARTS", desc = "+25% CARTS", icon = "icon_carts", baseCost = 1, growth = 1.6, max = 40 },
+	{ id = "feverstar", name = "FEVER STAR", desc = "LONGER FEVER", icon = "icon_fever", baseCost = 2, growth = 1.8, max = 10 },
+	{ id = "hercules", name = "HERCULES", desc = "x1.6 BOSS DAMAGE", icon = "skill_punch", baseCost = 1, growth = 1.7, max = 30 },
+	{ id = "skillstar", name = "SKILL STAR", desc = "-5% COOLDOWNS", icon = "skill_meteor", baseCost = 2, growth = 1.8, max = 8 },
 }
 
 -- Player level (permanent). Each level: +2% coins. Every 5 levels: bonus gems.
@@ -508,17 +508,17 @@ Config.SkinCollectionBonus = 0.03
 
 -- Goals (achievements). Rewards are gems.
 Config.Goals = {
-	{ stat = "mined", name = "MINER", desc = "Mine %s nuggets", goals = { 200, 2000, 20000, 200000, 2000000 } },
-	{ stat = "zone", name = "DEEP DIVER", desc = "Reach zone %s", goals = { 2, 4, 7, 10, 14 } },
-	{ stat = "rebirths", name = "REBORN", desc = "Rebirth %s times", goals = { 1, 3, 5, 10, 25 } },
-	{ stat = "chests", name = "TREASURE HUNTER", desc = "Open %s chests", goals = { 5, 25, 100, 400 } },
-	{ stat = "golems", name = "GOLEM SMASHER", desc = "Smash %s golems", goals = { 1, 3, 10, 30 } },
-	{ stat = "hauls", name = "SURVIVOR", desc = "Land %s pickaxes in carts", goals = { 10, 100, 1000, 10000 } },
-	{ stat = "skills", name = "SKILLFUL", desc = "Use skills %s times", goals = { 10, 50, 250, 1000 } },
-	{ stat = "level", name = "VETERAN", desc = "Reach level %s", goals = { 10, 25, 50, 75, 100 } },
-	{ stat = "fevers", name = "FEVER DREAM", desc = "Go into FEVER %s times", goals = { 5, 50, 250, 1000 } },
-	{ stat = "stars", name = "COLLECTOR", desc = "Earn %s Ore-Dex stars", goals = { 5, 15, 30, 50, 85 } },
-	{ stat = "ascensions", name = "STARGAZER", desc = "Ascend %s times", goals = { 1, 3, 10 } },
+	{ stat = "mined", name = "MINER", desc = "MINE %s NUGGETS", goals = { 200, 2000, 20000, 200000, 2000000 } },
+	{ stat = "zone", name = "DEEP DIVER", desc = "REACH ZONE %s", goals = { 2, 4, 7, 10, 14 } },
+	{ stat = "rebirths", name = "REBORN", desc = "REBIRTH %s TIMES", goals = { 1, 3, 5, 10, 25 } },
+	{ stat = "chests", name = "TREASURE HUNTER", desc = "OPEN %s CHESTS", goals = { 5, 25, 100, 400 } },
+	{ stat = "golems", name = "GOLEM SMASHER", desc = "BEAT %s BOSSES", goals = { 1, 3, 10, 30 } },
+	{ stat = "hauls", name = "SURVIVOR", desc = "LAND %s IN CARTS", goals = { 10, 100, 1000, 10000 } },
+	{ stat = "skills", name = "SKILLFUL", desc = "USE %s SKILLS", goals = { 10, 50, 250, 1000 } },
+	{ stat = "level", name = "VETERAN", desc = "REACH LEVEL %s", goals = { 10, 25, 50, 75, 100 } },
+	{ stat = "fevers", name = "FEVER DREAM", desc = "%s FEVERS", goals = { 5, 50, 250, 1000 } },
+	{ stat = "stars", name = "COLLECTOR", desc = "%s DEX STARS", goals = { 5, 15, 30, 50, 85 } },
+	{ stat = "ascensions", name = "STARGAZER", desc = "ASCEND %s TIMES", goals = { 1, 3, 10 } },
 }
 function Config.goalReward(tier)
 	return 2 + tier * 3

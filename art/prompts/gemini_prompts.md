@@ -343,6 +343,34 @@ Row 4:
 20. TUTORIAL: a glowing pointing hand cursor
 ```
 
+## Sheet 10: NEW (v0.14) + ORIGINAL RE-DESIGNS
+
+Only 10 items (2 rows). The re-designs replace items that looked too close to other brands/games.
+
+```
+Create a single sprite sheet of 10 game items for a kids' Roblox mining game called "Plinko Miner". Arrange them in a perfect grid: 5 columns x 2 rows. Make the image 2:1 wide (e.g. 2048x1024).
+
+ART STYLE (same for every item): detailed 64x64 pixel art in the style of a modern indie game, the same style as a set of chunky cartoon boss monsters. Bold 1-pixel dark outline, 4-5 tone shading lit from the top-left, bright rim light, saturated neon colors, a little sparkle/shine on shiny materials. Each item is a single object shown whole, centered in its own equal square cell, filling about 80% of the cell, with lots of empty space between cells so nothing touches or overlaps. Items that are tools or weapons point diagonally from bottom-left (handle) to top-right (head/tip). No text, no letters, no numbers (unless an item below says so), no shadows on the ground, no frames, no borders, no cell backgrounds.
+
+BACKGROUND: one flat, solid pure magenta (#FF00FF) behind everything, no gradients, no patterns. Do not use magenta anywhere on the items.
+
+All items are original creations, not based on any existing game, movie or brand. Toy-like and kid-friendly.
+
+The 10 items, left to right, top to bottom:
+Row 1:
+1. BOSS CHEST: a big heavy treasure chest made of dark purple stone and gold, a cute angry boss face carved on the lid, glowing gold light leaking from the gap, small gems spilling out
+2. ROCK GOLEM: a round chunky grey boulder creature with glowing purple eyes, mossy patches and stubby arms, front view
+3. OBBY BRICKS: a small pile of three chunky glossy candy-colored blocks with rounded edges and a star sticker on top (smooth tops, no studs, not toy construction bricks)
+4. SNEAKER PICKAXE: a pickaxe whose head is a puffy bright neon high-top sneaker with lightning-bolt stripes and laces flapping (no logos, no swoosh)
+5. PIXEL COINS: a stack of three chunky square-ish 8-bit gem-coins in teal and gold with a star engraved in the middle (not round gold coins with a slot)
+Row 2:
+6. BLOCK CRATE: a crate made of rounded jelly-like green and brown cubes with a chunky wooden lid and a leaf sprout on top (no grass-block texture)
+7. GRASS NUGGET: a soft round mossy green pebble with a tiny flower and dew drops
+8. OBBY CRATE: a crate shaped like a floating sky platform with rainbow stripes, small spikes on the corners and a checkpoint flag on top (no studs)
+9. BLOCK BUDDY: a cute little glossy jelly cube creature with a smiling face, tiny arms waving, ombre teal-to-purple color (no studs, not a toy brick figure)
+10. FIRST CLEAR TROPHY: a small golden trophy cup with a tiny rock-golem skull on the front and a star on top
+```
+
 ## Re-rolling a single item
 
 If one item looks wrong, ask Gemini: *"Redo only item #N, same style, same magenta background, same size."* and upload the single image; it will be dropped into its slot.

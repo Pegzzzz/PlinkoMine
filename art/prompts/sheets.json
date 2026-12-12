@@ -196,5 +196,17 @@
   "icon_lock",
   "icon_check",
   "icon_play"
+ ],
+ "sheet10": [
+  "chest_boss",
+  "golem",
+  "nug_brick",
+  "relic_sneaker",
+  "nug_pixelcoin",
+  "crate_blocklands",
+  "nug_grass",
+  "crate_obby",
+  "critter_buddy",
+  "icon_firstclear"
  ]
 }

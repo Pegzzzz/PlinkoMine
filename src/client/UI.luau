@@ -609,7 +609,6 @@ function UI:buildShop()
 		end)
 		self.rows[u.id].desc.Text = u.desc
 	end
-	self.shopMore = fit(label({ Size = UDim2.new(1, -4, 0, 18), Text = "MORE SOON...", TextSize = 8, TextColor3 = Colors.textDim, LayoutOrder = 100, Parent = p }), 11)
 end
 
 function UI:refreshShop()
@@ -623,14 +622,8 @@ function UI:refreshShop()
 	local cost = Stats.nextPickaxeCost(tier)
 	self.pickName.Text = Stats.pickaxeTitle(tier)
 	if cost then
-		local unlocks = {}
-		for _, ore in Config.Ores do
-			if ore.hard == tier + 1 then
-				table.insert(unlocks, string.upper(ore.name))
-			end
-		end
 		local nxt = Stats.pickaxe(tier + 1)
-		self.pickDesc.Text = "NEXT: " .. Stats.pickaxeTitle(tier + 1) .. (#unlocks > 0 and ("\nMINES " .. table.concat(unlocks, " & ")) or "") .. (nxt.traitName and ("\nNEW POWER: " .. nxt.traitName) or "")
+		self.pickDesc.Text = "NEXT: " .. Stats.pickaxeTitle(tier + 1) .. (nxt.traitName and ("\n+ " .. nxt.traitName) or "")
 		self.pickBtn.Text = "UPGRADE\n" .. Format.num(cost)
 		self.pickRecolor(coins >= cost and Colors.green or Colors.grey)
 	else
@@ -642,10 +635,10 @@ function UI:refreshShop()
 	for t = 1, tier do
 		local pk = Stats.pickaxe(t)
 		if pk.traitName then
-			table.insert(powers, pk.traitName .. ": " .. string.upper(pk.traitDesc))
+			table.insert(powers, pk.traitName)
 		end
 	end
-	self.pickPowers.Text = #powers > 0 and ("POWERS  " .. table.concat(powers, "  |  ")) or ""
+	self.pickPowers.Text = table.concat(powers, "  \u{2022}  ")
 	local hidden = 0
 	for _, u in Config.Upgrades do
 		local r = self.rows[u.id]
@@ -666,7 +659,6 @@ function UI:refreshShop()
 			r.recolor(coins >= c and Colors.green or Colors.grey)
 		end
 	end
-	self.shopMore.Visible = hidden > 0
 end
 
 ---------------------------------------------------------------- carts

@@ -386,8 +386,13 @@ function App:chestHit(n)
 	Remotes.ChestHit:FireServer(n)
 end
 
-function App:onGolemSmashed(zone, gems)
+function App:onGolemSmashed(zone, gems, firstKeys)
 	self:sound("zone", 0)
+	if firstKeys then
+		task.delay(1.2, function()
+			self.ui:firstClear(zone - 1, gems, firstKeys)
+		end)
+	end
 	local z = Config.Zones[zone]
 	self.ui:showBanner("ENTERING " .. (z and z.name or ("ZONE " .. zone)) .. "!", z and z.amb or Colors.gold)
 	for _, s in Config.Skills do
