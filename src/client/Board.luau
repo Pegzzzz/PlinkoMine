@@ -1794,6 +1794,115 @@ function Board:showRewards(list)
 	end
 end
 
+---------------------------------------------------------------- v0.15 pets
+-- equipped pets hover over the drop spot. MINER pets drop free pickaxes, BRAWLERS dash at
+-- the boss, LUCKY pets sparkle. (Their stat bonuses are applied by the server.)
+local PET_SIZE = 34
+function Board:setPets(list)
+	self.petV = self.petV or {}
+	local want = {}
+	for i, e in list do
+		want[e.u] = i
+	end
+	for uid, v in self.petV do
+		if not want[uid] then
+			v.holder:Destroy()
+			self.petV[uid] = nil
+		end
+	end
+	local miners = {}
+	for _, m in (self.app.stats.pets or {}).miners or {} do
+		miners[m.u] = m.every
+	end
+	for i, e in list do
+		local p = Config.PetById[e.id]
+		local v = self.petV[e.u]
+		if not v then
+			local holder = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(PET_SIZE, PET_SIZE), Position = UDim2.fromOffset(self.aimX, 20), BackgroundTransparency = 1, ZIndex = 8, Parent = self.world })
+			local rar = Config.Rarities[p.rarity]
+			local glow = Style.glow({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1.9, 1.9), ImageTransparency = (e.t or 1) > 1 and 0.35 or 0.7, ZIndex = 8, Parent = holder }, (e.t or 1) == 2 and GOLD or rar.color)
+			local im = Style.image({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), ZIndex = 9, Parent = holder }, Config.petImage(p), rar.color)
+			if (e.t or 1) == 2 then
+				im.ImageColor3 = C(255, 225, 130)
+			end
+			local sc = make("UIScale", { Scale = 0, Parent = holder })
+			v = { holder = holder, im = im, glow = glow, sc = sc, x = self.aimX, y = 20, ph = self.rng:NextNumber() * 6, act = 2 + self.rng:NextNumber() * 3, dash = nil }
+			self.petV[e.u] = v
+		end
+		v.e, v.p, v.slot, v.n = e, p, i, #list
+		v.every = miners[e.u]
+	end
+end
+
+function Board:updatePets(dt)
+	if not self.petV then
+		return
+	end
+	local g = Mine.golemPos
+	for _, v in self.petV do
+		local e, p = v.e, v.p
+		v.sc.Scale = math.min(1, v.sc.Scale + dt * 3)
+		-- formation: a little arc above the aim point
+		local off = (v.slot - (v.n + 1) / 2) * 40
+		local tx = math.clamp(self.aimX + off, 24, W - 24)
+		local ty = 22 + math.abs(off) * 0.12 + math.sin(self.time * 3 + v.ph) * 4
+		if v.dash then
+			v.dash.t += dt
+			local k = v.dash.t / 0.7
+			local out = k < 0.5 and k * 2 or (1 - k) * 2
+			tx = tx + (g.x - tx) * out
+			ty = ty + (g.y - ty) * out
+			if not v.dash.hit and k >= 0.5 then
+				v.dash.hit = true
+				self:burst(g.x, g.y, Config.PetTypes.brawler.color, 10)
+				self:floatText(g.x + self.rng:NextInteger(-20, 20), g.y - 40, "BONK!", Config.PetTypes.brawler.color, 12)
+				self.app:sound("bonk", 0.15)
+				self.golemV.scale.Scale = 0.9
+			end
+			if k >= 1 then
+				v.dash = nil
+			end
+		end
+		v.x += (tx - v.x) * math.min(1, dt * 6)
+		v.y += (ty - v.y) * math.min(1, dt * 6)
+		v.holder.Position = UDim2.fromOffset(v.x, v.y)
+		v.holder.Rotation = math.sin(self.time * 2 + v.ph) * 8 + (v.dash and 25 or 0)
+		v.glow.Rotation = self.time * 40
+		if (e.t or 1) == 3 then
+			local c = Color3.fromHSV((self.time * 0.5 + v.ph) % 1, 0.6, 1)
+			v.im.ImageColor3 = c
+			v.glow.ImageColor3 = c
+		end
+		if e.sh and self.rng:NextNumber() < dt * 3 then
+			self:particle(v.x + self.rng:NextInteger(-14, 14), v.y + self.rng:NextInteger(-14, 14), 0, -20, C(255, 255, 255), 3, 0.6, 0)
+		end
+		-- actions
+		v.act -= dt
+		if v.act <= 0 then
+			if p.type == "miner" and v.every then
+				v.act = v.every
+				self:spawnPick(v.x, "pet", v.y + 10)
+				v.sc.Scale = 1.3
+				self:particle(v.x, v.y, 0, -30, Config.PetTypes.miner.color, 4, 0.5, 0)
+			elseif p.type == "brawler" then
+				v.act = 3 + self.rng:NextNumber() * 2
+				if self.golem.alive and not v.dash then
+					v.dash = { t = 0 }
+				end
+			else
+				v.act = 4 + self.rng:NextNumber() * 3
+				for _ = 1, 6 do
+					self:particle(v.x, v.y, self.rng:NextInteger(-50, 50), self.rng:NextInteger(-60, -10), Config.PetTypes.lucky.color, 3, 0.7, 60)
+				end
+				v.sc.Scale = 1.2
+			end
+		end
+		if v.sc.Scale > 1 then
+			v.sc.Scale = math.max(1, v.sc.Scale - dt * 1.5)
+		end
+	end
+end
+
 ---------------------------------------------------------------- lucky stars & events
 -- a clickable sprite on the board; hovering it stops the click from dropping a pickaxe
 function Board:clickable(name, size, color, onClick)
@@ -2429,6 +2538,7 @@ function Board:update(dt)
 	self:updateAmbient(dt)
 	self:stepMeteors(dt)
 	self:updateEvents(dt)
+	self:updatePets(dt)
 	for _, bl in self.blobs do
 		local a = self.time * bl.sp + bl.ph
 		bl.f.Position = UDim2.fromOffset(CX + math.cos(a) * W * 0.35, H * 0.5 + math.sin(a * 1.3) * H * 0.35)

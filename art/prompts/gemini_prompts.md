@@ -371,6 +371,77 @@ Row 2:
 10. FIRST CLEAR TROPHY: a small golden trophy cup with a tiny rock-golem skull on the front and a star on top
 ```
 
+## Sheet 11: PETS (v0.15)
+
+25 items in a 5x5 grid. Every pet is a chunky, cute, original creature facing slightly toward the viewer, full body, sitting or floating. They should look like collectible pets, more adorable than the bosses.
+
+```
+Create a single sprite sheet of 25 cute pets for a kids' Roblox mining game called "Plinko Miner". Arrange them in a perfect grid: 5 columns x 5 rows. Make the image square (2048x2048).
+
+ART STYLE (same for every item): detailed 64x64 pixel art in the style of a modern indie game, the same style as a set of chunky cartoon boss monsters. Bold 1-pixel dark outline, 4-5 tone shading lit from the top-left, bright rim light, saturated neon colors, a little sparkle/shine on shiny materials. Each item is a single object shown whole, centered in its own equal square cell, filling about 80% of the cell, with lots of empty space between cells so nothing touches or overlaps. Items that are tools or weapons point diagonally from bottom-left (handle) to top-right (head/tip). No text, no letters, no numbers (unless an item below says so), no shadows on the ground, no frames, no borders, no cell backgrounds.
+
+BACKGROUND: one flat, solid pure magenta (#FF00FF) behind everything, no gradients, no patterns. Do not use magenta anywhere on the items.
+
+All items are original creations, not based on any existing game, movie or brand. Toy-like and kid-friendly.
+
+The 25 items, left to right, top to bottom:
+Row 1:
+1. PEBBLE PUP: a tiny round grey puppy made of smooth pebbles, wagging stone tail, little pickaxe-shaped tag on its collar
+2. DUSTY BAT: a fluffy brown cave bat with oversized ears and tiny boxing gloves on its wings
+3. CLOVER BUN: a chubby white bunny with a four-leaf clover sprouting from its head
+4. CART CAT: an orange cat sitting inside a tiny minecart, paws on the rim
+5. ROCK CRAB: a grumpy crab whose shell is a mossy boulder, big pincers raised
+Row 2:
+6. LUCKY DUCKLING: a yellow duckling wearing a tiny gold horseshoe necklace, sparkle in its eye
+7. DRILL MOLE: a pink-nosed mole wearing goggles with a spinning drill on its helmet
+8. MAGMA PIG: a round piglet made of cooling lava rock with glowing orange cracks
+9. GEM FOX: a sly purple fox with gem crystals growing along its tail
+10. CRYSTAL OWL: a wise owl made of pale blue crystal facets, glowing eyes
+Row 3:
+11. THUNDER YAK: a shaggy blue yak with storm clouds in its fur and little lightning horns
+12. GOLDEN HAMSTER: a fat golden hamster stuffing its cheeks with gold nuggets
+13. NEON DRAGON: a small chubby dragon with neon cyan and magenta glowing scales, tiny wings
+14. FROST BEAR: a chunky white bear cub with ice crystal armor on its shoulders, frosty breath
+15. STAR JELLY: a cute floating jellyfish shaped like a star, glowing yellow, wavy tentacles
+Row 4:
+16. GLITCH CAT: a black cat whose body is breaking into colorful pixel glitches, one eye flickering
+17. VOID SQUID: a dark purple squid with starry void inside its body and glowing tentacle tips
+18. DISCO SLOTH: a happy sloth wearing sunglasses hanging from a spinning disco ball
+19. COSMIC WHALE: a small baby whale swimming through space, its body full of galaxies and stars
+20. SUN LION: a proud lion cub whose mane is a blazing golden sun with rays
+Row 5:
+21. ANGEL BUNNY: a white bunny with fluffy angel wings and a glowing halo
+22. INFINITY AXOLOTL: a pink axolotl with an infinity symbol pattern glowing on its back, shimmering white-gold frills
+23. PRISM PHOENIX: a phoenix chick made of prism glass, splitting light into rainbow flames
+24. RAINBOW UNICORN: a chubby pastel unicorn with a rainbow mane and a sparkling crystal horn
+25. PETS ICON: a cute paw print badge with a tiny heart, gold outline
+```
+
+## Sheet 12: EGGS (v0.15)
+
+6 eggs in a 3x2 grid.
+
+```
+Create a single sprite sheet of 6 pet eggs for a kids' Roblox mining game called "Plinko Miner". Arrange them in a perfect grid: 3 columns x 2 rows. Make the image 3:2 wide (e.g. 2048x1365).
+
+ART STYLE (same for every item): detailed 64x64 pixel art in the style of a modern indie game, the same style as a set of chunky cartoon boss monsters. Bold 1-pixel dark outline, 4-5 tone shading lit from the top-left, bright rim light, saturated neon colors, a little sparkle/shine on shiny materials. Each item is a single object shown whole, centered in its own equal square cell, filling about 80% of the cell, with lots of empty space between cells so nothing touches or overlaps. Items that are tools or weapons point diagonally from bottom-left (handle) to top-right (head/tip). No text, no letters, no numbers (unless an item below says so), no shadows on the ground, no frames, no borders, no cell backgrounds.
+
+BACKGROUND: one flat, solid pure magenta (#FF00FF) behind everything, no gradients, no patterns. Do not use magenta anywhere on the items.
+
+All items are original creations, not based on any existing game, movie or brand. Toy-like and kid-friendly.
+
+Every egg stands upright, glossy, egg-shaped (narrower at the top), with a small crack line hinting something is inside.
+The 6 items, left to right, top to bottom:
+Row 1:
+1. PEBBLE EGG: speckled sandy-brown stone egg with tiny pebbles stuck to it
+2. SPOTTED EGG: bright green egg with big cream spots and a small leaf
+3. GEM EGG: hot pink egg with blue gems embedded in it
+Row 2:
+4. MAGMA EGG: dark rock egg with glowing orange lava cracks and smoke wisps
+5. COSMIC EGG: deep purple-blue egg with stars and a swirling nebula inside
+6. STARDUST EGG: shining golden egg with a big white star and sparkles around it
+```
+
 ## Re-rolling a single item
 
 If one item looks wrong, ask Gemini: *"Redo only item #N, same style, same magenta background, same size."* and upload the single image; it will be dropped into its slot.

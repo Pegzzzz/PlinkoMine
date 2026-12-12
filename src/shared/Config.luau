@@ -8,7 +8,7 @@ local C = Color3.fromRGB
 
 local Config = {}
 
-Config.Version = "0.14.0"
+Config.Version = "0.15.0"
 Config.DataStoreName = "PlinkoMine_v3"
 
 -- Board geometry (design pixels; the UI scales it to the screen).
@@ -257,6 +257,13 @@ Config.Images = {
 	skill_goldrush = "rbxassetid://76125591704659",
 	skill_multiball = "rbxassetid://112708270877253",
 	skill_tnt = "rbxassetid://75547557995364",
+	-- v0.15 placeholder eggs (tools/make_eggs.py)
+	egg_basic = "rbxassetid://130725441946185",
+	egg_spotted = "rbxassetid://88800547881010",
+	egg_gem = "rbxassetid://70992904064984",
+	egg_magma = "rbxassetid://75738065277324",
+	egg_cosmic = "rbxassetid://90072202997078",
+	egg_star = "rbxassetid://92163703185621",
 	-- v0.13 item art (Gemini sheets)
 	icon_auto = "rbxassetid://126755142045761",
 	icon_check = "rbxassetid://129575004925554",
@@ -341,6 +348,13 @@ Config.Zones = {
 	{ old = 14, boss = "boss_14", bg = "bg_zone_14", music = 14, name = "GLITCH ZONE", golem = "ERR0R GOLEM", bossDesc = "GLITCHES THROUGH REALITY", maxOre = 20, mult = 10000, digCost = 1.5e+23, golemHp = 1.2e+11, tint = C(60, 255, 120), sky = C(0, 30, 10), ambient = "sparkle", amb = C(60, 255, 120) },
 	{ old = 15, boss = "boss_15", bg = "bg_zone_15", music = 15, name = "THE END?", golem = "THE LAST ROCK", bossDesc = "GOES INTO A RAGE AT LOW HP", maxOre = 20, mult = 16000, digCost = 3e+24, golemHp = 4e+11, tint = C(255, 255, 255), sky = C(30, 30, 40), ambient = "star", amb = C(255, 255, 255) },
 }
+-- v0.15 HARDER: deeper zones cost more and bosses are tougher; pets make up the difference
+Config.ZoneHardness = { dig = 1.3, hp = 1.25 }
+for i, z in Config.Zones do
+	z.digCost = math.floor(z.digCost * Config.ZoneHardness.dig ^ (i - 1))
+	z.golemHp = math.floor(z.golemHp * Config.ZoneHardness.hp ^ (i - 1))
+end
+
 function Config.golemGems(zone)
 	return 2 + zone
 end
@@ -519,6 +533,7 @@ Config.Goals = {
 	{ stat = "fevers", name = "FEVER DREAM", desc = "%s FEVERS", goals = { 5, 50, 250, 1000 } },
 	{ stat = "stars", name = "COLLECTOR", desc = "%s DEX STARS", goals = { 5, 15, 30, 50, 85 } },
 	{ stat = "ascensions", name = "STARGAZER", desc = "ASCEND %s TIMES", goals = { 1, 3, 10 } },
+	{ stat = "hatched", name = "PET PARENT", desc = "HATCH %s PETS", goals = { 1, 10, 50, 250, 1000 } },
 }
 function Config.goalReward(tier)
 	return 2 + tier * 3
@@ -850,6 +865,15 @@ Config.Sounds = {
 	chest = "rbxassetid://121446535534170",
 	skill = "rbxassetid://73404155582185",
 	boom = "rbxassetid://139528595193826",
+	-- v0.15
+	wobble = "rbxassetid://80563309151724",
+	crack = "rbxassetid://99570915523889",
+	petpop = "rbxassetid://123742476888066",
+	fuse = "rbxassetid://84182045388495",
+	drumroll = "rbxassetid://75430230282321",
+	click = "rbxassetid://114732380059484",
+	whoosh = "rbxassetid://93429532664915",
+	bonk = "rbxassetid://73238111274115",
 }
 
 -- Background music, one original chiptune loop per zone (tools/make_music.py)
@@ -962,5 +986,78 @@ Config.PlaytimeGifts = {
 	{ minutes = 40, kind = "gems", amount = 60, text = "BIG GEM PILE" },
 	{ minutes = 60, kind = "golden", amount = 1, text = "FREE GOLDEN CRATE" },
 }
+
+
+---------------------------------------------------------------- v0.15 PETS
+-- Hatch pets from eggs. Equipped pets float on the board and help:
+--   every pet: +power coins | MINER: also drops free pickaxes | BRAWLER: also hits bosses (+2x power dmg)
+--   LUCKY: also +gems (0.5x) and egg/crate luck (0.3x). Fuse 5 of the same pet -> GOLDEN (x3), 5 golden -> RAINBOW (x8).
+Config.PetPower = { 0.15, 0.4, 1, 2.5, 6, 15, 40, 100 } -- by rarity (Config.Rarities)
+Config.PetTierMult = { 1, 3, 8 } -- normal, golden, rainbow
+Config.PetTierName = { "", "GOLDEN ", "RAINBOW " }
+Config.PetFuse = 5
+Config.PetShinyChance = 1 / 40
+Config.PetBag = 120
+Config.PetSlots = 3 -- +1 at zone 7, +1 at zone 14, +1 at 2 ascensions
+Config.PetMinerEvery = { 12, 11, 10, 9, 8, 7, 6, 5 } -- seconds between free pickaxes, by rarity
+Config.PetTypes = {
+	miner = { name = "MINER", color = C(255, 200, 60), icon = "skill_multiball" },
+	brawler = { name = "BRAWLER", color = C(255, 90, 90), icon = "skill_punch" },
+	lucky = { name = "LUCKY", color = C(80, 230, 120), icon = "icon_clover" },
+}
+Config.Pets = {
+	{ id = "pebblepup", name = "PEBBLE PUP", rarity = 1, type = "miner" },
+	{ id = "dustbat", name = "DUSTY BAT", rarity = 1, type = "brawler" },
+	{ id = "cloverbun", name = "CLOVER BUN", rarity = 1, type = "lucky" },
+	{ id = "cartcat", name = "CART CAT", rarity = 2, type = "miner" },
+	{ id = "rockcrab", name = "ROCK CRAB", rarity = 2, type = "brawler" },
+	{ id = "duckling", name = "LUCKY DUCKLING", rarity = 2, type = "lucky" },
+	{ id = "drillmole", name = "DRILL MOLE", rarity = 3, type = "miner" },
+	{ id = "magmapig", name = "MAGMA PIG", rarity = 3, type = "brawler" },
+	{ id = "gemfox", name = "GEM FOX", rarity = 3, type = "lucky" },
+	{ id = "crystalowl", name = "CRYSTAL OWL", rarity = 4, type = "miner" },
+	{ id = "thunderyak", name = "THUNDER YAK", rarity = 4, type = "brawler" },
+	{ id = "goldhamster", name = "GOLDEN HAMSTER", rarity = 4, type = "lucky" },
+	{ id = "neondragon", name = "NEON DRAGON", rarity = 5, type = "miner" },
+	{ id = "frostbear", name = "FROST BEAR", rarity = 5, type = "brawler" },
+	{ id = "starjelly", name = "STAR JELLY", rarity = 5, type = "lucky" },
+	{ id = "glitchcat", name = "GLITCH CAT", rarity = 6, type = "miner" },
+	{ id = "voidsquid", name = "VOID SQUID", rarity = 6, type = "brawler" },
+	{ id = "discosloth", name = "DISCO SLOTH", rarity = 6, type = "lucky" },
+	{ id = "cosmicwhale", name = "COSMIC WHALE", rarity = 7, type = "miner" },
+	{ id = "sunlion", name = "SUN LION", rarity = 7, type = "brawler" },
+	{ id = "angelbunny", name = "ANGEL BUNNY", rarity = 7, type = "lucky" },
+	{ id = "infinitaxolotl", name = "INFINITY AXOLOTL", rarity = 8, type = "miner" },
+	{ id = "prismphoenix", name = "PRISM PHOENIX", rarity = 8, type = "brawler" },
+	{ id = "rainbowcorn", name = "RAINBOW UNICORN", rarity = 8, type = "lucky" },
+}
+Config.PetById = {}
+for _, p in Config.Pets do
+	p.img = "pet_" .. p.id
+	Config.PetById[p.id] = p
+end
+Config.Images.icon_pets = Config.Images.icon_pets or Config.Images.critter_cubebee
+-- until the pet art is uploaded, pets borrow a critter sprite
+local PET_FALLBACK = { "critter_rock", "critter_cubeslime", "critter_cubebee", "critter_banana", "critter_cup", "critter_ufo", "critter_superstar", "critter_buddy" }
+function Config.petImage(p)
+	if Config.Images[p.img] then
+		return p.img
+	end
+	return PET_FALLBACK[p.rarity] or "critter_rock"
+end
+-- eggs: coins eggs cost costMult x your next dig (like crates) and get luckier each zone
+Config.Eggs = {
+	{ id = "basic", name = "PEBBLE EGG", currency = "coins", costMult = 0.25, luck = 1, img = "egg_basic", color = C(200, 190, 170) },
+	{ id = "spotted", name = "SPOTTED EGG", currency = "coins", costMult = 1, luck = 4, img = "egg_spotted", color = C(120, 220, 120), unlockZone = 5 },
+	{ id = "gem", name = "GEM EGG", currency = "gems", cost = 150, luck = 3, img = "egg_gem", color = C(255, 80, 220) },
+	{ id = "magma", name = "MAGMA EGG", currency = "coins", costMult = 2.5, luck = 10, img = "egg_magma", color = C(255, 110, 40), unlockZone = 10 },
+	{ id = "cosmic", name = "COSMIC EGG", currency = "gems", cost = 2000, luck = 18, img = "egg_cosmic", color = C(120, 100, 255), unlockZone = 15 },
+	{ id = "star", name = "STARDUST EGG", currency = "stardust", cost = 10, luck = 45, img = "egg_star", color = C(255, 240, 150), unlockAsc = 1 },
+}
+Config.EggById = {}
+for _, e in Config.Eggs do
+	Config.EggById[e.id] = e
+end
+Config.EggCounts = { 1, 3 }
 
 return Config

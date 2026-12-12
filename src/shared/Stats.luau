@@ -374,7 +374,7 @@ function Stats.gemMult(data, passes)
 	passes = passes or {}
 	local pk = data.perks or {}
 	local cs = data.constellations or {}
-	return (1 + 0.15 * (pk.gemboost or 0)) * (1 + 0.5 * (cs.comet or 0)) * (passes.x2gems and 2 or 1) * (1 + Stats.relicTotals(data, passes).gems) * Stats.permValue(data, "gems")
+	return (1 + 0.15 * (pk.gemboost or 0)) * (1 + 0.5 * (cs.comet or 0)) * (passes.x2gems and 2 or 1) * (1 + Stats.relicTotals(data, passes).gems) * Stats.permValue(data, "gems") * (1 + Stats.petTotals(data).gems)
 end
 
 function Stats.dailyGems(streak)
@@ -558,7 +558,112 @@ function Stats.crateLuck(crate, data, passes)
 	if crate.currency == "coins" and not crate.world then
 		l *= 1 + Config.CrateZoneLuck * ((data.zone or 1) - 1)
 	end
-	return l * (passes.lucky and 1.5 or 1) * Stats.permValue(data, "luck")
+	return l * (passes.lucky and 1.5 or 1) * Stats.permValue(data, "luck") * (1 + Stats.petTotals(data).luck)
+end
+
+---------------------------------------------------------------- v0.15 pets
+-- a pet entry in data.pets: { u = uid, id = petId, t = tier (1 normal, 2 golden, 3 rainbow), sh = shiny }
+function Stats.petPower(e)
+	local p = e and Config.PetById[e.id]
+	if not p then
+		return 0
+	end
+	return Config.PetPower[p.rarity] * (Config.PetTierMult[e.t or 1] or 1) * (e.sh and Config.ShinyMult or 1)
+end
+
+function Stats.petSlots(data)
+	local b = data.bestZone or 1
+	return Config.PetSlots + (b >= 7 and 1 or 0) + (b >= 14 and 1 or 0) + (((data.ascensions or 0) >= 2) and 1 or 0)
+end
+
+function Stats.petByUid(data, uid)
+	for _, e in data.pets or {} do
+		if e.u == uid then
+			return e
+		end
+	end
+	return nil
+end
+
+-- equipped pets (valid, within slots)
+function Stats.petEquipped(data)
+	local out = {}
+	local slots = Stats.petSlots(data)
+	for _, uid in data.petEquip or {} do
+		local e = Stats.petByUid(data, uid)
+		if e and #out < slots then
+			table.insert(out, e)
+		end
+	end
+	return out
+end
+
+function Stats.petTotals(data)
+	local t = { coins = 0, golem = 0, gems = 0, luck = 0, miners = {} }
+	for _, e in Stats.petEquipped(data) do
+		local p = Config.PetById[e.id]
+		local pw = Stats.petPower(e)
+		t.coins += pw
+		if p.type == "brawler" then
+			t.golem += pw * 2
+		elseif p.type == "lucky" then
+			t.gems += pw * 0.5
+			t.luck += pw * 0.3
+		elseif p.type == "miner" then
+			table.insert(t.miners, { u = e.u, every = Config.PetMinerEvery[p.rarity] / (e.t or 1) ^ 0.5 })
+		end
+	end
+	return t
+end
+
+function Stats.rollPet(luck, r, r2)
+	local odds = Stats.rarityOdds(luck)
+	local rarity = #odds
+	local acc = 0
+	for i, p in odds do
+		acc += p
+		if r < acc then
+			rarity = i
+			break
+		end
+	end
+	local pool = {}
+	for _, p in Config.Pets do
+		if p.rarity == rarity then
+			table.insert(pool, p)
+		end
+	end
+	local p = pool[math.clamp(math.floor(r2 * #pool) + 1, 1, #pool)]
+	return p.id, rarity
+end
+
+function Stats.eggCost(egg, data)
+	local asc = math.min(30, data.ascensions or 0)
+	if egg.currency == "coins" then
+		local z = math.min((data.zone or 1) + 1, #Config.Zones)
+		return math.max(100, math.floor(Config.Zones[z].digCost * egg.costMult)), "coins"
+	elseif egg.currency == "gems" then
+		return math.floor(egg.cost * 3 ^ asc), "gems"
+	end
+	return math.floor(egg.cost * 2.2 ^ math.max(0, asc - 1)), "stardust"
+end
+
+function Stats.eggOpen(egg, data)
+	if egg.unlockZone and (data.bestZone or 1) < egg.unlockZone then
+		return false, "REACH ZONE " .. egg.unlockZone
+	end
+	if egg.unlockAsc and (data.ascensions or 0) < egg.unlockAsc then
+		return false, "ASCEND FIRST"
+	end
+	return true
+end
+
+function Stats.eggLuck(egg, data, passes)
+	local l = egg.luck
+	if egg.currency == "coins" then
+		l *= 1 + Config.CrateZoneLuck * ((data.zone or 1) - 1)
+	end
+	return l * ((passes or {}).lucky and 1.5 or 1) * Stats.permValue(data, "luck") * (1 + Stats.petTotals(data).luck)
 end
 
 -- v0.11 ascension milestones
@@ -600,7 +705,9 @@ function Stats.derive(data, passes)
 	s.pickTier = data.pick or 0
 	local rel = Stats.relicTotals(data, passes)
 	s.relics = rel
-	s.golemDamage = Stats.pickaxe(s.pickTier).power * (1 + 0.25 * (pk.power or 0)) * 1.6 ^ (cs.hercules or 0) * Stats.upgradeValue("grinder", up.grinder) * (1 + rel.golem) * Stats.permValue(data, "power")
+	local pet = Stats.petTotals(data)
+	s.pets = pet
+	s.golemDamage = Stats.pickaxe(s.pickTier).power * (1 + 0.25 * (pk.power or 0)) * 1.6 ^ (cs.hercules or 0) * Stats.upgradeValue("grinder", up.grinder) * (1 + rel.golem) * Stats.permValue(data, "power") * (1 + pet.golem)
 	s.durability = Stats.upgradeValue("durability", up.durability) + (Stats.hasTrait(s.pickTier, "sturdy") and 2 * Stats.traitPower(s.pickTier) or 0)
 	s.veins = Mine.veinCount(up.veins, pk.veinstart)
 	s.prospect = up.prospect or 0
@@ -629,6 +736,7 @@ function Stats.derive(data, passes)
 		* (Stats.hasTrait(s.pickTier, "infinity") and 2 or 1)
 		* (1 + rel.coins)
 		* (1 + Config.RelicCollectionBonus * Stats.relicUnique(data))
+		* (1 + pet.coins)
 	s.cooldownMult = 0.94 ^ (pk.haste or 0) * 0.95 ^ (cs.skillstar or 0)
 	s.durationMult = 1 + 0.15 * (pk.duration or 0)
 	s.xpMult = (1 + 0.25 * (pk.wisdom or 0)) * (1 + rel.xp)

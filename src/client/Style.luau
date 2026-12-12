@@ -171,6 +171,11 @@ function Style.button(props, onClick)
 	b.MouseEnter:Connect(function()
 		TweenService:Create(scale, TweenInfo.new(0.1), { Scale = 1.05 }):Play()
 	end)
+	b.Activated:Connect(function()
+		if Style.onClick then
+			Style.onClick()
+		end
+	end)
 	if onClick then
 		b.Activated:Connect(onClick)
 	end

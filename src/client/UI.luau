@@ -36,6 +36,7 @@ local SECTIONS = {
 	{ id = "rebirth", name = "REBIRTH", tab = "grow", icon = "icon_rebirth", side = "right", color = C(170, 80, 255) },
 	{ id = "skills", name = "SKILLS", tab = "grow", icon = "icon_skills", side = "right", color = C(40, 150, 255) },
 	{ id = "ascend", name = "ASCEND", tab = "grow", icon = "icon_ascend", side = "right", color = C(255, 240, 140) },
+	{ id = "pets", name = "PETS", tab = "loot", icon = "icon_pets", side = "right", color = C(120, 230, 140) },
 	{ id = "relics", name = "RELICS & CRATES", tab = "loot", icon = "crate_gem", side = "right", color = C(255, 120, 230) },
 	{ id = "index", name = "INDEX", tab = "loot", icon = "icon_dex", side = "right", color = C(120, 200, 255) },
 	{ id = "dex", name = "ORE-DEX", tab = "loot", icon = "icon_dex", side = "right", color = C(60, 160, 255) },
@@ -424,6 +425,7 @@ function UI:buildColumns(root)
 	self:buildGoals()
 	self:buildDaily()
 	self:buildStore()
+	self:buildPets()
 	self:buildRelics()
 	self:buildQuests()
 	self:buildBoards()
@@ -549,6 +551,7 @@ function UI:show(id)
 	if was then
 		return
 	end
+	self.app:sound("whoosh", 0.1)
 	task.defer(function()
 		local col = sec.column
 		local y = sec.holder.AbsolutePosition.Y - col.AbsolutePosition.Y + col.CanvasPosition.Y
@@ -1315,6 +1318,7 @@ local REFRESH = {
 	daily = "refreshDaily",
 	store = "refreshStore",
 	relics = "refreshRelics",
+	pets = "refreshPets",
 	quests = "refreshQuests",
 	leaders = "refreshBoards",
 	gifts = "refreshGifts",
@@ -1363,6 +1367,30 @@ function UI:refresh()
 	-- badges: one reason each, only when you can act
 	local badges = {}
 	local coins = st.coins
+	-- pets: a free slot with a pet waiting, or an unequipped pet stronger than an equipped one
+	do
+		local eq = Stats.petEquipped(st)
+		local weakest = math.huge
+		local on = {}
+		for _, e in eq do
+			on[e.u] = true
+			weakest = math.min(weakest, Stats.petPower(e))
+		end
+		if #eq < Stats.petSlots(st) then
+			weakest = -1
+		end
+		for _, e in st.pets or {} do
+			if not on[e.u] and Stats.petPower(e) > weakest then
+				badges.pets = true
+				break
+			end
+		end
+		-- no pets yet and the first egg is affordable
+		if #(st.pets or {}) == 0 then
+			local cost = Stats.eggCost(Config.Eggs[1], st)
+			badges.pets = badges.pets or coins >= cost
+		end
+	end
 	local pc = Stats.nextPickaxeCost(st.pick)
 	badges.shop = (pc ~= nil and coins >= pc)
 	for _, u in Config.Upgrades do
@@ -1482,6 +1510,7 @@ require(script.Parent.Extras)(UI)
 require(script.Parent.Extras2)(UI)
 require(script.Parent.Extras3)(UI)
 require(script.Parent.Extras4)(UI)
+require(script.Parent.Extras5)(UI)
 do
 	local orig = UI.refreshAscend
 	UI.refreshAscend = function(self)

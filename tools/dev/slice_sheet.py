@@ -53,12 +53,14 @@ def main():
         to_sprite(rgba, key.startswith("boss_")).save(f"{outdir}/{key}.png")
         print(key)
         return
-    keys = json.load(open(os.path.join(HERE, "..", "..", "art", "prompts", "sheets.json")))[sheet]
+    allsheets = json.load(open(os.path.join(HERE, "..", "..", "art", "prompts", "sheets.json")))
+    keys = allsheets[sheet]
+    cols = allsheets.get(sheet + "_cols", 5)
     H, W = rgba.shape[:2]
-    rows = max(1, (len(keys) + 4) // 5)  # sheets with fewer than 20 items use fewer rows
-    cw, ch = W // 5, H // rows
+    rows = max(1, (len(keys) + cols - 1) // cols)  # sheets with fewer items use fewer rows
+    cw, ch = W // cols, H // rows
     for i, key in enumerate(keys):
-        cx, cy = i % 5, i // 5
+        cx, cy = i % cols, i // cols
         spr = to_sprite(rgba[cy * ch:(cy + 1) * ch, cx * cw:(cx + 1) * cw], key.startswith("boss_"))
         if spr is None:
             print("EMPTY", key)

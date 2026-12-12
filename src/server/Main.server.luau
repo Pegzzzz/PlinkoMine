@@ -76,6 +76,8 @@ local ClaimGift = func("ClaimGift")
 local SpinFn = func("Spin")
 local ClaimPassFn = func("ClaimPass")
 local WorldEvent = event("WorldEvent")
+local HatchEgg = func("HatchEgg")
+local PetAction = func("PetAction")
 Remotes.Parent = ReplicatedStorage
 
 local spawnStar
@@ -97,7 +99,7 @@ local function hitRate(s)
 	local st = derive(s)
 	local twin = Stats.hasTrait(st.pickTier, "twin") and 2 or 1
 	local echo = Stats.hasTrait(st.pickTier, "echo") and 1.4 or 1
-	return (st.maxBalls + 6) * 60 * twin * echo
+	return (st.maxBalls + 6 + #st.pets.miners) * 60 * twin * echo
 end
 
 local function refill(s, now)
@@ -274,6 +276,8 @@ local function buildState(s)
 		relics = d.relics,
 		shiny = d.shiny,
 		relicEquip = d.relicEquip,
+		pets = d.pets,
+		petEquip = d.petEquip,
 		keys = d.keys or 0,
 		quests = questState(d),
 		settings = d.settings,
@@ -1397,6 +1401,9 @@ local function onPlayerAdded(player)
 	data.bestZone = math.clamp(math.max(data.bestZone or 1, data.zone), 1, #Config.Zones)
 	data.spinMark = type(data.spinMark) == "number" and data.spinMark or (os.time() - Config.Spin.every) -- first spin is free
 	data.relicEquip = type(data.relicEquip) == "table" and data.relicEquip or {}
+	data.pets = type(data.pets) == "table" and data.pets or {}
+	data.petEquip = type(data.petEquip) == "table" and data.petEquip or {}
+	data.petUid = tonumber(data.petUid) or #data.pets
 	data.settings = type(data.settings) == "table" and data.settings or {}
 	for k, v in Config.DefaultSettings do
 		if type(data.settings[k]) ~= type(v) then
@@ -1838,6 +1845,167 @@ OpenCrate.OnServerInvoke = function(player, crateId, count)
 	d[field] -= cost * n
 	s.lastCrate = now
 	return openCrateFor(s, crateId, n + ((n >= 3) and bonus or 0))
+end
+
+---------------------------------------------------------------- v0.15 pets
+local function addPet(d, id, tier, shiny)
+	d.petUid = (d.petUid or 0) + 1
+	local e = { u = d.petUid, id = id, t = tier or 1, sh = shiny or nil }
+	table.insert(d.pets, e)
+	return e
+end
+
+local function removePet(d, uid)
+	for i, e in d.pets do
+		if e.u == uid then
+			table.remove(d.pets, i)
+			local k = table.find(d.petEquip, uid)
+			if k then
+				table.remove(d.petEquip, k)
+			end
+			return e
+		end
+	end
+	return nil
+end
+
+-- fill empty pet slots with the strongest pets
+local function equipBestPets(d)
+	local list = table.clone(d.pets)
+	table.sort(list, function(a, b)
+		return Stats.petPower(a) > Stats.petPower(b)
+	end)
+	d.petEquip = {}
+	for i = 1, math.min(#list, Stats.petSlots(d)) do
+		table.insert(d.petEquip, list[i].u)
+	end
+end
+
+HatchEgg.OnServerInvoke = function(player, eggId, count)
+	local s = sessions[player]
+	if not s or type(eggId) ~= "string" then
+		return false, "Not ready"
+	end
+	local egg = Config.EggById[eggId]
+	if not egg then
+		return false, "Not ready"
+	end
+	local now = os.clock()
+	if now - (s.lastHatch or -1e9) < 0.5 then
+		return false, "SLOW DOWN"
+	end
+	local d = s.data
+	local okOpen, why = Stats.eggOpen(egg, d)
+	if not okOpen then
+		return false, why
+	end
+	local want = table.find(Config.EggCounts, count) and count or 1
+	local room = Config.PetBag - #d.pets
+	if room <= 0 then
+		return false, "PET BAG FULL!"
+	end
+	local cost, cur = Stats.eggCost(egg, d)
+	local field = cur
+	local n = math.min(want, room, math.floor((d[field] or 0) / cost))
+	if n < 1 then
+		return false, "MISSING " .. Format.num(cost - (d[field] or 0)) .. " " .. string.upper(cur)
+	end
+	d[field] -= cost * n
+	s.lastHatch = now
+	local luck = Stats.eggLuck(egg, d, s.passes)
+	local results = {}
+	local hadFree = #d.petEquip < Stats.petSlots(d)
+	for _ = 1, n do
+		local id, rar = Stats.rollPet(luck, rng:NextNumber(), rng:NextNumber())
+		local shiny = rng:NextNumber() < Config.PetShinyChance
+		local e = addPet(d, id, 1, shiny)
+		d.stats.hatched = (d.stats.hatched or 0) + 1
+		table.insert(results, { u = e.u, id = id, rarity = rar, shiny = shiny })
+		if rar >= 5 then
+			local p = Config.PetById[id]
+			for _, other in Players:GetPlayers() do
+				if other ~= player then
+					NotifyEvent:FireClient(other, player.DisplayName .. " HATCHED " .. p.name .. "!")
+				end
+			end
+		end
+	end
+	if hadFree then
+		equipBestPets(d)
+	end
+	s.dirty = true
+	return true, results
+end
+
+PetAction.OnServerInvoke = function(player, action, arg)
+	local s = sessions[player]
+	if not s or type(action) ~= "string" then
+		return false, "Not ready"
+	end
+	local d = s.data
+	if action == "best" then
+		equipBestPets(d)
+	elseif action == "equip" then
+		local e = type(arg) == "number" and Stats.petByUid(d, arg)
+		if not e then
+			return false, "Not ready"
+		end
+		local i = table.find(d.petEquip, arg)
+		if i then
+			table.remove(d.petEquip, i)
+		else
+			if #d.petEquip >= Stats.petSlots(d) then
+				return false, "SLOTS FULL!"
+			end
+			table.insert(d.petEquip, arg)
+		end
+	elseif action == "delete" then
+		if type(arg) ~= "number" or not removePet(d, arg) then
+			return false, "Not ready"
+		end
+	elseif action == "fuse" then
+		-- fuse 5 copies of this pet (same tier) into the next tier; keeps shiny if any was shiny
+		local e = type(arg) == "number" and Stats.petByUid(d, arg)
+		if not e or (e.t or 1) >= #Config.PetTierMult then
+			return false, "MAXED"
+		end
+		local same = {}
+		for _, o in d.pets do
+			if o.id == e.id and (o.t or 1) == (e.t or 1) then
+				table.insert(same, o)
+			end
+		end
+		if #same < Config.PetFuse then
+			return false, "NEED " .. Config.PetFuse
+		end
+		local shiny, wasEquipped = false, false
+		for i = 1, Config.PetFuse do
+			shiny = shiny or same[i].sh == true
+			wasEquipped = wasEquipped or table.find(d.petEquip, same[i].u) ~= nil
+			removePet(d, same[i].u)
+		end
+		local ne = addPet(d, e.id, (e.t or 1) + 1, shiny)
+		if wasEquipped then
+			table.insert(d.petEquip, ne.u)
+		end
+		s.dirty = true
+		return true, { u = ne.u, id = ne.id, t = ne.t, shiny = shiny }
+	elseif action == "trash" then
+		-- delete every unequipped pet of rarity <= arg (normal tier, not shiny)
+		local r = type(arg) == "number" and math.floor(arg) or 0
+		local keep = {}
+		for _, o in d.pets do
+			local p = Config.PetById[o.id]
+			if table.find(d.petEquip, o.u) or (o.t or 1) > 1 or o.sh or not p or p.rarity > r then
+				table.insert(keep, o)
+			end
+		end
+		d.pets = keep
+	else
+		return false, "Not ready"
+	end
+	s.dirty = true
+	return true
 end
 
 EquipRelic.OnServerInvoke = function(player, id)

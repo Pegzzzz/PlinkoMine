@@ -286,6 +286,39 @@ function App:equipRelic(id)
 	end
 end
 
+-- v0.15 pets
+function App:hatchEgg(id, count)
+	if self.hatching then
+		return
+	end
+	self.hatching = true
+	local ok, res = Remotes.HatchEgg:InvokeServer(id, count or 1)
+	if ok then
+		self.ui:showHatch(id, res, function()
+			self.hatching = false
+		end)
+	else
+		self.hatching = false
+		fail(res)
+	end
+end
+
+function App:petAction(action, arg)
+	local ok, res = Remotes.PetAction:InvokeServer(action, arg)
+	if ok then
+		if action == "fuse" then
+			self.ui:showFuse(res)
+		elseif action == "delete" or action == "trash" then
+			self:sound("shatter", 0.1)
+		else
+			self:sound("click", 0.1)
+		end
+	else
+		fail(res)
+	end
+	return ok
+end
+
 function App:claimQuest(i)
 	local ok, res = Remotes.ClaimQuest:InvokeServer(i)
 	if ok then
@@ -359,6 +392,7 @@ function App:applyState(st)
 	self.board:setGolem(st.digging, st.golemHp or 0, st.golemMax or 1)
 	self.board:refreshOres(old ~= nil)
 	self.board:refreshCarts()
+	self.board:setPets(Stats.petEquipped(st))
 	self.ui:refresh()
 end
 
@@ -405,6 +439,11 @@ function App:onGolemSmashed(zone, gems, firstKeys)
 	if zone == Config.Ascend.minZone and (self.state.ascensions or 0) == 0 then
 		task.delay(4.8, function()
 			self.ui:showBanner("ASCENSION UNLOCKED!", Colors.gold)
+		end)
+	end
+	if (zone == 7 or zone == 14) and (self.state.bestZone or 1) < zone then
+		task.delay(3.6, function()
+			self.ui:showBanner("NEW PET SLOT!", Color3.fromRGB(120, 230, 140))
 		end)
 	end
 	if zone == Config.Rebirth.minZone and (self.state.rebirths or 0) == 0 then
@@ -734,6 +773,9 @@ end
 
 ---------------------------------------------------------------- build
 App.ui = UI.new(App)
+Style.onClick = function()
+	App:sound("click", 0.08)
+end
 App.board = Board.new(App.ui.boardFrame, App)
 App:applyState(init.state)
 
@@ -820,6 +862,18 @@ task.spawn(function()
 				end
 			end)
 		end
+		-- auto hatch (needs the AUTO OPEN pass)
+		if App.autoHatch and (st.passes or {}).autoopen and not App.hatching and os.clock() >= (App.nextAutoHatch or 0) then
+			App.nextAutoHatch = os.clock() + 0.8
+			local egg = Config.EggById[App.autoHatch]
+			local cost, cur = Stats.eggCost(egg, st)
+			if (st[cur] or 0) >= cost and #(st.pets or {}) < Config.PetBag then
+				task.spawn(App.hatchEgg, App, App.autoHatch, (st[cur] or 0) >= cost * 3 and 3 or 1)
+			else
+				App.autoHatch = nil
+				App.ui:toast("AUTO HATCH STOPPED", Colors.red)
+			end
+		end
 		-- auto carts
 		if App.autoCarts and os.clock() >= (App.nextAutoCarts or 0) then
 			App.nextAutoCarts = os.clock() + 1.5
@@ -902,6 +956,10 @@ end)
 local clock = 0
 RunService.RenderStepped:Connect(function(dt)
 	clock += dt
+	-- music gets a little livelier in boss fights and fever
+	local st = App.state
+	local want = ((App.expiry.fever or 0) > os.clock() and 1.08) or (st and st.digging and 1.04) or 1
+	music.PlaybackSpeed += (want - music.PlaybackSpeed) * math.min(1, dt * 2)
 	App.board:update(dt)
 	App.ui:tick(clock)
 end)

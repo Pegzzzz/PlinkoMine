@@ -208,5 +208,41 @@
   "crate_obby",
   "critter_buddy",
   "icon_firstclear"
- ]
+ ],
+ "sheet11": [
+  "pet_pebblepup",
+  "pet_dustbat",
+  "pet_cloverbun",
+  "pet_cartcat",
+  "pet_rockcrab",
+  "pet_duckling",
+  "pet_drillmole",
+  "pet_magmapig",
+  "pet_gemfox",
+  "pet_crystalowl",
+  "pet_thunderyak",
+  "pet_goldhamster",
+  "pet_neondragon",
+  "pet_frostbear",
+  "pet_starjelly",
+  "pet_glitchcat",
+  "pet_voidsquid",
+  "pet_discosloth",
+  "pet_cosmicwhale",
+  "pet_sunlion",
+  "pet_angelbunny",
+  "pet_infinitaxolotl",
+  "pet_prismphoenix",
+  "pet_rainbowcorn",
+  "icon_pets"
+ ],
+ "sheet12": [
+  "egg_basic",
+  "egg_spotted",
+  "egg_gem",
+  "egg_magma",
+  "egg_cosmic",
+  "egg_star"
+ ],
+ "sheet12_cols": 3
 }
