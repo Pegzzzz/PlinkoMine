@@ -8,7 +8,7 @@ local C = Color3.fromRGB
 
 local Config = {}
 
-Config.Version = "0.16.0"
+Config.Version = "0.16.1"
 Config.DataStoreName = "PlinkoMine_v3"
 
 -- Board geometry (design pixels; the UI scales it to the screen).
@@ -1153,6 +1153,23 @@ for _, p in Config.Pets do
 	p.img = "pet_" .. p.id
 	Config.PetById[p.id] = p
 end
+-- v0.16 sheet 13: exclusive pets, GLOOMY GUS, overdrive icon
+Config.Images.boss_gloomy = "rbxassetid://115759362348407"
+Config.Images.icon_overdrive = "rbxassetid://88918540334747"
+Config.Images.pet_astropup = "rbxassetid://140303873334793"
+Config.Images.pet_blockpup = "rbxassetid://84464802537021"
+Config.Images.pet_champcorgi = "rbxassetid://111520795869978"
+Config.Images.pet_gemgecko = "rbxassetid://87205531708502"
+Config.Images.pet_jumpycube = "rbxassetid://92880820732421"
+Config.Images.pet_liminalmoth = "rbxassetid://128401432184931"
+Config.Images.pet_midasmole = "rbxassetid://82941553169960"
+Config.Images.pet_minecrow = "rbxassetid://133230837802547"
+Config.Images.pet_noodlenewt = "rbxassetid://85999466703623"
+Config.Images.pet_pixelbat = "rbxassetid://134610751125910"
+Config.Images.pet_seasongriffin = "rbxassetid://91426934375051"
+Config.Images.pet_stardrake = "rbxassetid://108590811215565"
+Config.Images.pet_tickettoad = "rbxassetid://120997639397555"
+Config.Images.pet_voidwisp = "rbxassetid://82066874367713"
 Config.Images.font_bungee = "rbxassetid://81967654551261" -- v0.16 headline glyph atlas (art/glyphs.png)
 Config.Images.icon_pets = Config.Images.icon_pets or Config.Images.critter_cubebee
 Config.Images.boss_gloomy = Config.Images.boss_gloomy or Config.Images.boss_9

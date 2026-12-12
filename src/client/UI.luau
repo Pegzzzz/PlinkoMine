@@ -662,6 +662,12 @@ function UI:refreshShop()
 		local cap = Stats.upgradeCap(u.id, st.zone)
 		r.val.Text = (cap == math.huge and ("LV " .. lvl) or ("LV " .. lvl .. "/" .. cap)) .. "   " .. Stats.describeUpgrade(u.id, lvl, cap)
 		r.val.TextColor3 = lvl > u.max and Color3.fromRGB(255, 120, 255) or Colors.xp
+		if lvl > u.max and not r.odBadge then
+			r.odBadge = Style.image({ Position = UDim2.fromOffset(22, -4), Size = UDim2.fromOffset(20, 20), ZIndex = r.img.ZIndex + 1, Parent = r.img }, "icon_overdrive", Colors.gold)
+		end
+		if r.odBadge then
+			r.odBadge.Visible = lvl > u.max
+		end
 		if lvl >= cap then
 			local nz = Stats.upgradeCapNextZone(u.id, st.zone)
 			r.btn.Text = nz and ("ZONE " .. nz) or "MAX"
