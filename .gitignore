@@ -1,1 +1,4 @@
 .env
+tools/dev/srvtest/bundle.luau
+tools/dev/uitest/bundle_ui.luau
+tools/dev/boardsim/bundle_long.luau

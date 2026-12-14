@@ -8,7 +8,7 @@ local C = Color3.fromRGB
 
 local Config = {}
 
-Config.Version = "0.17.0"
+Config.Version = "0.17.1"
 Config.DataStoreName = "PlinkoMine_v3"
 
 -- Board geometry (design pixels; the UI scales it to the screen).
@@ -1105,7 +1105,7 @@ Config.GroupReward = { gems = 150, keys = 3 }
 
 -- what's new popup (shown once per version)
 Config.UpdateName = "UPDATE 1: FROSTFALL"
-Config.UpdateNotes = "- FROSTFALL WINTER EVENT: catch falling snowflakes, open the FROST CRATE for 7 new relics + the FROSTY YETI pet\n- PLAY WITH FRIENDS: +10% coins per friend in your server (up to +30%)\n- INVITE FRIENDS button + FAVORITE button (FREE tab)\n- SPIN THE WHEEL x1/x2/x3/x5, AUTO BEST equip, AUTO HATCH drop-down\n- Bug fixes"
+Config.UpdateNotes = "- NEW WINTER ART for every FROSTFALL item!\n- FROSTFALL WINTER EVENT: catch falling snowflakes, open the FROST CRATE for 7 new relics + the FROSTY YETI pet\n- PLAY WITH FRIENDS: +10% coins per friend in your server (up to +30%)\n- INVITE FRIENDS button + FAVORITE button (FREE tab)\n- SPIN THE WHEEL x1/x2/x3/x5, AUTO BEST equip, AUTO HATCH drop-down\n- Bug fixes"
 
 ---------------------------------------------------------------- v0.10 PLAYTIME GIFTS (per session)
 Config.PlaytimeGifts = {
@@ -1198,15 +1198,19 @@ end
 -- v0.16 sheet 13: exclusive pets, GLOOMY GUS, overdrive icon
 Config.Images.boss_gloomy = "rbxassetid://115759362348407"
 Config.Images.icon_overdrive = "rbxassetid://88918540334747"
--- UPDATE 1 (v0.17) FROSTFALL art. TEMP: drawn placeholders + stand-ins until Sheet 14 is in.
-Config.Images.snowflake = "rbxassetid://73968123352970"
-Config.Images.icon_flake = "rbxassetid://112038220310542"
-Config.Images.crate_frost = "rbxassetid://140035997524882"
-Config.Images.nug_snowball = "rbxassetid://127652733435334"
-Config.Images.icon_invite = "rbxassetid://119469315844275"
-for new, old in { relic_snowlauncher = "relic_waterblaster", relic_iciclepick = "relic_crystal", relic_gingerhammer = "relic_candy", relic_peppermint = "relic_katana", relic_auroraaxe = "relic_frost", relic_northstar = "relic_scythe" } do
-	Config.Images[new] = Config.Images[new] or Config.Images[old]
-end
+-- UPDATE 1 (v0.17) FROSTFALL art (Sheet 14)
+Config.Images.crate_frost = "rbxassetid://86853574277551"
+Config.Images.icon_flake = "rbxassetid://120473537886851"
+Config.Images.icon_invite = "rbxassetid://91502677830876"
+Config.Images.nug_snowball = "rbxassetid://140521108730410"
+Config.Images.pet_frostyeti = "rbxassetid://139184191601945"
+Config.Images.relic_auroraaxe = "rbxassetid://72542068568928"
+Config.Images.relic_gingerhammer = "rbxassetid://104241968821250"
+Config.Images.relic_iciclepick = "rbxassetid://121452760395651"
+Config.Images.relic_northstar = "rbxassetid://96356406728565"
+Config.Images.relic_peppermint = "rbxassetid://105726045318941"
+Config.Images.relic_snowlauncher = "rbxassetid://130565407055093"
+Config.Images.snowflake = "rbxassetid://139189448907093"
 Config.Images.pet_astropup = "rbxassetid://140303873334793"
 Config.Images.pet_blockpup = "rbxassetid://84464802537021"
 Config.Images.pet_champcorgi = "rbxassetid://111520795869978"

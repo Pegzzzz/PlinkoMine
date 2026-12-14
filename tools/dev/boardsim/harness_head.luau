@@ -5,7 +5,7 @@ local function vec(x, y) return { X = x or 0, Y = y or 0 } end
 Vector2 = { new = vec }
 UDim2 = { new = function(a,b,c,d) return {a,b,c,d} end, fromOffset = function(x,y) return {0,x,0,y} end, fromScale = function(x,y) return {x,0,y,0} end }
 UDim = { new = function(a,b) return {a,b} end }
-local Color = {}
+Color = {}
 Color.__index = Color
 function Color:Lerp(o, a) return setmetatable({ R = self.R + (o.R-self.R)*a, G = self.G + (o.G-self.G)*a, B = self.B + (o.B-self.B)*a }, Color) end
 function Color:ToHSV() return 0.5, 0.5, math.max(self.R, self.G, self.B) end
@@ -67,3 +67,4 @@ function require(m)
 	end
 	return cache[n]
 end
+Font = { new = function(...) return { ... } end }

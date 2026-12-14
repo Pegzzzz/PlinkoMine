@@ -10,7 +10,22 @@ for _, u in Config.Upgrades do data.upgrades[u.id] = 0 end
 for _, p in Config.Perks do data.perks[p.id] = 0 end
 for k = 1, Config.Board.Carts do data.carts[k] = 0 end
 local app = { auto = true, state = data }
+local PET_IDS = { miner = {}, brawler = {}, lucky = {} }
+for _, p in Config.Pets do PET_IDS[p.type][p.rarity] = p.id end
+local function simPets()
+	-- a typical pet lineup for how deep the player has been (NOPETS=1 disables)
+	if NOPETS then data.pets, data.petEquip = {}, {} return end
+	local rar = math.clamp(1 + math.floor((data.bestZone or 1) / 4), 1, 8)
+	local types = { "miner", "brawler", "lucky" }
+	data.pets, data.petEquip = {}, {}
+	for k = 1, Stats.petSlots(data) do
+		local ty = types[(k - 1) % 3 + 1]
+		table.insert(data.pets, { u = k, id = PET_IDS[ty][rar], t = 1 })
+		table.insert(data.petEquip, k)
+	end
+end
 local function restat()
+	simPets()
 	app.stats = Stats.derive(data, {})
 	app.stats.autoDrop = true
 end

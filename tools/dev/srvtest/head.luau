@@ -72,8 +72,10 @@ local clock = 0
 os = setmetatable({ clock = function() return clock end }, { __index = os })
 function advance(dt) clock += dt end
 local tasks = {}
+TASKS = {}
+function pump() for _, co in TASKS do if coroutine.status(co) == "suspended" then local ok, e = coroutine.resume(co); if not ok then print("PUMP ERR", e) end end end end
 task = {
-	spawn = function(f, ...) local co = coroutine.create(f); local ok, e = coroutine.resume(co, ...); if not ok then print("TASK ERR", e) end end,
+	spawn = function(f, ...) local co = coroutine.create(f); table.insert(TASKS, co); local ok, e = coroutine.resume(co, ...); if not ok then print("TASK ERR", e) end end,
 	delay = function(t, f, ...) end,
 	wait = function() coroutine.yield() end,
 	defer = function(f, ...) f(...) end,

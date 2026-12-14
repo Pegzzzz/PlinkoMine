@@ -82,8 +82,8 @@ local st4 = inv("GetInit").state
 print("keys", st4.keys, "gems", st4.gems)
 for _, f in fired do if f[1] == "Crate" then local ids = {} for _, r in f[3] do table.insert(ids, r.id .. "#" .. r.count) end print(" CRATE", f[2], table.concat(ids, " ")) end end
 print("---- v0.10")
-inv("EnterWorld", "brainrot") -- bestZone 3 -> locked
-inv("EnterWorld", "backrooms")
+-- EnterWorld removed in v0.12 -- bestZone 3 -> locked
+-- EnterWorld removed in v0.12
 inv("OpenCrate", "brainrot")
 inv("OpenCrate", "stardust")
 inv("OpenCrate", "golden")
@@ -113,14 +113,14 @@ for i = 1, 40 do pcall(MS2.ProcessReceipt, { PlayerId = 12345, ProductId = pid("
 local refunds, maxc = 0, 0
 for _, f in fired do if f[1] == "Crate" then for _, r in f[3] do if r.refund then refunds += 1 end; maxc = math.max(maxc, r.count) end end end
 print("refunds", refunds, "max count", maxc)
-inv("EnterWorld", "")
+-- EnterWorld removed in v0.12
 print("---- worlds unlocked")
-inv("EnterWorld", "brainrot")
+-- EnterWorld removed in v0.12
 advance(1); inv("OpenCrate", "brainrot")
 local st6 = inv("GetInit").state
 print("world", st6.world, "coins", st6.coins)
 inv("Dig")
-inv("EnterWorld", "")
+-- EnterWorld removed in v0.12
 print("---- v0.11")
 advance(2)
 inv("AutoBuy") -- locked (no perk)
@@ -151,7 +151,7 @@ local M2 = require(RS.Shared.Mine)
 local map = M2.worldPegs("blocklands", 123)
 local n2 = 0 for i, k in map do n2 += 1 end
 print("blocklands specials", n2, "obby", (function() local a = {} for i, k in M2.worldPegs("obby", 5) do a[k] = (a[k] or 0) + 1 end return (a.checkpoint or 0) .. "/" .. (a.lava or 0) end)())
-inv("EnterWorld", "blocklands")
+-- EnterWorld removed in v0.12
 -- passes and pass relic not in crates
 local c3 = {}
 for i = 1, 20000 do local id = St.rollRelic(60, math.random(), math.random(), nil); c3[id] = (c3[id] or 0) + 1 end
@@ -160,3 +160,111 @@ print("startZone", St.rebirthStartZone(0), St.rebirthStartZone(1), St.rebirthSta
 print("caps z1", St.upgradeCap("durability", 1), St.upgradeCap("balls", 1), "z5", St.upgradeCap("durability", 5), "z10", St.upgradeCap("durability", 10), "next", St.upgradeCapNextZone("balls", 1))
 print("passReward", Cfg.passReward(30, false).text, Cfg.passReward(20, true).text, Cfg.passReward(7, true).text)
 for _, f in fired do if f[1] == "Notify" then print(" N", f[2]) end end
+print("---- v0.12 zones")
+local s12 = inv("GetInit").state
+print("migrated zone", s12.zone, "best", s12.bestZone, "name", Cfg.Zones[s12.zone].name, "world", s12.world, "#zones", #Cfg.Zones)
+advance(2); inv("OpenCrate", "blocklands"); advance(2); inv("OpenCrate", "brainrot"); advance(2); inv("OpenCrate", "orbit")
+print("themes", Cfg.zoneTheme(3), Cfg.zoneTheme(6), Cfg.zoneTheme(9), Cfg.zoneTheme(12), Cfg.zoneTheme(15), Cfg.zoneTheme(18), Cfg.zoneTheme(13))
+print("fromOld", Cfg.ZoneFromOld[1], Cfg.ZoneFromOld[3], Cfg.ZoneFromOld[10], Cfg.ZoneFromOld[15])
+print("depth", Cfg.zoneDepth(1), Cfg.zoneDepth(21), "start zones", St.rebirthStartZone(1), St.rebirthStartZone(2), St.rebirthStartZone(5), St.rebirthStartZone(10))
+for i, z in Cfg.Zones do assert(Cfg.Images[z.boss] or i == 1, "missing boss art " .. tostring(z.boss)); assert(Cfg.Images[z.bg], "missing bg " .. z.bg); assert(Cfg.Music[z.music], "missing music " .. tostring(z.music)) end
+print("all zone art + music present")
+print("---- v0.12 perm")
+local MSp = game:GetService("MarketplaceService")
+local before = inv("GetInit").state
+for i = 1, 7 do pcall(MSp.ProcessReceipt, { PlayerId = 12345, ProductId = pid("perm_coins"), PurchaseId = "pc" .. i }) end
+for i = 1, 4 do pcall(MSp.ProcessReceipt, { PlayerId = 12345, ProductId = pid("perm_picks"), PurchaseId = "pp" .. i }) end
+pcall(MSp.ProcessReceipt, { PlayerId = 12345, ProductId = pid("perm_power"), PurchaseId = "pw1" })
+local after = inv("GetInit").state
+print("perm", after.perm.coins, after.perm.picks, after.perm.power, after.perm.gems, after.perm.luck)
+print("permValue coins", St.permValue(after, "coins"), "picks", St.permValue(after, "picks"), "power", St.permValue(after, "power"), "gems", St.permValue(after, "gems"))
+local saved = after.perm; after.perm = {}; local d1 = St.derive(after, after.passes or {}); after.perm = saved; local d2 = St.derive(after, after.passes or {})
+print("coinMult x", d2.coinMult / d1.coinMult, "balls", d1.maxBalls, "->", d2.maxBalls, "dmg x", d2.golemDamage / d1.golemDamage)
+print("tutorial default", Cfg.DefaultSettings.tutorial, after.settings.tutorial)
+print("---- v0.14 first clear")
+local b0 = inv("GetInit").state
+for i = 1, 6 do pcall(MSp.ProcessReceipt, { PlayerId = 12345, ProductId = pid("coinsbig"), PurchaseId = "cb" .. i }) end
+local s0 = inv("GetInit").state
+print("zone", s0.zone, "best", s0.bestZone, "coins", s0.coins, "keys", s0.keys)
+inv("Dig")
+local nf = #fired
+pcall(MSp.ProcessReceipt, { PlayerId = 12345, ProductId = pid("skipgolem"), PurchaseId = "sg1" })
+for i = nf + 1, #fired do local f = fired[i]; if f[1] == "Rewards" then for _, r in f[2] do if r[1] == "golem" then print(" golem reward zone", r[2], "gems", r[3], "firstKeys", r[4]) end end end end
+local s1 = inv("GetInit").state
+print("after zone", s1.zone, "best", s1.bestZone, "keys", s1.keys, "firstClears", s1.firstClears)
+print("---- v0.15 pets")
+advance(2)
+local okH, res = inv("HatchEgg", "basic", 3)
+if okH then for _, r in res do print(" hatched", r.id, r.rarity, r.shiny) end end
+advance(1)
+local sp = inv("GetInit").state
+print("pets", #sp.pets, "equipped", #sp.petEquip, "slots", St.petSlots(sp))
+local t = St.petTotals(sp)
+print("totals coins", t.coins, "golem", t.golem, "gems", t.gems, "miners", #t.miners)
+advance(1); inv("HatchEgg", "gem", 3)
+advance(1); inv("HatchEgg", "cosmic", 1)
+advance(1); inv("HatchEgg", "star", 1)
+advance(1); inv("HatchEgg", "bogus", 1)
+-- fuse: give 5 pebble pups directly
+local s5 = inv("GetInit").state
+local sessData
+for i = 1, 5 do table.insert(s5.pets, { u = 1000 + i, id = "pebblepup", t = 1 }) end
+print("fuse", inv("PetAction", "fuse", 1001))
+local s6 = inv("GetInit").state
+local gold = 0 for _, e in s6.pets do if e.t == 2 then gold += 1 end end
+print("golden pets", gold, "pets", #s6.pets)
+print("equip toggle", inv("PetAction", "equip", s6.pets[1].u))
+print("best", inv("PetAction", "best"))
+print("trash", inv("PetAction", "trash", 2))
+local s7 = inv("GetInit").state
+print("after trash", #s7.pets, "equipped", #s7.petEquip)
+local d0 = St.derive(s7, s7.passes or {})
+print("coinMult with pets", d0.coinMult, "pets.coins", d0.pets.coins)
+print("---- v0.16")
+local cEx = 0
+for i = 1, 20000 do local id = St.rollPet(100, math.random(), math.random()); if Cfg.PetById[id].exclusive then cEx += 1 end end
+print("exclusive pets from eggs (want 0)", cEx)
+local probe = inv("GetInit").state
+print("PRESET shared with session?", PRESET and PRESET.pets == probe.pets)
+-- forced crate pet drop
+Cfg.CratePet.gem.chance = 1
+local nf2 = #fired
+probe.keys = 0
+for i = 1, 3 do pcall(MSp.ProcessReceipt, { PlayerId = 12345, ProductId = pid("gemsbig"), PurchaseId = "gb16" .. i }) end
+advance(2)
+print("open gem crate", inv("OpenCrate", "gem", 1))
+Cfg.CratePet.gem.chance = 1 / 250
+for i = nf2 + 1, #fired do local f = fired[i]; if f[1] == "PetGift" then print(" PetGift", f[2], f[3][1].id, f[3][1].rarity) end end
+-- pass rewards
+local bp = probe.bp
+bp.pts = 3000; bp.premium = true
+print("premium?", St.passPremium(probe), "champion before", probe.skins.champion, "prem1", bp.prem and bp.prem["1"])
+local nf3 = #fired
+for _, c in { { 25, true }, { 22, true }, { 1, true }, { 8, true }, { 12, true }, { 15, false }, { 30, true } } do
+	advance(1)
+	print(" claim", c[1], c[2], inv("ClaimPass", c[1], c[2]))
+end
+for i = nf3 + 1, #fired do local f = fired[i]; if f[1] == "PetGift" then print(" PetGift", f[2], #f[3], f[3][1].id) end end
+local sp16 = inv("GetInit").state
+print("extraPetSlots", sp16.extraPetSlots, "slots", St.petSlots(sp16), "champion trail", sp16.skins and sp16.skins.champion)
+local g = St.petPower({ id = "seasongriffin", t = 1 }) / St.petPower({ id = "rainbowcorn", t = 1 })
+print("griffin vs unicorn power", g)
+print("gate 21", Cfg.gate(21, 0).digCost, Cfg.gate(21, 2).golemHp, "last", Cfg.Zones[21].digCost)
+-- dump a full client state for the UI smoke test
+local function ser(v, ind)
+	local t = type(v)
+	if t == "string" then return string.format("%q", v)
+	elseif t == "number" then if v ~= v then return "0" elseif v == math.huge then return "math.huge" elseif v == -math.huge then return "-math.huge" end return tostring(v)
+	elseif t == "boolean" or t == "nil" then return tostring(v)
+	elseif t == "table" then
+		local parts = {}
+		for k, x in v do
+			local key = type(k) == "string" and ("[" .. string.format("%q", k) .. "]") or ("[" .. tostring(k) .. "]")
+			if type(x) ~= "function" and type(x) ~= "userdata" then table.insert(parts, key .. "=" .. ser(x)) end
+		end
+		return "{" .. table.concat(parts, ",") .. "}"
+	end
+	return "nil"
+end
+local fin = inv("GetInit")
+print("STATEDUMP " .. ser(fin.state))
