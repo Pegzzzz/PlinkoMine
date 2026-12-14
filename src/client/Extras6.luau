@@ -143,7 +143,7 @@ return function(UI)
 		self.groupRow = rowFrame(p, 70, 3)
 		self.groupRow.Visible = Config.GroupId ~= 0
 		self.groupRow:FindFirstChildOfClass("UIStroke").Color = Colors.gold
-		fit(label({ Position = UDim2.fromOffset(10, 4), Size = UDim2.new(1, -20, 0, 18), Text = "JOIN THE PLINKOMINER GROUP", TextSize = 10, TextColor3 = Colors.gold, Parent = self.groupRow }), 12)
+		fit(label({ Position = UDim2.fromOffset(10, 4), Size = UDim2.new(1, -20, 0, 18), Text = "JOIN THE PICKAXE DROP GROUP", TextSize = 10, TextColor3 = Colors.gold, Parent = self.groupRow }), 12)
 		fit(label({ Position = UDim2.fromOffset(10, 22), Size = UDim2.new(1, -20, 0, 14), Text = "GET GEMS + " .. Config.GroupReward.keys .. " GEM CRATES (ONCE)", TextSize = 8, TextColor3 = Colors.textDim, Parent = self.groupRow }), 10)
 		self.groupBtn, self.groupRc = Style.button({ Position = UDim2.fromOffset(10, 38), Size = UDim2.new(1, -20, 0, 28), Text = "CLAIM", TextSize = 10, Color = Colors.gold, Parent = self.groupRow }, function()
 			local ok, res = remote("ClaimGroup"):InvokeServer("claim")
@@ -190,7 +190,7 @@ return function(UI)
 
 	-- once, after the very first boss: a friendly ask, no reward attached
 	function UI:favoritePrompt()
-		self:showPopup("ENJOYING IT?", "If you like PlinkoMiner, add it to your FAVORITES so you can find it again, and give it a thumbs up on the game page. It really helps!", "FAVORITE", function()
+		self:showPopup("ENJOYING IT?", "If you like Pickaxe Drop, add it to your FAVORITES so you can find it again, and give it a thumbs up on the game page. It really helps!", "FAVORITE", function()
 			self:promptFavorite()
 		end)
 	end

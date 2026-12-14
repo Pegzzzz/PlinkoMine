@@ -1,4 +1,4 @@
--- Plinko Miner: all game tuning lives here. Change numbers, not code.
+-- Pickaxe Drop (formerly Plinko Miner): all game tuning lives here. Change numbers, not code.
 --
 -- Loop: pickaxes fall through a board of ore blocks. Blocks never break: every
 -- hit knocks an ore nugget loose, which drops into the minecart below it.
@@ -8,7 +8,7 @@ local C = Color3.fromRGB
 
 local Config = {}
 
-Config.Version = "0.17.1"
+Config.Version = "0.17.2"
 Config.DataStoreName = "PlinkoMine_v3"
 
 -- Board geometry (design pixels; the UI scales it to the screen).
@@ -640,7 +640,7 @@ Config.Products = {
 	{ key = "cooldowns", id = 3743342592, price = 15, icon = "icon_skills", name = "RECHARGE", desc = "reset skills" },
 	{ key = "cosmiccrate", id = 3743342625, price = 49, icon = "crate_cosmic", name = "COSMIC CRATE", desc = "best odds" },
 	{ key = "cosmiccrate5", id = 3743342650, price = 199, icon = "crate_cosmic", name = "5 COSMIC CRATES", desc = "5 cosmic crates" },
-	{ key = "vault", id = 3743356911, price = 149, icon = "crate_vault", name = "MYTHIC VAULT", desc = "top odds" },
+	{ key = "vault", id = 3743356911, price = 149, icon = "crate_vault", name = "MYTHIC CHEST", desc = "top odds" },
 	{ key = "keys5", id = 3743342675, price = 39, icon = "crate_gem", name = "5 GEM CRATES", desc = "5 gem crates" },
 	{ key = "spins3", id = 3743379621, price = 29, icon = "icon_spin", name = "3 WHEEL SPINS", desc = "3 spins" },
 	{ key = "spins10", id = 3743379647, price = 79, icon = "icon_spin", name = "10 WHEEL SPINS", desc = "10 spins" },
@@ -713,7 +713,7 @@ function Config.passReward(tier, premium)
 	elseif tier == 25 then
 		return { kind = "pet", pet = "seasongriffin", text = "SEASON GRIFFIN PET", icon = Config.petImage(Config.PetById.seasongriffin) }
 	elseif tier == 28 then
-		return { kind = "vault", amount = 1, text = "MYTHIC VAULT", icon = "crate_vault" }
+		return { kind = "vault", amount = 1, text = "MYTHIC CHEST", icon = "crate_vault" }
 	elseif tier == 30 then
 		return { kind = "relic", relic = "pass_karambit", text = "CHAMPION KARAMBIT", icon = "relic_pass_karambit" }
 	elseif tier % 5 == 0 then
@@ -749,10 +749,10 @@ Config.LevelRewards = {
 	{ level = 75, kind = "spins", amount = 3, text = "3 WHEEL SPINS" },
 	{ level = 100, kind = "cosmic", amount = 1, text = "COSMIC CRATE" },
 	{ level = 150, kind = "keys", amount = 10, text = "10 GEM CRATES" },
-	{ level = 200, kind = "vault", amount = 1, text = "MYTHIC VAULT" },
+	{ level = 200, kind = "vault", amount = 1, text = "MYTHIC CHEST" },
 	{ level = 300, kind = "spins", amount = 10, text = "10 WHEEL SPINS" },
 	{ level = 400, kind = "cosmic", amount = 3, text = "3 COSMIC CRATES" },
-	{ level = 500, kind = "vault", amount = 2, text = "2 MYTHIC VAULTS" },
+	{ level = 500, kind = "vault", amount = 2, text = "2 MYTHIC CHESTS" },
 }
 
 Config.CrateCounts = { 1, 2, 3, 5, 10 }
@@ -894,7 +894,7 @@ Config.Crates = {
 	{ id = "obby", name = "OBBY CRATE", currency = "coins", costMult = 0.5, icon = "crate_obby", luck = 3, world = "obby" },
 	{ id = "frost", name = "FROST CRATE", currency = "flakes", cost = 25, icon = "crate_frost", luck = 8, event = "frostfall", minRarity = 3 },
 	{ id = "cosmic", name = "COSMIC CRATE", currency = "robux", product = "cosmiccrate", icon = "crate_cosmic", luck = 15 },
-	{ id = "vault", name = "MYTHIC VAULT", currency = "robux", product = "vault", icon = "crate_vault", luck = 60 },
+	{ id = "vault", name = "MYTHIC CHEST", currency = "robux", product = "vault", icon = "crate_vault", luck = 60 },
 }
 Config.CrateZoneLuck = 0.085 -- +8.5% miner-crate luck per zone (21 zones)
 
@@ -1070,8 +1070,8 @@ Config.Spin = {
 		{ kind = "boost", amount = 300, weight = 12, text = "2X COINS 5M", color = C(255, 140, 40) },
 		{ kind = "luck", amount = 600, weight = 9, text = "2X LUCK 10M", color = C(80, 255, 140) },
 		{ kind = "keys", amount = 3, weight = 6, text = "3 CRATES", color = C(255, 90, 200) },
-		{ kind = "gems", amount = 120, weight = 4, text = "GEM JACKPOT", color = C(60, 140, 255) },
-		{ kind = "vault", weight = 1, text = "MYTHIC VAULT", color = C(255, 60, 90) },
+		{ kind = "gems", amount = 120, weight = 4, text = "GEM MOUNTAIN", color = C(60, 140, 255) },
+		{ kind = "vault", weight = 1, text = "MYTHIC CHEST", color = C(255, 60, 90) },
 	},
 }
 
@@ -1105,7 +1105,7 @@ Config.GroupReward = { gems = 150, keys = 3 }
 
 -- what's new popup (shown once per version)
 Config.UpdateName = "UPDATE 1: FROSTFALL"
-Config.UpdateNotes = "- NEW WINTER ART for every FROSTFALL item!\n- FROSTFALL WINTER EVENT: catch falling snowflakes, open the FROST CRATE for 7 new relics + the FROSTY YETI pet\n- PLAY WITH FRIENDS: +10% coins per friend in your server (up to +30%)\n- INVITE FRIENDS button + FAVORITE button (FREE tab)\n- SPIN THE WHEEL x1/x2/x3/x5, AUTO BEST equip, AUTO HATCH drop-down\n- Bug fixes"
+Config.UpdateNotes = "- NEW NAME: PICKAXE DROP!\n- NEW WINTER ART for every FROSTFALL item!\n- FROSTFALL WINTER EVENT: catch falling snowflakes, open the FROST CRATE for 7 new relics + the FROSTY YETI pet\n- PLAY WITH FRIENDS: +10% coins per friend in your server (up to +30%)\n- INVITE FRIENDS button + FAVORITE button (FREE tab)\n- SPIN THE WHEEL x1/x2/x3/x5, AUTO BEST equip, AUTO HATCH drop-down\n- Bug fixes"
 
 ---------------------------------------------------------------- v0.10 PLAYTIME GIFTS (per session)
 Config.PlaytimeGifts = {

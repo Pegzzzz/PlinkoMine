@@ -1,5 +1,7 @@
 # Weekly update brief (read this first)
 
+The game is called **Pickaxe Drop** (renamed from PlinkoMiner in Dec 2026 to stay clear of gambling themes; the repo keeps its old name).
+
 A scheduled task runs every **Thursday evening (US Eastern)** and ships one small, fun update so it is live
 for the weekend. Once a month the update is a bigger one (a new world or system). This file is the
 standing brief: follow it, then update the ROADMAP section at the bottom.
@@ -34,8 +36,7 @@ Add a driver for every new server feature (copy drive_u1.luau) and a UI check in
 2. `rojo build default.project.json -o PlinkoMine.rbxl`, then publish (retry with backoff on "Server is busy"):
    `curl -s -X POST "https://apis.roblox.com/universes/v1/10784550958/places/137946632717686/versions?versionType=Published" -H "x-api-key: proxy-injected" -H "Content-Type: application/octet-stream" --data-binary @PlinkoMine.rbxl`
 3. Rename the place for the update: PATCH `https://apis.roblox.com/cloud/v2/universes/10784550958/places/137946632717686?updateMask=displayName,description`
-   with a displayName like `[UPDATE N] PlinkoMiner` (never "Plinko Miner" with a space, never the word
-   "plinko" in the description: Roblox's filter rejects it).
+   with a displayName like `[UPDATE N] Pickaxe Drop`. Never use the word "plinko" anywhere players can see it.
 4. Commit (rebuilt PlinkoMine.rbxl included) and `git push origin HEAD:main`.
 5. Report to the user: what shipped, what was tested, and the Gemini prompt for the new art.
 
@@ -61,6 +62,9 @@ The Gemini key has no image quota, so new art goes through the user:
 - Don't break saves: new data fields get defaults in DataService/onPlayerAdded normalisation.
 - Keep it small and safe: if a check fails and you can't fix it, don't publish. Commit to a branch
   and report instead.
+- Kid-friendly rating (aim: Minimal/Mild label, "Gambling themes: No"): no casino words or imagery
+  anywhere players see them: no JACKPOT, CASINO, BET, SLOT, PAYOUT, ROULETTE, WAGER, no chips/dice/slot reels.
+  Big rewards are "MEGA FIND", chests not vaults, the wheel is the DAILY WHEEL. Drops never cost currency.
 - Tone: kid-friendly, neon pixel style, short ALL-CAPS UI text.
 
 ## Size of an update

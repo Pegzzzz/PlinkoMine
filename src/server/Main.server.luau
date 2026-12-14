@@ -2489,7 +2489,7 @@ local function spinOnce(s, vaultDelay)
 		s.luckUntil = math.max(now, s.luckUntil or 0) + p.amount
 		msg = "2X CRATE LUCK FOR " .. math.floor(p.amount / 60) .. " MIN!"
 	elseif p.kind == "vault" then
-		msg = "JACKPOT! A FREE MYTHIC VAULT!"
+		msg = "MEGA FIND! A FREE MYTHIC CHEST!"
 		task.delay(vaultDelay, function()
 			if sessions[player] == s then
 				openCrateFor(s, "vault", 1)

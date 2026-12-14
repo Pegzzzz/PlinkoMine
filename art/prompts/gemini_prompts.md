@@ -1,10 +1,10 @@
-# Plinko Miner: Gemini art prompts
+# Pickaxe Drop: Gemini art prompts
 Every sheet uses the SAME style block so all art matches the boss sheet. Generate each sheet as a 1:1 square image at the largest size (2048x2048). Upload the sheets and they get sliced by `tools/dev/slice_sheet.py`.
 
 ## Sheet 1: PICKAXES & BOARD THINGS
 
 ```
-Create a single sprite sheet of 20 game items for a kids' Roblox mining game called "Plinko Miner". Arrange them in a perfect grid: 5 columns x 4 rows.
+Create a single sprite sheet of 20 game items for a kids' Roblox mining game called "Pickaxe Drop". Arrange them in a perfect grid: 5 columns x 4 rows.
 
 ART STYLE (same for every item): detailed 64x64 pixel art in the style of a modern indie game, the same style as a set of chunky cartoon boss monsters. Bold 1-pixel dark outline, 4-5 tone shading lit from the top-left, bright rim light, saturated neon colors, a little sparkle/shine on shiny materials. Each item is a single object shown whole, centered in its own equal square cell, filling about 80% of the cell, with lots of empty space between cells so nothing touches or overlaps. Items that are tools or weapons point diagonally from bottom-left (handle) to top-right (head/tip). No text, no letters, no numbers (unless an item below says so), no shadows on the ground, no frames, no borders, no cell backgrounds.
 
@@ -42,7 +42,7 @@ Row 4:
 ## Sheet 2: ORES
 
 ```
-Create a single sprite sheet of 20 round ore blocks for a kids' Roblox mining game called "Plinko Miner". Every ore is a ROUND rock disc (a perfect circle, like a button seen from the front) made of stone with the ore crystals or veins embedded in it, so they can be used as round pegs on a plinko board. Arrange them in a perfect grid: 5 columns x 4 rows.
+Create a single sprite sheet of 20 round ore blocks for a kids' Roblox mining game called "Pickaxe Drop". Every ore is a ROUND rock disc (a perfect circle, like a button seen from the front) made of stone with the ore crystals or veins embedded in it, so they can be used as round pegs on a plinko board. Arrange them in a perfect grid: 5 columns x 4 rows.
 
 ART STYLE (same for every item): detailed 64x64 pixel art in the style of a modern indie game, the same style as a set of chunky cartoon boss monsters. Bold 1-pixel dark outline, 4-5 tone shading lit from the top-left, bright rim light, saturated neon colors, a little sparkle/shine on shiny materials. Each item is a single object shown whole, centered in its own equal square cell, filling about 80% of the cell, with lots of empty space between cells so nothing touches or overlaps. Items that are tools or weapons point diagonally from bottom-left (handle) to top-right (head/tip). No text, no letters, no numbers (unless an item below says so), no shadows on the ground, no frames, no borders, no cell backgrounds.
 
@@ -80,7 +80,7 @@ Row 4:
 ## Sheet 3: RELIC PICKAXES 1
 
 ```
-Create a single sprite sheet of 20 collectible joke pickaxes and weapons for a kids' Roblox mining game called "Plinko Miner". Arrange them in a perfect grid: 5 columns x 4 rows.
+Create a single sprite sheet of 20 collectible joke pickaxes and weapons for a kids' Roblox mining game called "Pickaxe Drop". Arrange them in a perfect grid: 5 columns x 4 rows.
 
 ART STYLE (same for every item): detailed 64x64 pixel art in the style of a modern indie game, the same style as a set of chunky cartoon boss monsters. Bold 1-pixel dark outline, 4-5 tone shading lit from the top-left, bright rim light, saturated neon colors, a little sparkle/shine on shiny materials. Each item is a single object shown whole, centered in its own equal square cell, filling about 80% of the cell, with lots of empty space between cells so nothing touches or overlaps. Items that are tools or weapons point diagonally from bottom-left (handle) to top-right (head/tip). No text, no letters, no numbers (unless an item below says so), no shadows on the ground, no frames, no borders, no cell backgrounds.
 
@@ -118,7 +118,7 @@ Row 4:
 ## Sheet 4: RELIC PICKAXES 2
 
 ```
-Create a single sprite sheet of 20 collectible rare weapons and pickaxes for a kids' Roblox mining game called "Plinko Miner". Weapons are cartoony toy-like collectibles. Arrange them in a perfect grid: 5 columns x 4 rows.
+Create a single sprite sheet of 20 collectible rare weapons and pickaxes for a kids' Roblox mining game called "Pickaxe Drop". Weapons are cartoony toy-like collectibles. Arrange them in a perfect grid: 5 columns x 4 rows.
 
 ART STYLE (same for every item): detailed 64x64 pixel art in the style of a modern indie game, the same style as a set of chunky cartoon boss monsters. Bold 1-pixel dark outline, 4-5 tone shading lit from the top-left, bright rim light, saturated neon colors, a little sparkle/shine on shiny materials. Each item is a single object shown whole, centered in its own equal square cell, filling about 80% of the cell, with lots of empty space between cells so nothing touches or overlaps. Items that are tools or weapons point diagonally from bottom-left (handle) to top-right (head/tip). No text, no letters, no numbers (unless an item below says so), no shadows on the ground, no frames, no borders, no cell backgrounds.
 
@@ -156,7 +156,7 @@ Row 4:
 ## Sheet 5: RELICS 3, CARTS & BOARD BLOCKS
 
 ```
-Create a single sprite sheet of 20 game items for a kids' Roblox mining game called "Plinko Miner". Arrange them in a perfect grid: 5 columns x 4 rows.
+Create a single sprite sheet of 20 game items for a kids' Roblox mining game called "Pickaxe Drop". Arrange them in a perfect grid: 5 columns x 4 rows.
 
 ART STYLE (same for every item): detailed 64x64 pixel art in the style of a modern indie game, the same style as a set of chunky cartoon boss monsters. Bold 1-pixel dark outline, 4-5 tone shading lit from the top-left, bright rim light, saturated neon colors, a little sparkle/shine on shiny materials. Each item is a single object shown whole, centered in its own equal square cell, filling about 80% of the cell, with lots of empty space between cells so nothing touches or overlaps. Items that are tools or weapons point diagonally from bottom-left (handle) to top-right (head/tip). No text, no letters, no numbers (unless an item below says so), no shadows on the ground, no frames, no borders, no cell backgrounds.
 
@@ -194,7 +194,7 @@ Row 4:
 ## Sheet 6: NUGGET SKINS
 
 ```
-Create a single sprite sheet of 20 collectible nugget skins for a kids' Roblox mining game called "Plinko Miner". Each is a small group of 2-3 little objects clustered together like a handful of loot. Arrange them in a perfect grid: 5 columns x 4 rows.
+Create a single sprite sheet of 20 collectible nugget skins for a kids' Roblox mining game called "Pickaxe Drop". Each is a small group of 2-3 little objects clustered together like a handful of loot. Arrange them in a perfect grid: 5 columns x 4 rows.
 
 ART STYLE (same for every item): detailed 64x64 pixel art in the style of a modern indie game, the same style as a set of chunky cartoon boss monsters. Bold 1-pixel dark outline, 4-5 tone shading lit from the top-left, bright rim light, saturated neon colors, a little sparkle/shine on shiny materials. Each item is a single object shown whole, centered in its own equal square cell, filling about 80% of the cell, with lots of empty space between cells so nothing touches or overlaps. Items that are tools or weapons point diagonally from bottom-left (handle) to top-right (head/tip). No text, no letters, no numbers (unless an item below says so), no shadows on the ground, no frames, no borders, no cell backgrounds.
 
@@ -232,7 +232,7 @@ Row 4:
 ## Sheet 7: CRATES & CRITTERS
 
 ```
-Create a single sprite sheet of 20 game items for a kids' Roblox mining game called "Plinko Miner". Crates are treasure crates seen from a 3/4 front view, all the same shape (a sturdy box with a lid and a lock), each with its own theme. Arrange them in a perfect grid: 5 columns x 4 rows.
+Create a single sprite sheet of 20 game items for a kids' Roblox mining game called "Pickaxe Drop". Crates are treasure crates seen from a 3/4 front view, all the same shape (a sturdy box with a lid and a lock), each with its own theme. Arrange them in a perfect grid: 5 columns x 4 rows.
 
 ART STYLE (same for every item): detailed 64x64 pixel art in the style of a modern indie game, the same style as a set of chunky cartoon boss monsters. Bold 1-pixel dark outline, 4-5 tone shading lit from the top-left, bright rim light, saturated neon colors, a little sparkle/shine on shiny materials. Each item is a single object shown whole, centered in its own equal square cell, filling about 80% of the cell, with lots of empty space between cells so nothing touches or overlaps. Items that are tools or weapons point diagonally from bottom-left (handle) to top-right (head/tip). No text, no letters, no numbers (unless an item below says so), no shadows on the ground, no frames, no borders, no cell backgrounds.
 
@@ -270,7 +270,7 @@ Row 4:
 ## Sheet 8: ICONS 1
 
 ```
-Create a single sprite sheet of 20 menu icons for a kids' Roblox mining game called "Plinko Miner". Icons are bold, simple, very readable at small size, each one a single chunky symbol. Arrange them in a perfect grid: 5 columns x 4 rows.
+Create a single sprite sheet of 20 menu icons for a kids' Roblox mining game called "Pickaxe Drop". Icons are bold, simple, very readable at small size, each one a single chunky symbol. Arrange them in a perfect grid: 5 columns x 4 rows.
 
 ART STYLE (same for every item): detailed 64x64 pixel art in the style of a modern indie game, the same style as a set of chunky cartoon boss monsters. Bold 1-pixel dark outline, 4-5 tone shading lit from the top-left, bright rim light, saturated neon colors, a little sparkle/shine on shiny materials. Each item is a single object shown whole, centered in its own equal square cell, filling about 80% of the cell, with lots of empty space between cells so nothing touches or overlaps. Items that are tools or weapons point diagonally from bottom-left (handle) to top-right (head/tip). No text, no letters, no numbers (unless an item below says so), no shadows on the ground, no frames, no borders, no cell backgrounds.
 
@@ -308,7 +308,7 @@ Row 4:
 ## Sheet 9: ICONS 2 & SKILLS
 
 ```
-Create a single sprite sheet of 20 menu and skill icons for a kids' Roblox mining game called "Plinko Miner". Icons are bold, simple, very readable at small size, each one a single chunky symbol. Arrange them in a perfect grid: 5 columns x 4 rows.
+Create a single sprite sheet of 20 menu and skill icons for a kids' Roblox mining game called "Pickaxe Drop". Icons are bold, simple, very readable at small size, each one a single chunky symbol. Arrange them in a perfect grid: 5 columns x 4 rows.
 
 ART STYLE (same for every item): detailed 64x64 pixel art in the style of a modern indie game, the same style as a set of chunky cartoon boss monsters. Bold 1-pixel dark outline, 4-5 tone shading lit from the top-left, bright rim light, saturated neon colors, a little sparkle/shine on shiny materials. Each item is a single object shown whole, centered in its own equal square cell, filling about 80% of the cell, with lots of empty space between cells so nothing touches or overlaps. Items that are tools or weapons point diagonally from bottom-left (handle) to top-right (head/tip). No text, no letters, no numbers (unless an item below says so), no shadows on the ground, no frames, no borders, no cell backgrounds.
 
@@ -348,7 +348,7 @@ Row 4:
 Only 10 items (2 rows). The re-designs replace items that looked too close to other brands/games.
 
 ```
-Create a single sprite sheet of 10 game items for a kids' Roblox mining game called "Plinko Miner". Arrange them in a perfect grid: 5 columns x 2 rows. Make the image 2:1 wide (e.g. 2048x1024).
+Create a single sprite sheet of 10 game items for a kids' Roblox mining game called "Pickaxe Drop". Arrange them in a perfect grid: 5 columns x 2 rows. Make the image 2:1 wide (e.g. 2048x1024).
 
 ART STYLE (same for every item): detailed 64x64 pixel art in the style of a modern indie game, the same style as a set of chunky cartoon boss monsters. Bold 1-pixel dark outline, 4-5 tone shading lit from the top-left, bright rim light, saturated neon colors, a little sparkle/shine on shiny materials. Each item is a single object shown whole, centered in its own equal square cell, filling about 80% of the cell, with lots of empty space between cells so nothing touches or overlaps. Items that are tools or weapons point diagonally from bottom-left (handle) to top-right (head/tip). No text, no letters, no numbers (unless an item below says so), no shadows on the ground, no frames, no borders, no cell backgrounds.
 
@@ -376,7 +376,7 @@ Row 2:
 25 items in a 5x5 grid. Every pet is a chunky, cute, original creature facing slightly toward the viewer, full body, sitting or floating. They should look like collectible pets, more adorable than the bosses.
 
 ```
-Create a single sprite sheet of 25 cute pets for a kids' Roblox mining game called "Plinko Miner". Arrange them in a perfect grid: 5 columns x 5 rows. Make the image square (2048x2048).
+Create a single sprite sheet of 25 cute pets for a kids' Roblox mining game called "Pickaxe Drop". Arrange them in a perfect grid: 5 columns x 5 rows. Make the image square (2048x2048).
 
 ART STYLE (same for every item): detailed 64x64 pixel art in the style of a modern indie game, the same style as a set of chunky cartoon boss monsters. Bold 1-pixel dark outline, 4-5 tone shading lit from the top-left, bright rim light, saturated neon colors, a little sparkle/shine on shiny materials. Each item is a single object shown whole, centered in its own equal square cell, filling about 80% of the cell, with lots of empty space between cells so nothing touches or overlaps. Items that are tools or weapons point diagonally from bottom-left (handle) to top-right (head/tip). No text, no letters, no numbers (unless an item below says so), no shadows on the ground, no frames, no borders, no cell backgrounds.
 
@@ -422,7 +422,7 @@ Row 5:
 6 eggs in a 3x2 grid.
 
 ```
-Create a single sprite sheet of 6 pet eggs for a kids' Roblox mining game called "Plinko Miner". Arrange them in a perfect grid: 3 columns x 2 rows. Make the image 3:2 wide (e.g. 2048x1365).
+Create a single sprite sheet of 6 pet eggs for a kids' Roblox mining game called "Pickaxe Drop". Arrange them in a perfect grid: 3 columns x 2 rows. Make the image 3:2 wide (e.g. 2048x1365).
 
 ART STYLE (same for every item): detailed 64x64 pixel art in the style of a modern indie game, the same style as a set of chunky cartoon boss monsters. Bold 1-pixel dark outline, 4-5 tone shading lit from the top-left, bright rim light, saturated neon colors, a little sparkle/shine on shiny materials. Each item is a single object shown whole, centered in its own equal square cell, filling about 80% of the cell, with lots of empty space between cells so nothing touches or overlaps. Items that are tools or weapons point diagonally from bottom-left (handle) to top-right (head/tip). No text, no letters, no numbers (unless an item below says so), no shadows on the ground, no frames, no borders, no cell backgrounds.
 
@@ -447,7 +447,7 @@ Row 2:
 16 items in a 4x4 grid. Exclusive pets only drop from crates or the Miner Pass, so make them look extra special: a bit of glow, a premium accent (gold trim, gems, little aura). GLOOMY GUS is the zone 2 boss (same chunky style as the other bosses).
 
 ```
-Create a single sprite sheet of 16 items for a kids' Roblox mining game called "Plinko Miner". Arrange them in a perfect grid: 4 columns x 4 rows. Make the image square (2048x2048).
+Create a single sprite sheet of 16 items for a kids' Roblox mining game called "Pickaxe Drop". Arrange them in a perfect grid: 4 columns x 4 rows. Make the image square (2048x2048).
 
 ART STYLE (same for every item): detailed 64x64 pixel art in the style of a modern indie game, the same style as a set of chunky cartoon boss monsters. Bold 1-pixel dark outline, 4-5 tone shading lit from the top-left, bright rim light, saturated neon colors, a little sparkle/shine on shiny materials. Each item is a single object shown whole, centered in its own equal square cell, filling about 80% of the cell, with lots of empty space between cells so nothing touches or overlaps. No text, no letters, no numbers, no shadows on the ground, no frames, no borders, no cell backgrounds.
 
@@ -483,7 +483,7 @@ Row 4:
 12 items in a 4x3 grid. Cozy winter/holiday theme, icy blues and whites with warm candy accents.
 
 ```
-Create a single sprite sheet of 12 items for a kids' Roblox mining game called "Plinko Miner". Arrange them in a perfect grid: 4 columns x 3 rows. Make the image 4:3 wide (2048x1536).
+Create a single sprite sheet of 12 items for a kids' Roblox mining game called "Pickaxe Drop". Arrange them in a perfect grid: 4 columns x 3 rows. Make the image 4:3 wide (2048x1536).
 
 ART STYLE (same for every item): detailed 64x64 pixel art in the style of a modern indie game, the same style as a set of chunky cartoon boss monsters. Bold 1-pixel dark outline, 4-5 tone shading lit from the top-left, bright rim light, saturated neon colors, a little sparkle/shine on shiny materials. Each item is a single object shown whole, centered in its own equal square cell, filling about 80% of the cell, with lots of empty space between cells so nothing touches or overlaps. Items that are tools or weapons point diagonally from bottom-left (handle) to top-right (head/tip). No text, no letters, no numbers, no shadows on the ground, no frames, no borders, no cell backgrounds.
 

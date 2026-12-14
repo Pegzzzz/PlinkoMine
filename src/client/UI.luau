@@ -43,7 +43,7 @@ local SECTIONS = {
 	{ id = "dex", name = "ORE-DEX", tab = "loot", icon = "icon_dex", side = "right", color = C(60, 160, 255) },
 	{ id = "trails", name = "TRAILS", tab = "loot", icon = "icon_trails", side = "right", color = C(110, 240, 255) },
 	{ id = "event", name = "FROSTFALL EVENT", tab = "free", icon = "icon_flake", side = "right", color = C(150, 220, 255) },
-	{ id = "spin", name = "LUCKY WHEEL", tab = "free", icon = "icon_spin", side = "right", color = C(255, 90, 200) },
+	{ id = "spin", name = "DAILY WHEEL", tab = "free", icon = "icon_spin", side = "right", color = C(255, 90, 200) },
 	{ id = "gifts", name = "PLAYTIME GIFTS", tab = "free", icon = "icon_gift", side = "right", color = C(120, 255, 120) },
 	{ id = "quests", name = "DAILY QUESTS", tab = "free", icon = "icon_quest", side = "right", color = C(255, 200, 90) },
 	{ id = "daily", name = "DAILY GIFT", tab = "free", icon = "icon_daily", side = "right", color = C(255, 70, 220) },

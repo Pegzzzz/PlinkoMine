@@ -1475,7 +1475,7 @@ function Board:landPick(b)
 	if Mine.cartEdge(cart) >= 5 then
 		self.shake = math.max(self.shake, 6)
 		self.app:sound("jackpot", 0.05)
-		self:floatText(cx, B.CartTop - 60, ({ "CORNER!", "WOWZERS!", "JACKPOT!", "SO LUCKY!" })[self.rng:NextInteger(1, 4)], mc, 18)
+		self:floatText(cx, B.CartTop - 60, ({ "CORNER!", "WOWZERS!", "MEGA FIND!", "SO LUCKY!" })[self.rng:NextInteger(1, 4)], mc, 18)
 		self:celebrate(mc, 25)
 	end
 	if #b.ids > 0 then

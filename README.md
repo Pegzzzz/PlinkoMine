@@ -1,4 +1,4 @@
-# Plinko Miner (v0.10)
+# Pickaxe Drop (formerly Plinko Miner)
 
 A 2D neon pixel-art Roblox game. Drop pickaxes into a classic plinko triangle of round ore orbs. Each ore a pickaxe touches drops a nugget (ores never break), and nuggets fall into 13 minecarts that multiply them. Corner carts are rare but start higher and grow the most per upgrade. Upgrade MORE ORE! to turn plain rocks into ore, SHINY SNIFFER for fancier ores, and each cart on its own. Bonk the golem guarding each zone to dig deeper (15 zones, from PEBBLE PIT to THE END?), rebirth for gems, buy permanent perks, and do it again. Menus are foldable sections on both sides of the board.
 
