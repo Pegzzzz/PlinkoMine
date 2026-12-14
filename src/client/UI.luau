@@ -42,11 +42,13 @@ local SECTIONS = {
 	{ id = "index", name = "INDEX", tab = "loot", icon = "icon_dex", side = "right", color = C(120, 200, 255) },
 	{ id = "dex", name = "ORE-DEX", tab = "loot", icon = "icon_dex", side = "right", color = C(60, 160, 255) },
 	{ id = "trails", name = "TRAILS", tab = "loot", icon = "icon_trails", side = "right", color = C(110, 240, 255) },
+	{ id = "event", name = "FROSTFALL EVENT", tab = "free", icon = "icon_flake", side = "right", color = C(150, 220, 255) },
 	{ id = "spin", name = "LUCKY WHEEL", tab = "free", icon = "icon_spin", side = "right", color = C(255, 90, 200) },
 	{ id = "gifts", name = "PLAYTIME GIFTS", tab = "free", icon = "icon_gift", side = "right", color = C(120, 255, 120) },
 	{ id = "quests", name = "DAILY QUESTS", tab = "free", icon = "icon_quest", side = "right", color = C(255, 200, 90) },
 	{ id = "daily", name = "DAILY GIFT", tab = "free", icon = "icon_daily", side = "right", color = C(255, 70, 220) },
 	{ id = "goals", name = "GOALS", tab = "free", icon = "icon_goals", side = "right", color = C(255, 222, 40) },
+	{ id = "friends", name = "FRIENDS", tab = "free", icon = "icon_invite", side = "right", color = C(120, 255, 160) },
 	{ id = "minerpass", name = "MINER PASS", tab = "pass", icon = "icon_pass", side = "right", color = C(255, 200, 60) },
 	{ id = "perm", name = "PERMANENT", tab = "shop", icon = "icon_x2", side = "right", color = C(90, 220, 255) },
 	{ id = "store", name = "STORE", tab = "shop", icon = "icon_store", side = "right", color = C(255, 140, 30) },
@@ -444,6 +446,8 @@ function UI:buildColumns(root)
 	self:buildPass()
 	self:buildPerm()
 	self:buildMilestones()
+	self:buildEvent()
+	self:buildFriends()
 	for id in self.sections do
 		self:paintSection(id)
 	end
@@ -1368,6 +1372,8 @@ local REFRESH = {
 	index = "refreshIndex",
 	minerpass = "refreshPass",
 	perm = "refreshPerm",
+	event = "refreshEvent",
+	friends = "refreshFriends",
 }
 
 function UI:refresh()
@@ -1456,6 +1462,7 @@ function UI:refresh()
 	badges.quests = self:claimableQuests() > 0
 	badges.gifts = self:claimableGifts() > 0
 	badges.spin = self:freeSpins() + (st.spins or 0) > 0
+	badges.event = (st.flakes or 0) >= 25
 	badges.minerpass = self:claimablePass()
 	self:checkWorldUnlocks()
 	badges.ascend = st.zone >= Config.Ascend.minZone
@@ -1558,6 +1565,7 @@ require(script.Parent.Extras2)(UI)
 require(script.Parent.Extras3)(UI)
 require(script.Parent.Extras4)(UI)
 require(script.Parent.Extras5)(UI)
+require(script.Parent.Extras6)(UI)
 do
 	local orig = UI.refreshAscend
 	UI.refreshAscend = function(self)

@@ -72,16 +72,16 @@ return function(UI)
 				make("UIGradient", { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, C(255, 80, 80)), ColorSequenceKeypoint.new(0.33, C(255, 255, 80)), ColorSequenceKeypoint.new(0.66, C(80, 255, 255)), ColorSequenceKeypoint.new(1, C(255, 80, 255)) }), Parent = stroke })
 			end
 		end
-		if rel.world then
-			local wt = make("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 4, 0, -4), Size = UDim2.fromOffset(30, 14), BackgroundColor3 = Config.WorldById[rel.world].tint, ZIndex = 3, Parent = cell })
+		if rel.world or rel.event then
+			local wt = make("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 4, 0, -4), Size = UDim2.fromOffset(30, 14), BackgroundColor3 = rel.world and Config.WorldById[rel.world].tint or Config.Frostfall.color, ZIndex = 3, Parent = cell })
 			Style.corner(wt, 5)
-			label({ Size = UDim2.fromScale(1, 1), Text = "WORLD", TextSize = 5, ZIndex = 4, Parent = wt })
+			label({ Size = UDim2.fromScale(1, 1), Text = rel.world and "WORLD" or "EVENT", TextSize = 5, ZIndex = 4, Parent = wt })
 		end
 		cell.Activated:Connect(function()
 			if ((self.app.state.relics or {})[rel.id] or 0) > 0 then
 				self.app:equipRelic(rel.id)
 			else
-				self.app.ui:toast("NOT FOUND YET - " .. (rel.pass and "MINER PASS EXCLUSIVE" or (rel.world and ("FROM THE " .. Config.WorldById[rel.world].name .. " CRATE") or "OPEN CRATES!")), Colors.grey)
+				self.app.ui:toast("NOT FOUND YET - " .. (rel.pass and "MINER PASS EXCLUSIVE" or (rel.world and ("FROM THE " .. Config.WorldById[rel.world].name .. " CRATE") or (rel.event and "FROSTFALL EVENT: FROM THE FROST CRATE" or "OPEN CRATES!"))), Colors.grey)
 			end
 		end)
 		self.relicCells[rel.id] = { cell = cell, img = img, name = name, stars = stars, bonus = bonus, tag = tag, stroke = stroke }
@@ -239,16 +239,19 @@ return function(UI)
 			if cr.currency == "robux" and st.paidRandom == false then
 				visible = false -- paid random items are not allowed for this player
 			end
+			if cr.event and not Config.frostfallActive(os.time()) and (st.flakes or 0) < (cr.cost or 1) then
+				visible = false -- event over and no flakes left
+			end
 			r.row.Visible = visible
-			r.row.LayoutOrder = (cr.world and (st.world == cr.world and -100 or 100) or 0) + table.find(Config.Crates, cr) -- this zone's crate first
+			r.row.LayoutOrder = (cr.event and -200 or 0) + (cr.world and (st.world == cr.world and -100 or 100) or 0) + table.find(Config.Crates, cr) -- this zone's crate first
 			if visible then
-				local odds = Stats.rarityOdds(Stats.crateLuck(cr, st, st.passes))
+				local odds = Stats.rarityOdds(Stats.crateLuck(cr, st, st.passes), cr.minRarity)
 				local function pct(i)
 					local v = odds[i] * 100
 					return v >= 1 and string.format("%.1f%%", v) or (v >= 0.01 and string.format("%.2f%%", v) or string.format("%.3f%%", v))
 				end
 				local cp = Config.CratePet[cr.id]
-				r.odds.Text = Stats.oddsLine(Stats.crateLuck(cr, st, st.passes), true) .. (cp and string.format("  + %s PET %.2g%%", cp.name, cp.chance * 100) or "")
+				r.odds.Text = Stats.oddsLine(Stats.crateLuck(cr, st, st.passes), true, cr.minRarity) .. (cp and string.format("  + %s PET %.2g%%", cp.name, cp.chance * 100) or "")
 				local can, why = Stats.crateOpen(cr, st)
 				if cr.currency == "robux" then
 					local pr = product(cr.product)
@@ -262,7 +265,7 @@ return function(UI)
 					r.recolor(Colors.green)
 				else
 					local cost, cur = Stats.crateCost(cr, st)
-					local have = (cur == "coins" and st.coins) or (cur == "gems" and st.gems) or (st.stardust or 0)
+					local have = st[cur] or 0
 					r.btn.Text = (cnt > 1 and ("x" .. cnt .. " ") or "") .. Format.num(cost * cnt) .. " " .. string.upper(cur == "stardust" and "dust" or cur)
 					r.recolor(have >= cost * cnt and Colors.green or (have >= cost and Colors.orange or Colors.grey))
 				end
@@ -642,7 +645,7 @@ return function(UI)
 			make("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(0.15, 0), NumberSequenceKeypoint.new(0.85, 0), NumberSequenceKeypoint.new(1, 0.6) }), Parent = window })
 			local TARGET = 22 + i * 3
 			for k = 1, TARGET + 3 do
-				local id = k == TARGET and r.id or Stats.rollRelic(luck, rnd:NextNumber(), rnd:NextNumber(), crate and crate.world)
+				local id = k == TARGET and r.id or Stats.rollRelic(luck, rnd:NextNumber(), rnd:NextNumber(), crate and (crate.world or crate.event), crate and crate.minRarity)
 				local rel = Stats.relicById[id]
 				local rar = Config.Rarities[rel.rarity]
 				local f = make("Frame", { Position = UDim2.fromOffset((k - 1) * cell + 3, 3), Size = UDim2.fromOffset(cell - 6, rowH - 6), BackgroundColor3 = Style.darken(rar.color, 0.6), ZIndex = 44, Parent = strip })

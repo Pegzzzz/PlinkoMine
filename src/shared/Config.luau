@@ -8,7 +8,7 @@ local C = Color3.fromRGB
 
 local Config = {}
 
-Config.Version = "0.16.7"
+Config.Version = "0.17.0"
 Config.DataStoreName = "PlinkoMine_v3"
 
 -- Board geometry (design pixels; the UI scales it to the screen).
@@ -861,6 +861,14 @@ Config.Relics = {
 	{ id = "n_pixelcoin", name = "PIXEL COINS", rarity = 3, stat = "coins", img = "nug_pixelcoin", kind = "nugget", world = "pixel" },
 	{ id = "n_planet", name = "TINY PLANETS", rarity = 4, stat = "gems", img = "nug_planet", kind = "nugget", world = "orbit" },
 	{ id = "n_brick", name = "OBBY BRICKS", rarity = 3, stat = "luck", img = "nug_brick", kind = "nugget", world = "obby" },
+	-- UPDATE 1: FROSTFALL event exclusives (only from the FROST CRATE)
+	{ id = "snowlauncher", name = "SNOWBALL LAUNCHER", rarity = 3, stat = "coins", img = "relic_snowlauncher", event = "frostfall" },
+	{ id = "iciclepick", name = "ICICLE PICK", rarity = 3, stat = "golem", img = "relic_iciclepick", event = "frostfall", fx = "ice" },
+	{ id = "gingerhammer", name = "GINGERBREAD HAMMER", rarity = 4, stat = "coins", img = "relic_gingerhammer", event = "frostfall" },
+	{ id = "peppermint", name = "PEPPERMINT BLADE", rarity = 5, stat = "luck", img = "relic_peppermint", event = "frostfall", fx = "shine" },
+	{ id = "auroraaxe", name = "AURORA AXE", rarity = 6, stat = "coins", img = "relic_auroraaxe", event = "frostfall", fx = "ice" },
+	{ id = "northstar", name = "NORTH STAR SCEPTER", rarity = 7, stat = "golem", img = "relic_northstar", event = "frostfall", fx = "ice" },
+	{ id = "n_snowball", name = "SNOWBALLS", rarity = 4, stat = "coins", img = "nug_snowball", kind = "nugget", event = "frostfall" },
 }
 -- how strong each stat is per point of rarity power
 Config.RelicStatScale = { coins = 1, golem = 1.5, gems = 0.4, luck = 0.3, xp = 1 }
@@ -884,6 +892,7 @@ Config.Crates = {
 	{ id = "pixel", name = "PIXEL CRATE", currency = "coins", costMult = 0.5, icon = "crate_pixel", luck = 3, world = "pixel" },
 	{ id = "orbit", name = "ORBIT CRATE", currency = "coins", costMult = 0.5, icon = "crate_orbit", luck = 3, world = "orbit" },
 	{ id = "obby", name = "OBBY CRATE", currency = "coins", costMult = 0.5, icon = "crate_obby", luck = 3, world = "obby" },
+	{ id = "frost", name = "FROST CRATE", currency = "flakes", cost = 25, icon = "crate_frost", luck = 8, event = "frostfall", minRarity = 3 },
 	{ id = "cosmic", name = "COSMIC CRATE", currency = "robux", product = "cosmiccrate", icon = "crate_cosmic", luck = 15 },
 	{ id = "vault", name = "MYTHIC VAULT", currency = "robux", product = "vault", icon = "crate_vault", luck = 60 },
 }
@@ -1068,6 +1077,36 @@ Config.Spin = {
 
 Config.SpinCounts = { 1, 2, 3, 5 } -- v0.16.7 multi-spin
 
+---------------------------------------------------------------- UPDATE 1 (v0.17)
+-- FROSTFALL winter event: snowflakes fall on the board, catch them for FLAKES,
+-- spend FLAKES on the FROST CRATE (event relics + the FROSTY YETI pet).
+-- FLAKES you keep after the event ends, so the crate stays open.
+Config.Frostfall = {
+	id = "frostfall",
+	name = "FROSTFALL",
+	startTime = 1797206400, -- 14 Dec 2026 00:00 UTC
+	endTime = 1800316800, -- 19 Jan 2027 00:00 UTC
+	every = { 35, 55 }, -- seconds between snow showers
+	life = 10,
+	perCatch = 2, -- flakes per snowflake (3 per shower)
+	bossFlakes = 3, -- per boss smashed
+	crate = "frost",
+	color = C(150, 220, 255),
+}
+function Config.frostfallActive(t)
+	return t >= Config.Frostfall.startTime and t < Config.Frostfall.endTime
+end
+
+-- FRIENDS: coins bonus per friend playing in your server
+Config.FriendBonus = { per = 0.1, max = 3 }
+-- Roblox group for the JOIN THE GROUP reward (0 = hidden until the group exists)
+Config.GroupId = 0
+Config.GroupReward = { gems = 150, keys = 3 }
+
+-- what's new popup (shown once per version)
+Config.UpdateName = "UPDATE 1: FROSTFALL"
+Config.UpdateNotes = "- FROSTFALL WINTER EVENT: catch falling snowflakes, open the FROST CRATE for 7 new relics + the FROSTY YETI pet\n- PLAY WITH FRIENDS: +10% coins per friend in your server (up to +30%)\n- INVITE FRIENDS button + FAVORITE button (FREE tab)\n- SPIN THE WHEEL x1/x2/x3/x5, AUTO BEST equip, AUTO HATCH drop-down\n- Bug fixes"
+
 ---------------------------------------------------------------- v0.10 PLAYTIME GIFTS (per session)
 Config.PlaytimeGifts = {
 	{ minutes = 3, kind = "gems", amount = 10, text = "GEMS" },
@@ -1137,6 +1176,7 @@ Config.ExclusivePets = {
 	{ id = "midasmole", name = "MIDAS MOLE", rarity = 6, type = "lucky", crate = "golden", chance = 1 / 200 },
 	{ id = "voidwisp", name = "VOID WISP", rarity = 7, type = "brawler", crate = "void", chance = 1 / 150 },
 	{ id = "stardrake", name = "STARDUST DRAKE", rarity = 8, type = "miner", crate = "stardust", chance = 1 / 200 },
+	{ id = "frostyeti", name = "FROSTY YETI", rarity = 7, type = "miner", crate = "frost", chance = 1 / 60 },
 	{ id = "tickettoad", name = "TICKET TOAD", rarity = 5, type = "lucky", pass = true },
 	{ id = "champcorgi", name = "CHAMP CORGI", rarity = 7, type = "brawler", pass = true },
 	{ id = "seasongriffin", name = "SEASON GRIFFIN", rarity = 8, type = "miner", pass = true, mult = 2 },
@@ -1158,6 +1198,15 @@ end
 -- v0.16 sheet 13: exclusive pets, GLOOMY GUS, overdrive icon
 Config.Images.boss_gloomy = "rbxassetid://115759362348407"
 Config.Images.icon_overdrive = "rbxassetid://88918540334747"
+-- UPDATE 1 (v0.17) FROSTFALL art. TEMP: drawn placeholders + stand-ins until Sheet 14 is in.
+Config.Images.snowflake = "rbxassetid://73968123352970"
+Config.Images.icon_flake = "rbxassetid://112038220310542"
+Config.Images.crate_frost = "rbxassetid://140035997524882"
+Config.Images.nug_snowball = "rbxassetid://127652733435334"
+Config.Images.icon_invite = "rbxassetid://119469315844275"
+for new, old in { relic_snowlauncher = "relic_waterblaster", relic_iciclepick = "relic_crystal", relic_gingerhammer = "relic_candy", relic_peppermint = "relic_katana", relic_auroraaxe = "relic_frost", relic_northstar = "relic_scythe" } do
+	Config.Images[new] = Config.Images[new] or Config.Images[old]
+end
 Config.Images.pet_astropup = "rbxassetid://140303873334793"
 Config.Images.pet_blockpup = "rbxassetid://84464802537021"
 Config.Images.pet_champcorgi = "rbxassetid://111520795869978"

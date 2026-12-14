@@ -2079,7 +2079,7 @@ function Board:showRain(n, life, ev)
 	local names = ev and ev.sprites or { "critter_banana", "critter_rock", "critter_cup" }
 	for i = 1, 3 do
 		local r = { n = n, t = 0, life = life or 10, x = 90 + (i - 1) * (W - 180) / 2, y = -40 - i * 50, vx = (self.rng:NextNumber() - 0.5) * 120, vy = 0 }
-		r.btn, r.sc = self:clickable(names[i], 60, Color3.fromHSV(self.rng:NextNumber(), 0.6, 1), function()
+		r.btn, r.sc = self:clickable(names[i], 60, (ev and ev.flakes) and C(220, 240, 255) or Color3.fromHSV(self.rng:NextNumber(), 0.6, 1), function()
 			if r.dead then
 				return
 			end
@@ -2094,6 +2094,8 @@ function Board:showRain(n, life, ev)
 				local res = self.app:eventClick(n)
 				if res and res.coins then
 					self:floatText(x, y - 30, "+" .. Format.num(res.coins), GOLD, 18)
+				elseif res and res.flakes then
+					self:floatText(x, y - 30, "+" .. res.flakes .. " FLAKES", Config.Frostfall.color, 18)
 				end
 			end)
 		end)
@@ -2396,6 +2398,10 @@ function Board:updateAmbient(dt)
 	end
 	self.ambientT = 0.14
 	local kind, col = z.ambient, z.amb
+	-- UPDATE 1 FROSTFALL: light snow on every zone during the event
+	if kind ~= "snow" and Config.frostfallActive(os.time()) then
+		self:particle(self.rng:NextNumber() * W, -4, (self.rng:NextNumber() - 0.5) * 20, 36, C(235, 245, 255), 2, 6, 0)
+	end
 	local x = self.rng:NextNumber() * W
 	if kind == "snow" then
 		self:particle(x, -4, (self.rng:NextNumber() - 0.5) * 20, 40, col, 2, 6, 0)

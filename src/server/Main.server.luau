@@ -78,6 +78,7 @@ local ClaimPassFn = func("ClaimPass")
 local WorldEvent = event("WorldEvent")
 local HatchEgg = func("HatchEgg")
 local PetAction = func("PetAction")
+local ClaimGroupFn = func("ClaimGroup") -- UPDATE 1
 local PetGiftEvent = event("PetGift") -- v0.16: pets from crates / pass rewards
 Remotes.Parent = ReplicatedStorage
 
@@ -174,7 +175,19 @@ local function tempCoinMult(s, now)
 	if (s.goldenUntil or 0) > now then
 		m *= 3
 	end
+	-- UPDATE 1: play with friends
+	m *= 1 + Config.FriendBonus.per * math.min(Config.FriendBonus.max, s.friendCount or 0)
 	return m
+end
+
+-- UPDATE 1 FROSTFALL: flakes for bosses while the event runs
+local function frostOn()
+	return Config.frostfallActive(os.time())
+end
+local function giveBossFlakes(s)
+	if frostOn() then
+		s.data.flakes = (s.data.flakes or 0) + Config.Frostfall.bossFlakes
+	end
 end
 
 local function dailyReady(d)
@@ -251,6 +264,10 @@ local function buildState(s)
 		powerups = pu,
 		rush = math.max(0, s.rushUntil - now),
 		mega = math.max(0, s.megaUntil - now),
+		flakes = d.flakes or 0,
+		friends = s.friendCount or 0,
+		groupClaimed = d.groupClaimed == true,
+		seenUpdate = d.seenUpdate,
 		cooldowns = cds,
 		totalMined = d.totalMined,
 		runCoins = d.runCoins,
@@ -660,6 +677,7 @@ damageGolem = function(s, dmg)
 		d.stardust = (d.stardust or 0) + 2 * d.finalKills
 		addXp(s, 2000 * d.zone * st.xpMult)
 		bpAdd(s, "golem")
+		giveBossFlakes(s)
 		updateLeaderstats(s)
 		RewardsEvent:FireClient(player, { { "golem", d.zone, gems, 3, true } })
 		NotifyEvent:FireClient(player, "THE LAST ROCK FALLS... FOR NOW! (x" .. d.finalKills .. ")")
@@ -681,6 +699,7 @@ damageGolem = function(s, dmg)
 		end
 		local gems = addGems(s, Config.golemGems(d.zone) * (((d.ascensions or 0) >= 7) and 2 or 1) * (first and 3 or 1))
 		bpAdd(s, "golem")
+		giveBossFlakes(s)
 		addXp(s, 200 * d.zone * st.xpMult)
 		s.burst += hitRate(s) * 2
 		refreshSkins(s, true)
@@ -844,6 +863,19 @@ EventClick.OnServerInvoke = function(player, n)
 		local gems = addGems(s, 5 + math.floor(s.data.zone / 2))
 		s.dirty = true
 		return { done = true, gems = gems }
+	elseif ev.id == "snow" then
+		if now - ev.last < 0.08 or ev.clicks >= 3 then
+			return { clicks = ev.clicks }
+		end
+		ev.last = now
+		ev.clicks += 1
+		local f = Config.Frostfall.perCatch * (Stats.passPremium(s.data) and 2 or 1)
+		s.data.flakes = (s.data.flakes or 0) + f
+		s.dirty = true
+		if ev.clicks >= 3 then
+			s.event = nil
+		end
+		return { flakes = f, clicks = ev.clicks, done = ev.clicks >= 3 }
 	elseif ev.id == "rain" then
 		if now - ev.last < 0.08 or ev.clicks >= 3 then
 			return { clicks = ev.clicks }
@@ -1444,6 +1476,7 @@ local function onPlayerAdded(player)
 	data.bestZone = math.clamp(math.max(data.bestZone or 1, data.zone), 1, #Config.Zones)
 	data.spinMark = type(data.spinMark) == "number" and data.spinMark or (os.time() - Config.Spin.every) -- first spin is free
 	data.relicEquip = type(data.relicEquip) == "table" and data.relicEquip or {}
+	data.flakes = math.max(0, tonumber(data.flakes) or 0)
 	data.pets = type(data.pets) == "table" and data.pets or {}
 	data.petEquip = type(data.petEquip) == "table" and data.petEquip or {}
 	data.petUid = tonumber(data.petUid) or #data.pets
@@ -1489,6 +1522,26 @@ local function onPlayerAdded(player)
 		nextWorldEvent = os.clock() + 25,
 	}
 	sessions[player] = s
+	-- UPDATE 1: count friends in this server (both ways)
+	task.spawn(function()
+		for other, os2 in sessions do
+			if other ~= player then
+				local ok, yes = pcall(function()
+					return player:IsFriendsWith(other.UserId)
+				end)
+				if ok and yes and sessions[player] == s and sessions[other] == os2 then
+					s.friendSet = s.friendSet or {}
+					os2.friendSet = os2.friendSet or {}
+					s.friendSet[other] = true
+					os2.friendSet[player] = true
+					s.friendCount = (s.friendCount or 0) + 1
+					os2.friendCount = (os2.friendCount or 0) + 1
+					NotifyEvent:FireClient(other, player.DisplayName .. " (YOUR FRIEND) JOINED! +10% COINS")
+					NotifyEvent:FireClient(player, "PLAYING WITH " .. other.DisplayName .. "! +10% COINS")
+				end
+			end
+		end
+	end)
 	task.spawn(function()
 		local ok, info = pcall(function()
 			return PolicyService:GetPolicyInfoForPlayerAsync(player)
@@ -1531,6 +1584,13 @@ Players.PlayerRemoving:Connect(function(player)
 	local s = sessions[player]
 	if s then
 		sessions[player] = nil
+		for other in s.friendSet or {} do
+			local os2 = sessions[other]
+			if os2 and os2.friendSet and os2.friendSet[player] then
+				os2.friendSet[player] = nil
+				os2.friendCount = math.max(0, (os2.friendCount or 1) - 1)
+			end
+		end
 		save(s)
 	end
 end)
@@ -1598,6 +1658,17 @@ task.spawn(function()
 			end
 			if now >= s.nextStar then
 				spawnStar(s, now)
+			end
+			-- UPDATE 1 FROSTFALL snow showers (their own timer)
+			if frostOn() and now >= (s.nextSnow or 0) and not (s.event and now < s.event.expires) then
+				if s.nextSnow then
+					s.starCount += 1
+					local ff = Config.Frostfall
+					s.event = { n = s.starCount, id = "snow", expires = now + ff.life + 1, clicks = 0, last = 0 }
+					WorldEvent:FireClient(s.player, "snow", s.starCount, ff.life)
+					s.nextWorldEvent = math.max(s.nextWorldEvent, now + 15)
+				end
+				s.nextSnow = now + rng:NextNumber(Config.Frostfall.every[1], Config.Frostfall.every[2])
 			end
 			local w = Config.zoneTheme(s.data.zone)
 			if w and now >= s.nextWorldEvent and not (s.event and now < s.event.expires) then
@@ -1851,7 +1922,7 @@ openCrateFor = function(s, crateId, count)
 	local results = {}
 	local cap = Config.RelicMaxStars + 1
 	for _ = 1, count do
-		local id, rarity = Stats.rollRelic(luck, rng:NextNumber(), rng:NextNumber(), crate.world)
+		local id, rarity = Stats.rollRelic(luck, rng:NextNumber(), rng:NextNumber(), crate.world or crate.event, crate.minRarity)
 		local rel = Stats.relicById[id]
 		local before = d.relics[id] or 0
 		local res = { id = id, rarity = rarity }
@@ -1945,7 +2016,7 @@ OpenCrate.OnServerInvoke = function(player, crateId, count)
 		return openCrateFor(s, crateId, n + ((n >= 3) and bonus or 0))
 	end
 	local cost, cur = Stats.crateCost(crate, d)
-	local field = cur == "coins" and "coins" or (cur == "gems" and "gems" or "stardust")
+	local field = cur
 	local have = d[field] or 0
 	local n = math.min(want, math.floor(have / cost))
 	if n < 1 then
@@ -2471,6 +2542,41 @@ SpinFn.OnServerInvoke = function(player, count)
 	s.dirty = true
 	push(s)
 	return true, { index = best.index, text = best.text, all = results }
+end
+
+---------------------------------------------------------------- UPDATE 1: group reward + what's new
+ClaimGroupFn.OnServerInvoke = function(player, what)
+	local s = sessions[player]
+	if not s then
+		return false, "Not ready"
+	end
+	local d = s.data
+	if what == "seen" then
+		d.seenUpdate = Config.Version
+		s.dirty = true
+		return true
+	end
+	if Config.GroupId == 0 then
+		return false, "COMING SOON"
+	end
+	if d.groupClaimed then
+		return false, "ALREADY CLAIMED"
+	end
+	local ok, inGroup = pcall(function()
+		return player:IsInGroup(Config.GroupId)
+	end)
+	if not ok then
+		return false, "TRY AGAIN IN A MOMENT"
+	end
+	if not inGroup then
+		return false, "JOIN THE GROUP FIRST!"
+	end
+	d.groupClaimed = true
+	local g = addGems(s, Config.GroupReward.gems * (1 + math.floor(Config.zoneDepth(d.bestZone) / 3)))
+	d.keys = (d.keys or 0) + Config.GroupReward.keys
+	s.dirty = true
+	push(s)
+	return true, "THANKS FOR JOINING! +" .. Format.num(g) .. " GEMS +" .. Config.GroupReward.keys .. " GEM CRATES"
 end
 
 ---------------------------------------------------------------- MINER PASS claims (v0.11)

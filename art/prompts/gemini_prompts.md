@@ -478,6 +478,37 @@ Row 4:
 16. OVERDRIVE ICON: a glowing pink-purple upward double arrow on a round gold badge, with speed lines
 ```
 
+## Sheet 14: UPDATE 1 - FROSTFALL WINTER EVENT (v0.17)
+
+12 items in a 4x3 grid. Cozy winter/holiday theme, icy blues and whites with warm candy accents.
+
+```
+Create a single sprite sheet of 12 items for a kids' Roblox mining game called "Plinko Miner". Arrange them in a perfect grid: 4 columns x 3 rows. Make the image 4:3 wide (2048x1536).
+
+ART STYLE (same for every item): detailed 64x64 pixel art in the style of a modern indie game, the same style as a set of chunky cartoon boss monsters. Bold 1-pixel dark outline, 4-5 tone shading lit from the top-left, bright rim light, saturated neon colors, a little sparkle/shine on shiny materials. Each item is a single object shown whole, centered in its own equal square cell, filling about 80% of the cell, with lots of empty space between cells so nothing touches or overlaps. Items that are tools or weapons point diagonally from bottom-left (handle) to top-right (head/tip). No text, no letters, no numbers, no shadows on the ground, no frames, no borders, no cell backgrounds.
+
+BACKGROUND: one flat, solid pure magenta (#FF00FF) behind everything, no gradients, no patterns. Do not use magenta anywhere on the items.
+
+All items are original creations, not based on any existing game, movie or brand. Toy-like and kid-friendly. Winter theme: icy blue, white, silver, with warm red/green candy accents.
+
+The 12 items, left to right, top to bottom:
+Row 1:
+1. SNOWFLAKE BUDDY: a big six-armed ice-blue snowflake with a cute happy face in the middle (two dot eyes, rosy cheeks, small smile), sparkling
+2. FLAKE ICON: a simple bold six-armed snowflake, bright white and light blue, very readable at small size, a tiny sparkle
+3. FROST CRATE: a wooden treasure crate covered in snow and icicles, frosty blue metal bands, a glowing blue snowflake emblem on the front
+4. FROSTY YETI: a cute chubby baby yeti pet with fluffy white fur, icy blue face and belly, little horns, wearing a red knitted scarf, soft blue magical aura
+Row 2:
+5. SNOWBALL LAUNCHER: a chunky toy blaster made of ice and blue plastic with a big snowball loaded in the barrel
+6. ICICLE PICK: a pickaxe whose head is two long sharp glowing icicles, wooden handle wrapped in blue cloth
+7. GINGERBREAD HAMMER: a big hammer whose head is a gingerbread cookie block with white icing swirls and candy buttons, candy cane handle
+8. PEPPERMINT BLADE: a short sword with a blade striped red and white like a peppermint, a round peppermint candy as the guard
+Row 3:
+9. AURORA AXE: a battle axe with a crystal blade glowing with green, teal and purple northern-lights colors
+10. NORTH STAR SCEPTER: a silver scepter topped with a big glowing white-gold star, ice crystals around it, magical sparkles
+11. SNOWBALL NUGGETS: a small pile of three round fluffy snowballs with a little sparkle
+12. INVITE FRIENDS ICON: two cheerful little cartoon miner heads with yellow hard hats side by side, and a green plus sign above them
+```
+
 ## Re-rolling a single item
 
 If one item looks wrong, ask Gemini: *"Redo only item #N, same style, same magenta background, same size."* and upload the single image; it will be dropped into its slot.

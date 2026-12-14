@@ -495,10 +495,13 @@ local function pctText(v)
 	end
 	return string.format("%.4f%%", v)
 end
-function Stats.oddsLine(luck, rich)
-	local odds = Stats.rarityOdds(luck)
+function Stats.oddsLine(luck, rich, floor)
+	local odds = Stats.rarityOdds(luck, floor)
 	local parts = {}
 	for i, p in odds do
+		if p <= 0 then
+			continue
+		end
 		local name = SHORT[i] or Config.Rarities[i].name
 		if rich then
 			table.insert(parts, string.format("<font color='#%s'>%s %s</font>", Config.Rarities[i].color:ToHex(), name, pctText(p)))
@@ -520,11 +523,19 @@ function Stats.wheelOddsLine()
 	return table.concat(parts, "  ")
 end
 
-function Stats.rarityOdds(luck)
+-- floor (optional): crates like the FROST CRATE never give less than this rarity;
+-- the lower rarities' share is folded into the floor rarity.
+function Stats.rarityOdds(luck, floor)
 	local w, total = {}, 0
 	for i, rar in Config.Rarities do
 		w[i] = rar.weight * (math.max(1, luck) ^ ((i - 1) * 0.35))
 		total += w[i]
+	end
+	if floor and floor > 1 then
+		for i = 1, floor - 1 do
+			w[floor] += w[i]
+			w[i] = 0
+		end
 	end
 	for i in w do
 		w[i] /= total
@@ -534,8 +545,8 @@ end
 
 -- r in [0,1) -> relic id. world crates mix in (and favour) their exclusives;
 -- normal crates never give world exclusives.
-function Stats.rollRelic(luck, r, r2, world)
-	local odds = Stats.rarityOdds(luck)
+function Stats.rollRelic(luck, r, r2, world, floor)
+	local odds = Stats.rarityOdds(luck, floor)
 	local rarity = #odds
 	local acc = 0
 	for i, p in odds do
@@ -548,8 +559,9 @@ function Stats.rollRelic(luck, r, r2, world)
 	for rar = rarity, 1, -1 do
 		local pool, total = {}, 0
 		for _, rel in Config.Relics do
-			if rel.rarity == rar and not rel.pass and (rel.world == nil or rel.world == world) then
-				local w = (world and rel.world == world) and 4 or 1
+			local tag = rel.world or rel.event
+			if rel.rarity == rar and not rel.pass and (tag == nil or tag == world) then
+				local w = (world and tag == world) and (rel.event and 8 or 4) or 1
 				table.insert(pool, { id = rel.id, w = w })
 				total += w
 			end
@@ -587,6 +599,8 @@ function Stats.crateCost(crate, data)
 		return math.floor(crate.cost * 3 ^ asc), "gems"
 	elseif crate.currency == "stardust" then
 		return math.floor(crate.cost * 2.2 ^ math.max(0, asc - 1)), "stardust"
+	elseif crate.currency == "flakes" then
+		return crate.cost, "flakes" -- event currency: same price for everyone
 	end
 	return 0, "robux"
 end

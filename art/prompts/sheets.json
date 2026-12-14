@@ -263,5 +263,20 @@
   "boss_gloomy",
   "icon_overdrive"
  ],
- "sheet13_cols": 4
+ "sheet13_cols": 4,
+ "sheet14": [
+  "snowflake",
+  "icon_flake",
+  "crate_frost",
+  "pet_frostyeti",
+  "relic_snowlauncher",
+  "relic_iciclepick",
+  "relic_gingerhammer",
+  "relic_peppermint",
+  "relic_auroraaxe",
+  "relic_northstar",
+  "nug_snowball",
+  "icon_invite"
+ ],
+ "sheet14_cols": 4
 }

@@ -453,6 +453,12 @@ function App:onGolemSmashed(zone, gems, firstKeys, final)
 		task.delay(1.2, function()
 			self.ui:firstClear(zone - 1, gems, firstKeys)
 		end)
+		-- UPDATE 1: after the very first boss, ask (once) to favorite the game. No reward attached.
+		if zone == 2 and (self.state.ascensions or 0) == 0 and (self.state.rebirths or 0) == 0 then
+			task.delay(7, function()
+				self.ui:favoritePrompt()
+			end)
+		end
 	end
 	local z = Config.Zones[zone]
 	self.ui:showBanner("ENTERING " .. (z and z.name or ("ZONE " .. zone)) .. "!", z and z.amb or Colors.gold)
@@ -687,6 +693,14 @@ function App:eventClick(n)
 	if not res then
 		return nil
 	end
+	if res.flakes then
+		self.state.flakes = (self.state.flakes or 0) + res.flakes
+		if res.done then
+			self:sound("jackpot", 0)
+			self.ui:showBanner("SNOW CAUGHT! +" .. (3 * res.flakes) .. " FLAKES", Config.Frostfall.color)
+		end
+		return res
+	end
 	if res.done then
 		self:sound("jackpot", 0)
 		local world = self.state.world
@@ -805,6 +819,9 @@ Style.onClick = function()
 end
 App.board = Board.new(App.ui.boardFrame, App)
 App:applyState(init.state)
+task.delay(4, function()
+	App.ui:whatsNew()
+end)
 
 Remotes.State.OnClientEvent:Connect(function(st)
 	App:applyState(st)
@@ -828,6 +845,8 @@ Remotes.WorldEvent.OnClientEvent:Connect(function(kind, n, life, worldId)
 		App.board:showEntity(n, life, ev)
 	elseif kind == "rain" then
 		App.board:showRain(n, life, ev)
+	elseif kind == "snow" then
+		App.board:showRain(n, life, { sprites = { "snowflake", "snowflake", "snowflake" }, text = "FROSTFALL! CATCH THE SNOWFLAKES!", flakes = true })
 	end
 end)
 
