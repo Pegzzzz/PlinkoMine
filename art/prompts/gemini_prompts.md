@@ -509,6 +509,38 @@ Row 3:
 12. INVITE FRIENDS ICON: two cheerful little cartoon miner heads with yellow hard hats side by side, and a green plus sign above them
 ```
 
+## Store page: ICON + THUMBNAILS (Pickaxe Drop, Dec 2026)
+
+Upload in Creator Hub > your experience > Places > Thumbnails (and the Icon). Icon: 512x512 square.
+Thumbnails: 1920x1080 (16:9), up to 10, the first one matters most. Kid-friendly: no casino imagery
+(no coins raining like a slot machine, no chips, dice, jackpot signs), no Roblox logo, no fake buttons,
+nothing that isn't in the game.
+
+### Icon
+```
+Square game icon (1:1, 1024x1024) for a kids' Roblox mining game called "Pickaxe Drop". Bright neon pixel-art style (chunky detailed pixels, bold dark outlines, saturated colors). Centered: a big shiny diamond pickaxe falling diagonally and smashing a glowing purple crystal ore block, which bursts into sparkling gold nuggets and blue gems. A cute round rock pet with big eyes peeks from the bottom corner, cheering. Background: a deep blue mine cave with glowing crystals and soft light rays. Bold, simple composition that reads clearly at small size. Add the title "PICKAXE DROP" in thick chunky rounded yellow letters with a dark outline at the top, slightly tilted, fun and playful. No other text, no numbers, no logos, no borders. Original design, not based on any existing game.
+```
+
+### Thumbnail 1 (main: the mine)
+```
+Wide game thumbnail (16:9, 1920x1080) for a kids' Roblox mining game called "Pickaxe Drop", neon pixel-art style with chunky detailed pixels, bold dark outlines and bright saturated colors. Scene: a glowing underground mine shown from the front. Dozens of colorful round ore blocks (gold, ruby, emerald, sapphire, amethyst) are arranged in neat rows on a dark cave wall. Shiny pickaxes rain down from the top and bounce between the ores, smashing them into bursts of sparkles, gold nuggets and gems. At the bottom, a row of little mine carts on rails catches the falling nuggets. A happy cartoon miner kid with a yellow hard hat and headlamp stands on the left cheering. Big title "PICKAXE DROP" in chunky rounded yellow letters with a dark outline across the top. Energetic, fun, kid-friendly. No numbers, no other text, no logos. Original design, not based on any existing game.
+```
+
+### Thumbnail 2 (bosses)
+```
+Wide game thumbnail (16:9, 1920x1080) for a kids' Roblox mining game, neon pixel-art style with chunky detailed pixels, bold dark outlines and bright saturated colors. Scene: a huge grumpy cartoon rock golem boss made of boulders with glowing orange crack eyes fills the right side of a lava cave. On the left, a swarm of shiny pickaxes flies at it, chipping off rocks that turn into sparkling gems. A small team of cute pets (a round rock pup, a crystal lizard, a tiny yeti) cheers below. Big text "SMASH THE BOSSES!" in chunky rounded orange letters with a dark outline at the top. Cartoon action, nothing scary, kid-friendly. No numbers, no logos, no other text. Original design, not based on any existing game.
+```
+
+### Thumbnail 3 (pets + winter event)
+```
+Wide game thumbnail (16:9, 1920x1080) for a kids' Roblox mining game, neon pixel-art style with chunky detailed pixels, bold dark outlines and bright saturated colors. Scene: a snowy winter mine entrance at night with soft falling snow. In front, a group of adorable pets: a fluffy baby yeti with a red scarf in the middle, a puppy in a tiny space suit, a golden mole with a crown, a sparkly gem gecko, and a happy snowflake with a face floating above. A wooden crate covered in snow and icicles glows with blue light next to them. Big text "WINTER EVENT!" in chunky rounded icy-blue letters with a dark outline at the top. Cozy, cheerful, kid-friendly. No numbers, no logos, no other text. Original design, not based on any existing game.
+```
+
+### Thumbnail 4 (worlds)
+```
+Wide game thumbnail (16:9, 1920x1080) for a kids' Roblox mining game, neon pixel-art style with chunky detailed pixels, bold dark outlines and bright saturated colors. Scene split into four colorful diagonal panels, each a different mining world: a blocky voxel grassland, a glowing space station with planets, a retro 8-bit kingdom with a castle, and a floating sky island with platforms. In each panel, round ore blocks glow and shiny pickaxes fly through. A cartoon miner kid with a yellow hard hat in the center points forward excitedly. Big text "DIG DEEPER!" in chunky rounded pink letters with a dark outline at the top. No numbers, no logos, no other text. Original design, not based on any existing game.
+```
+
 ## Re-rolling a single item
 
 If one item looks wrong, ask Gemini: *"Redo only item #N, same style, same magenta background, same size."* and upload the single image; it will be dropped into its slot.
