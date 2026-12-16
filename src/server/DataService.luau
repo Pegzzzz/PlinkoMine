@@ -12,7 +12,7 @@ do
 		store = DataStoreService:GetDataStore(Config.DataStoreName)
 	end)
 	if not ok then
-		warn("[PlinkoMine] DataStore unavailable: " .. tostring(err))
+		warn("[PickaxeDrop] DataStore unavailable: " .. tostring(err))
 	end
 end
 
@@ -80,45 +80,81 @@ local function keyFor(player)
 	return "u_" .. player.UserId
 end
 
+-- SESSION LOCK: while a server has a player's data open it stamps { job, t } into the save.
+-- Another server that loads the same player waits for that lock to clear (or go stale) so a fast
+-- rejoin can never read old data and then overwrite newer progress (no lost items, no dupes).
+local LOCK_STALE = 150 -- seconds; autosave refreshes the lock every 60s
+local JOB = (type(game.JobId) == "string" and game.JobId ~= "") and game.JobId or ("studio_" .. tostring(math.random(1, 1e9)))
+
+local function lockedByOther(old)
+	local l = type(old) == "table" and old.lock
+	return type(l) == "table" and l.job ~= JOB and type(l.t) == "number" and os.time() - l.t < LOCK_STALE
+end
+
 -- Returns data, canSave
 function DataService.load(player)
 	if not store then
 		return DataService.default(), false
 	end
-	for attempt = 1, 3 do
-		local ok, result = pcall(function()
-			return store:GetAsync(keyFor(player))
+	for attempt = 1, 12 do
+		local claimed, wasLocked
+		local ok, err = pcall(function()
+			store:UpdateAsync(keyFor(player), function(old)
+				-- after ~45s of waiting, take the lock over: the other server is gone or stuck
+				if lockedByOther(old) and attempt < 10 then
+					wasLocked = true
+					return nil -- cancel the write, try again shortly
+				end
+				local data = type(old) == "table" and old or DataService.default()
+				data.lock = { job = JOB, t = os.time() }
+				claimed = data
+				return data
+			end)
 		end)
-		if ok then
-			if type(result) == "table" then
-				return reconcile(result, DataService.default()), true
-			end
-			return DataService.default(), true
+		if ok and claimed then
+			return reconcile(claimed, DataService.default()), true
 		end
-		warn(string.format("[PlinkoMine] Load failed for %s (try %d): %s", player.Name, attempt, tostring(result)))
-		task.wait(attempt)
+		if not ok then
+			warn(string.format("[PickaxeDrop] Load failed for %s (try %d): %s", player.Name, attempt, tostring(err)))
+		end
+		if not player.Parent then
+			break
+		end
+		task.wait(wasLocked and 5 or math.min(attempt, 4))
 	end
 	-- Never save over data we couldn't read.
 	return DataService.default(), false
 end
 
-function DataService.save(player, data)
+-- release = true when the player leaves (clears the lock). Returns ok, reason
+-- reason "stolen": another server owns this player's data now; stop saving here.
+function DataService.save(player, data, release)
 	if not store then
-		return false
+		return false, "nostore"
 	end
 	for attempt = 1, 3 do
+		local stolen = false
 		local ok, err = pcall(function()
-			store:UpdateAsync(keyFor(player), function()
+			store:UpdateAsync(keyFor(player), function(old)
+				-- someone else claimed this save after we loaded it: never write over theirs
+				if type(old) == "table" and type(old.lock) == "table" and old.lock.job ~= JOB then
+					stolen = true
+					return nil
+				end
+				data.lock = (not release) and { job = JOB, t = os.time() } or nil
 				return data
 			end)
 		end)
 		if ok then
+			if stolen then
+				return false, "stolen"
+			end
 			return true
 		end
-		warn(string.format("[PlinkoMine] Save failed for %s (try %d): %s", player.Name, attempt, tostring(err)))
+		warn(string.format("[PickaxeDrop] Save failed for %s (try %d): %s", player.Name, attempt, tostring(err)))
 		task.wait(attempt)
 	end
-	return false
+	return false, "error"
 end
 
 return DataService

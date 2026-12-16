@@ -21,9 +21,10 @@ for keys in chat and never write a key into a file.
 
 ```bash
 for f in $(find src -name '*.luau'); do $TOOLS/luau-compile --binary $f >/dev/null || echo FAIL $f; done
-cd tools/dev/srvtest && for d in drive.luau drive_fuzz.luau drive_buy.luau drive_odds.luau drive_refund.luau drive_best.luau drive_u1.luau; do DRIVE=$d python3 build.py && $TOOLS/luau bundle.luau 2>&1 | grep -i "error\|ERR"; done
+cd tools/dev/srvtest && for d in drive.luau drive_fuzz.luau drive_buy.luau drive_odds.luau drive_refund.luau drive_best.luau drive_u1.luau drive_lock.luau drive_receipt.luau drive_reset.luau; do DRIVE=$d python3 build.py && $TOOLS/luau bundle.luau 2>&1 | grep -i "error\|ERR"; done
 cd ../uitest && for st in st_new st_end; do UISTATE=$PWD/$st.luau bash uitest.sh | tail -3; done
-cd ../boardsim && MIN=130 TO=2400 bash simlong.sh > /tmp/long.txt   # only if balance changed; compare with long17.txt
+cd ../../.. && python3 tools/dev/check_prices.py      # Roblox prices/names == Config, no casino words
+cd tools/dev/boardsim && MIN=130 TO=2400 bash simlong.sh > /tmp/long.txt   # only if balance changed; compare with long17.txt
 ```
 
 Known harmless output: `fuzz errors 0` (counts as a match for "error"), UI mock errors about
@@ -59,6 +60,10 @@ The Gemini key has no image quota, so new art goes through the user:
 - Nothing costs a currency and pays back the same currency (crates refund a different currency).
 - No reward for liking, favoriting or following (Roblox rules). Friend/group rewards are fine.
 - Every purchase gives something scaled to the player's progress; nothing can give zero.
+- Prices: cheap and fair (passes 49-199 R$, products 5-99 R$, pass premium 199 R$). Change a price on
+  Roblox (Open Cloud PATCH) AND in Config, then run check_prices.py. The store shows Roblox's live price.
+- Saving: never bypass DataService's session lock; ProcessReceipt must only return PurchaseGranted after
+  a successful save (see drive_receipt.luau).
 - Don't break saves: new data fields get defaults in DataService/onPlayerAdded normalisation.
 - Keep it small and safe: if a check fails and you can't fix it, don't publish. Commit to a branch
   and report instead.

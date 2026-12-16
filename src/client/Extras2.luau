@@ -88,6 +88,8 @@ return function(UI)
 					self.app:buyProduct(key)
 				end)
 				table.insert(self.spinBuy, b)
+				self.spinBuyProd = self.spinBuyProd or {}
+				self.spinBuyProd[b] = prod
 			end
 		end
 	end
@@ -182,6 +184,10 @@ return function(UI)
 		self.spinInfo.Text = ((st.luckLeft or 0) > 0) and ("2X LUCK  " .. Format.time(st.luckLeft)) or ""
 		for _, b in self.spinBuy do
 			b.Visible = st.paidRandom ~= false
+			local prod = self.spinBuyProd and self.spinBuyProd[b]
+			if prod then
+				b.Text = prod.name .. "  R$ " .. prod.price
+			end
 		end
 	end
 

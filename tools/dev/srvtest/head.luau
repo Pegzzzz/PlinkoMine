@@ -57,7 +57,8 @@ function require(m)
 	if cache[n] == nil then cache[n] = modules[n]() end
 	return cache[n]
 end
-local store = { GetAsync = function() return PRESET end, UpdateAsync = function() end, SetAsync = function() end,
+DSTORE = {}
+local store = { GetAsync = function() return PRESET end, UpdateAsync = function(_, key, fn) local cur = DSTORE[key]; if cur == nil then cur = PRESET end; local r = fn(cur); if r ~= nil then DSTORE[key] = r end; return r end, SetAsync = function() end,
 	GetSortedAsync = function() return { GetCurrentPage = function() return { { key = "1", value = 5 } } end } end }
 local services = {
 	Players = { PlayerAdded = Signal(), PlayerRemoving = Signal(), GetPlayers = function() return {} end, GetNameFromUserIdAsync = function(_, id) return "Bob" .. id end },

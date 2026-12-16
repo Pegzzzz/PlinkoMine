@@ -822,6 +822,28 @@ App:applyState(init.state)
 task.delay(4, function()
 	App.ui:whatsNew()
 end)
+-- show Roblox's live prices in the store (the price the player is actually charged)
+task.spawn(function()
+	local changed = false
+	local function fetch(list, infoType)
+		for _, item in list do
+			if item.id and item.id ~= 0 then
+				local ok, info = pcall(function()
+					return MarketplaceService:GetProductInfo(item.id, infoType)
+				end)
+				if ok and type(info) == "table" and type(info.PriceInRobux) == "number" and info.PriceInRobux ~= item.price then
+					item.price = info.PriceInRobux
+					changed = true
+				end
+			end
+		end
+	end
+	fetch(Config.GamePasses, Enum.InfoType.GamePass)
+	fetch(Config.Products, Enum.InfoType.Product)
+	if changed then
+		App.ui:refresh()
+	end
+end)
 
 Remotes.State.OnClientEvent:Connect(function(st)
 	App:applyState(st)

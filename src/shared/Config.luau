@@ -8,7 +8,7 @@ local C = Color3.fromRGB
 
 local Config = {}
 
-Config.Version = "0.17.2"
+Config.Version = "0.17.3"
 Config.DataStoreName = "PlinkoMine_v3"
 
 -- Board geometry (design pixels; the UI scales it to the screen).
@@ -615,42 +615,42 @@ Config.Combo = { window = 1.0, perCatch = 0.01 }
 -- Monetization. Put your real IDs here after creating them on the Creator Dashboard.
 -- An id of 0 shows the item as "SOON" and it can't be bought.
 Config.GamePasses = {
-	{ key = "x2coins", id = 2116922847, price = 249, icon = "icon_coinboost", name = "2X COINS", desc = "x2 coins" },
-	{ key = "vip", id = 2118296748, price = 399, icon = "icon_vip", name = "VIP", desc = "x1.5 coins + trail + tag" },
-	{ key = "lucky", id = 2118308474, price = 299, icon = "icon_luckboost", name = "LUCKY", desc = "x2 rare nuggets + luck" },
-	{ key = "extraballs", id = 2116772629, price = 199, icon = "skill_multiball", name = "+2 PICKAXES", desc = "+2 pickaxes" },
-	{ key = "x2gems", id = 2116646639, price = 199, icon = "icon_gemboost", name = "2X GEMS", desc = "x2 gems" },
-	{ key = "autobuy", id = 2118266664, price = 149, icon = "icon_auto", name = "AUTO BUY", desc = "auto upgrades" },
-	{ key = "autoskills", id = 2117450587, price = 149, icon = "icon_skills", name = "AUTO SKILLS", desc = "auto skills" },
-	{ key = "tripleopen", id = 2118200700, price = 199, icon = "crate_gem", name = "BONUS CRATE", desc = "+1 item per 3+ crates" },
-	{ key = "relicslots", id = 2118032543, price = 249, icon = "relic_galaxy", name = "+2 RELIC SLOTS", desc = "+2 relic slots" },
-	{ key = "autoopen", id = 2118356544, price = 149, icon = "crate_miner", name = "AUTO OPEN", desc = "auto crates" },
+	{ key = "x2coins", id = 2116922847, price = 99, icon = "icon_coinboost", name = "2X COINS", desc = "x2 coins" },
+	{ key = "vip", id = 2118296748, price = 149, icon = "icon_vip", name = "VIP", desc = "x1.5 coins + trail + tag" },
+	{ key = "lucky", id = 2118308474, price = 99, icon = "icon_luckboost", name = "LUCKY", desc = "x2 rare nuggets + luck" },
+	{ key = "extraballs", id = 2116772629, price = 79, icon = "skill_multiball", name = "+2 PICKAXES", desc = "+2 pickaxes" },
+	{ key = "x2gems", id = 2116646639, price = 79, icon = "icon_gemboost", name = "2X GEMS", desc = "x2 gems" },
+	{ key = "autobuy", id = 2118266664, price = 49, icon = "icon_auto", name = "AUTO BUY", desc = "auto upgrades" },
+	{ key = "autoskills", id = 2117450587, price = 49, icon = "icon_skills", name = "AUTO SKILLS", desc = "auto skills" },
+	{ key = "tripleopen", id = 2118200700, price = 69, icon = "crate_gem", name = "BONUS CRATE", desc = "+1 item per 3+ crates" },
+	{ key = "relicslots", id = 2118032543, price = 99, icon = "relic_galaxy", name = "+2 RELIC SLOTS", desc = "+2 relic slots" },
+	{ key = "autoopen", id = 2118356544, price = 59, icon = "crate_miner", name = "AUTO OPEN", desc = "auto crates" },
 }
 Config.Products = {
-	{ key = "starter", id = 3743356931, price = 99, icon = "icon_gift", name = "STARTER PACK", desc = "3 cosmic crates + gems + x2 coins" },
-	{ key = "coins", id = 3743342110, price = 25, icon = "icon_coin", name = "COIN BAG", desc = "10 min of coins" },
-	{ key = "coinsbig", id = 3743342376, price = 99, icon = "icon_x2", name = "COIN VAULT", desc = "1 hour of coins" },
-	{ key = "megarush", id = 3743342399, price = 49, icon = "icon_fever", name = "2X COINS 15 MIN", desc = "x2 coins 15 min" },
-	{ key = "skipgolem", id = 3743342425, price = 29, icon = "golem", name = "SKIP GOLEM", desc = "beat the boss now" },
-	{ key = "skipzone", id = 3743342454, price = 79, icon = "icon_skip", name = "SKIP ZONE", desc = "next zone now" },
-	{ key = "gems", id = 3743342480, price = 49, icon = "icon_gem", name = "GEM POUCH", desc = "gems" },
-	{ key = "gemsbig", id = 3743342505, price = 299, icon = "icon_gift", name = "GEM CHEST", desc = "10x gems" },
-	{ key = "fever", id = 3743342529, price = 25, icon = "icon_fever", name = "FEVER NOW", desc = "fever now" },
-	{ key = "star", id = 3743342561, price = 19, icon = "lucky_star", name = "LUCKY STAR", desc = "lucky star now" },
-	{ key = "cooldowns", id = 3743342592, price = 15, icon = "icon_skills", name = "RECHARGE", desc = "reset skills" },
-	{ key = "cosmiccrate", id = 3743342625, price = 49, icon = "crate_cosmic", name = "COSMIC CRATE", desc = "best odds" },
-	{ key = "cosmiccrate5", id = 3743342650, price = 199, icon = "crate_cosmic", name = "5 COSMIC CRATES", desc = "5 cosmic crates" },
-	{ key = "vault", id = 3743356911, price = 149, icon = "crate_vault", name = "MYTHIC CHEST", desc = "top odds" },
-	{ key = "keys5", id = 3743342675, price = 39, icon = "crate_gem", name = "5 GEM CRATES", desc = "5 gem crates" },
-	{ key = "spins3", id = 3743379621, price = 29, icon = "icon_spin", name = "3 WHEEL SPINS", desc = "3 spins" },
-	{ key = "spins10", id = 3743379647, price = 79, icon = "icon_spin", name = "10 WHEEL SPINS", desc = "10 spins" },
-	{ key = "perm_coins", id = 3743379670, price = 99, icon = "icon_coin", name = "PERMA COINS", desc = "x3 coins" },
-	{ key = "perm_power", id = 3743603735, price = 79, icon = "skill_punch", name = "PERMA POWER", desc = "x3 boss damage" },
-	{ key = "perm_picks", id = 3743603714, price = 99, icon = "skill_multiball", name = "PERMA PICKAXES", desc = "+2 pickaxes" },
-	{ key = "perm_luck", id = 3743379703, price = 79, icon = "icon_clover", name = "PERMA LUCK", desc = "x2 crate luck" },
-	{ key = "perm_gems", id = 3743379736, price = 79, icon = "icon_gem", name = "PERMA GEMS", desc = "x2 gems" },
-	{ key = "minerpass", id = 3743379763, price = 499, icon = "icon_pass", name = "MINER PASS PREMIUM", desc = "premium rewards" },
-	{ key = "bpskip", id = 3743379789, price = 39, icon = "icon_pass", name = "+1 PASS TIER", desc = "+1 tier" },
+	{ key = "starter", id = 3743356931, price = 29, icon = "icon_gift", name = "STARTER PACK", desc = "3 cosmic crates + gems + x2 coins" },
+	{ key = "coins", id = 3743342110, price = 9, icon = "icon_coin", name = "COIN BAG", desc = "10 min of coins" },
+	{ key = "coinsbig", id = 3743342376, price = 39, icon = "icon_x2", name = "COIN STASH", desc = "1 hour of coins" },
+	{ key = "megarush", id = 3743342399, price = 19, icon = "icon_fever", name = "2X COINS 15 MIN", desc = "x2 coins 15 min" },
+	{ key = "skipgolem", id = 3743342425, price = 15, icon = "golem", name = "SKIP GOLEM", desc = "beat the boss now" },
+	{ key = "skipzone", id = 3743342454, price = 35, icon = "icon_skip", name = "SKIP ZONE", desc = "next zone now" },
+	{ key = "gems", id = 3743342480, price = 19, icon = "icon_gem", name = "GEM POUCH", desc = "gems" },
+	{ key = "gemsbig", id = 3743342505, price = 99, icon = "icon_gift", name = "GEM CHEST", desc = "10x gems" },
+	{ key = "fever", id = 3743342529, price = 9, icon = "icon_fever", name = "FEVER NOW", desc = "fever now" },
+	{ key = "star", id = 3743342561, price = 5, icon = "lucky_star", name = "LUCKY STAR", desc = "lucky star now" },
+	{ key = "cooldowns", id = 3743342592, price = 5, icon = "icon_skills", name = "RECHARGE", desc = "reset skills" },
+	{ key = "cosmiccrate", id = 3743342625, price = 19, icon = "crate_cosmic", name = "COSMIC CRATE", desc = "best odds" },
+	{ key = "cosmiccrate5", id = 3743342650, price = 79, icon = "crate_cosmic", name = "5 COSMIC CRATES", desc = "5 cosmic crates" },
+	{ key = "vault", id = 3743356911, price = 59, icon = "crate_vault", name = "MYTHIC CHEST", desc = "top odds" },
+	{ key = "keys5", id = 3743342675, price = 15, icon = "crate_gem", name = "5 GEM CRATES", desc = "5 gem crates" },
+	{ key = "spins3", id = 3743379621, price = 10, icon = "icon_spin", name = "3 WHEEL SPINS", desc = "3 spins" },
+	{ key = "spins10", id = 3743379647, price = 29, icon = "icon_spin", name = "10 WHEEL SPINS", desc = "10 spins" },
+	{ key = "perm_coins", id = 3743379670, price = 49, icon = "icon_coin", name = "PERMA COINS", desc = "x3 coins" },
+	{ key = "perm_power", id = 3743603735, price = 39, icon = "skill_punch", name = "PERMA POWER", desc = "x3 boss damage" },
+	{ key = "perm_picks", id = 3743603714, price = 49, icon = "skill_multiball", name = "PERMA PICKAXES", desc = "+2 pickaxes" },
+	{ key = "perm_luck", id = 3743379703, price = 39, icon = "icon_clover", name = "PERMA LUCK", desc = "x2 crate luck" },
+	{ key = "perm_gems", id = 3743379736, price = 39, icon = "icon_gem", name = "PERMA GEMS", desc = "x2 gems" },
+	{ key = "minerpass", id = 3743379763, price = 199, icon = "icon_pass", name = "MINER PASS PREMIUM", desc = "premium rewards" },
+	{ key = "bpskip", id = 3743379789, price = 15, icon = "icon_pass", name = "+1 PASS TIER", desc = "+1 tier" },
 }
 -- v0.11 PERMANENT upgrades bought with Robux (never reset, not even by ascending)
 -- v0.12: one-time Robux buys, each a big boost that never resets.
@@ -1002,6 +1002,8 @@ Config.Music.world_blocklands = "rbxassetid://76852279790270"
 
 -- Testing helpers (only apply inside Roblox Studio)
 Config.Studio = { GrantAllPasses = false, StartCoins = 0 }
+-- the game owner can type !resetme twice in chat to wipe their own progress (to test the new-player experience)
+Config.OwnerIds = { 5093315778 }
 
 
 ---------------------------------------------------------------- v0.10 WORLDS
@@ -1105,7 +1107,7 @@ Config.GroupReward = { gems = 150, keys = 3 }
 
 -- what's new popup (shown once per version)
 Config.UpdateName = "UPDATE 1: FROSTFALL"
-Config.UpdateNotes = "- NEW NAME: PICKAXE DROP!\n- NEW WINTER ART for every FROSTFALL item!\n- FROSTFALL WINTER EVENT: catch falling snowflakes, open the FROST CRATE for 7 new relics + the FROSTY YETI pet\n- PLAY WITH FRIENDS: +10% coins per friend in your server (up to +30%)\n- INVITE FRIENDS button + FAVORITE button (FREE tab)\n- SPIN THE WHEEL x1/x2/x3/x5, AUTO BEST equip, AUTO HATCH drop-down\n- Bug fixes"
+Config.UpdateNotes = "- STORE PRICES CUT BY UP TO 70%!\n- NEW NAME: PICKAXE DROP!\n- NEW WINTER ART for every FROSTFALL item!\n- FROSTFALL WINTER EVENT: catch falling snowflakes, open the FROST CRATE for 7 new relics + the FROSTY YETI pet\n- PLAY WITH FRIENDS: +10% coins per friend in your server (up to +30%)\n- INVITE FRIENDS button + FAVORITE button (FREE tab)\n- SPIN THE WHEEL x1/x2/x3/x5, AUTO BEST equip, AUTO HATCH drop-down\n- Bug fixes"
 
 ---------------------------------------------------------------- v0.10 PLAYTIME GIFTS (per session)
 Config.PlaytimeGifts = {

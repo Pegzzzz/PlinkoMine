@@ -1394,11 +1394,21 @@ BuyConstellation.OnServerInvoke = function(player, id)
 end
 
 ---------------------------------------------------------------- join / leave
-local function save(s)
-	if s.canSave then
-		s.data.lastOnline = os.time()
-		DataService.save(s.player, s.data)
+-- returns true when the data is safely in the DataStore
+local function save(s, release)
+	if not s.canSave then
+		return false
 	end
+	s.data.lastOnline = os.time()
+	local ok, why = DataService.save(s.player, s.data, release)
+	if why == "stolen" then
+		-- this player's data was opened by another server: stop saving here, never overwrite it
+		s.canSave = false
+		pcall(function()
+			s.player:Kick("Your progress was opened in another server. Please rejoin!")
+		end)
+	end
+	return ok
 end
 
 local passKeyById = {}
@@ -1556,11 +1566,17 @@ local function onPlayerAdded(player)
 		if IS_STUDIO and Config.Studio.GrantAllPasses then
 			s.passes[p.key] = true
 		elseif p.id ~= 0 then
-			local ok, owns = pcall(function()
-				return MarketplaceService:UserOwnsGamePassAsync(player.UserId, p.id)
-			end)
-			if ok and owns then
-				s.passes[p.key] = true
+			for attempt = 1, 3 do
+				local ok, owns = pcall(function()
+					return MarketplaceService:UserOwnsGamePassAsync(player.UserId, p.id)
+				end)
+				if ok then
+					if owns then
+						s.passes[p.key] = true
+					end
+					break
+				end
+				task.wait(attempt) -- Roblox web call failed: retry so buyers never lose a pass
 			end
 		end
 	end
@@ -1575,6 +1591,39 @@ local function onPlayerAdded(player)
 	end
 end
 
+-- OWNER TOOL: "!resetme" then "!resetme" again within 20s wipes the owner's own progress.
+-- Keeps purchase receipts (so nothing paid is ever granted twice). Game passes stay owned on Roblox.
+local function hookOwnerCommands(player)
+	if not table.find(Config.OwnerIds, player.UserId) then
+		return
+	end
+	local armed = 0
+	player.Chatted:Connect(function(msg)
+		if string.lower(msg) ~= "!resetme" then
+			return
+		end
+		local s = sessions[player]
+		if not s or not s.canSave and not IS_STUDIO then
+			NotifyEvent:FireClient(player, "RESET UNAVAILABLE (DATA NOT LOADED)")
+			return
+		end
+		if os.clock() - armed > 20 then
+			armed = os.clock()
+			NotifyEvent:FireClient(player, "TYPE !resetme AGAIN TO WIPE YOUR PROGRESS")
+			return
+		end
+		local fresh = DataService.default()
+		fresh.receipts = s.data.receipts
+		s.data = fresh
+		save(s, true)
+		s.canSave = false -- don't let the leaving save write anything else
+		player:Kick("Progress reset! Rejoin to start as a new player.")
+	end)
+end
+Players.PlayerAdded:Connect(hookOwnerCommands)
+for _, p in Players:GetPlayers() do
+	hookOwnerCommands(p)
+end
 Players.PlayerAdded:Connect(onPlayerAdded)
 for _, p in Players:GetPlayers() do
 	task.spawn(onPlayerAdded, p)
@@ -1591,7 +1640,7 @@ Players.PlayerRemoving:Connect(function(player)
 				os2.friendCount = math.max(0, (os2.friendCount or 1) - 1)
 			end
 		end
-		save(s)
+		save(s, true)
 	end
 end)
 
@@ -1600,7 +1649,7 @@ game:BindToClose(function()
 	for _, s in sessions do
 		threads += 1
 		task.spawn(function()
-			save(s)
+			save(s, true)
 			threads -= 1
 		end)
 	end
@@ -1881,6 +1930,11 @@ MarketplaceService.ProcessReceipt = function(info)
 	if not s then
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
+	-- data didn't load (or is owned by another server): don't grant into a save we can't keep.
+	-- Roblox retries the receipt the next time the player joins.
+	if not s.canSave and not IS_STUDIO then
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
 	local receipts = s.data.receipts
 	if table.find(receipts, info.PurchaseId) then
 		return Enum.ProductPurchaseDecision.PurchaseGranted
@@ -1888,18 +1942,25 @@ MarketplaceService.ProcessReceipt = function(info)
 	local k = productKeyById[info.ProductId]
 	local handler = k and productHandlers[k]
 	if not handler then
-		warn("[PlinkoMiner] Unknown product " .. tostring(info.ProductId))
+		warn("[PickaxeDrop] Unknown product " .. tostring(info.ProductId))
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
-	handler(s)
+	local okGrant, err = pcall(handler, s)
+	if not okGrant then
+		warn("[PickaxeDrop] Product handler failed " .. tostring(k) .. ": " .. tostring(err))
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
 	table.insert(receipts, info.PurchaseId)
 	while #receipts > 50 do
 		table.remove(receipts, 1)
 	end
 	push(s)
 	NotifyEvent:FireClient(player, "THANK YOU!")
-	if s.canSave then
-		task.spawn(save, s)
+	-- only confirm the purchase once it is saved. If the save fails we say "not yet": the item and
+	-- the receipt id stay in this session, so a retry here can't grant twice, and a crash can't
+	-- lose a paid item (Roblox retries on the next join).
+	if not IS_STUDIO and not save(s) then
+		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
 	return Enum.ProductPurchaseDecision.PurchaseGranted
 end
