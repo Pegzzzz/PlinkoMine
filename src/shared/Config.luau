@@ -8,7 +8,7 @@ local C = Color3.fromRGB
 
 local Config = {}
 
-Config.Version = "0.17.4"
+Config.Version = "0.17.5"
 Config.DataStoreName = "PlinkoMine_v3"
 
 -- Board geometry (design pixels; the UI scales it to the screen).
@@ -419,6 +419,15 @@ Config.ZoneHardness = { dig = 1.3, hp = 1.25 }
 for i, z in Config.Zones do
 	z.digCost = math.floor(z.digCost * Config.ZoneHardness.dig ^ (i - 1))
 	z.golemHp = math.floor(z.golemHp * Config.ZoneHardness.hp ^ (i - 1))
+end
+
+-- v0.17.5 EARLY PACE: the first worlds take longer so new players actually get to enjoy each one
+-- (no-pass target: zone 2 ~4m, zone 3 ~8m, zone 4 ~13m, zone 5 ~19m). Multiplies dig cost and boss HP.
+Config.EarlyPace = { [2] = { 8, 4 }, [3] = { 50, 8 }, [4] = { 100, 10 }, [5] = { 80, 10 }, [6] = { 60, 8 }, [7] = { 30, 5 }, [8] = { 12, 3 }, [9] = { 5, 2 }, [10] = { 2.5, 1.5 }, [11] = { 1.5, 1.2 } }
+for i, m in Config.EarlyPace do
+	local z = Config.Zones[i]
+	z.digCost = math.floor(z.digCost * m[1])
+	z.golemHp = math.floor(z.golemHp * m[2])
 end
 
 function Config.golemGems(zone)
@@ -1107,7 +1116,7 @@ Config.GroupReward = { gems = 150, keys = 3 }
 
 -- what's new popup (shown once per version)
 Config.UpdateName = "UPDATE 1: FROSTFALL"
-Config.UpdateNotes = "- NEW BLOCKY PIXEL FONT + cleaner text everywhere\n- STORE PRICES CUT BY UP TO 70%!\n- NEW NAME: PICKAXE DROP!\n- NEW WINTER ART for every FROSTFALL item!\n- FROSTFALL WINTER EVENT: catch falling snowflakes, open the FROST CRATE for 7 new relics + the FROSTY YETI pet\n- PLAY WITH FRIENDS: +10% coins per friend in your server (up to +30%)\n- INVITE FRIENDS button + FAVORITE button (FREE tab)\n- SPIN THE WHEEL x1/x2/x3/x5, AUTO BEST equip, AUTO HATCH drop-down\n- Bug fixes"
+Config.UpdateNotes = "- EACH WORLD LASTS LONGER: more time to explore every zone\n- NEW BLOCKY PIXEL FONT + cleaner text everywhere\n- STORE PRICES CUT BY UP TO 70%!\n- NEW NAME: PICKAXE DROP!\n- NEW WINTER ART for every FROSTFALL item!\n- FROSTFALL WINTER EVENT: catch falling snowflakes, open the FROST CRATE for 7 new relics + the FROSTY YETI pet\n- PLAY WITH FRIENDS: +10% coins per friend in your server (up to +30%)\n- INVITE FRIENDS button + FAVORITE button (FREE tab)\n- SPIN THE WHEEL x1/x2/x3/x5, AUTO BEST equip, AUTO HATCH drop-down\n- Bug fixes"
 
 ---------------------------------------------------------------- v0.10 PLAYTIME GIFTS (per session)
 Config.PlaytimeGifts = {

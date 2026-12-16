@@ -21,10 +21,11 @@ for keys in chat and never write a key into a file.
 
 ```bash
 for f in $(find src -name '*.luau'); do $TOOLS/luau-compile --binary $f >/dev/null || echo FAIL $f; done
-cd tools/dev/srvtest && for d in drive.luau drive_fuzz.luau drive_buy.luau drive_odds.luau drive_refund.luau drive_best.luau drive_u1.luau drive_lock.luau drive_receipt.luau drive_reset.luau; do DRIVE=$d python3 build.py && $TOOLS/luau bundle.luau 2>&1 | grep -i "error\|ERR"; done
+cd tools/dev/srvtest && for d in drive.luau drive_fuzz.luau drive_buy.luau drive_odds.luau drive_refund.luau drive_best.luau drive_u1.luau drive_lock.luau drive_receipt.luau drive_reset.luau drive_passes.luau; do DRIVE=$d python3 build.py && $TOOLS/luau bundle.luau 2>&1 | grep -i "error\|ERR"; done
+# drive_passes must end with "PASS GATING OK". The owner owns every pass on Roblox: test as a new player with !resetme (turns TEST MODE on) or toggle with !testmode.
 cd ../uitest && for st in st_new st_end; do UISTATE=$PWD/$st.luau bash uitest.sh | tail -3; done
 cd ../../.. && python3 tools/dev/check_prices.py      # Roblox prices/names == Config, no casino words
-cd tools/dev/boardsim && MIN=130 TO=2400 bash simlong.sh > /tmp/long.txt   # only if balance changed; compare with long17.txt
+cd tools/dev/boardsim && MIN=130 TO=2400 bash simlong.sh > /tmp/long.txt   # only if balance changed; compare with long18.txt (early-pace target, no passes: zone 2 ~4m, zone 3 ~6.5m, zone 4 ~11.5m)
 ```
 
 Known harmless output: `fuzz errors 0` (counts as a match for "error"), UI mock errors about

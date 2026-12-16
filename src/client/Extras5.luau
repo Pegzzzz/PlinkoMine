@@ -377,7 +377,8 @@ return function(UI)
 		local ab = app.state.autoBest ~= false
 		self.petAutoBest.Text = ab and "AUTO BEST: ON" or "AUTO BEST: OFF"
 		self.petAutoBestRc(ab and Colors.green or Colors.grey)
-		self.autoHatchBtn.Text = (ah and ("AUTO: " .. ah.name .. (waiting and " (SAVING UP)" or "")) or "AUTO HATCH: OFF") .. "  v"
+		local hasAuto = (st.passes or {}).autoopen == true
+		self.autoHatchBtn.Text = not hasAuto and "AUTO HATCH (LOCKED)" or (ah and ("AUTO: " .. ah.name .. (waiting and " (SAVING UP)" or "")) or "AUTO HATCH: OFF") .. "  v"
 		self.autoHatchRc(ah and Colors.green or Colors.grey)
 		self.petBonus.Text = string.format("x%s COINS   x%s BOSS   x%s GEMS   +%d PICKAXES", Format.num(1 + t.coins), Format.num(1 + t.golem), Format.num(1 + t.gems), #t.miners)
 		for _, egg in Config.Eggs do

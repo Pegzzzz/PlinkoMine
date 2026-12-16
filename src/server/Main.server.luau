@@ -1562,8 +1562,16 @@ local function onPlayerAdded(player)
 		end
 	end)
 
+	-- OWNER TEST MODE: Roblox counts a game's creator as owning every one of its passes. While
+	-- test mode is on, the owner plays exactly like a player who bought nothing (see !testmode).
+	local testMode = s.data.ownerTest == true and table.find(Config.OwnerIds, player.UserId) ~= nil
+	if testMode then
+		NotifyEvent:FireClient(player, "TEST MODE: YOUR PASSES ARE OFF (TYPE !testmode TO TURN BACK ON)")
+	end
 	for _, p in Config.GamePasses do
-		if IS_STUDIO and Config.Studio.GrantAllPasses then
+		if testMode then
+			s.passes[p.key] = nil
+		elseif IS_STUDIO and Config.Studio.GrantAllPasses then
 			s.passes[p.key] = true
 		elseif p.id ~= 0 then
 			for attempt = 1, 3 do
@@ -1591,7 +1599,8 @@ local function onPlayerAdded(player)
 	end
 end
 
--- OWNER TOOL: "!resetme" then "!resetme" again within 20s wipes the owner's own progress.
+-- OWNER TOOLS: "!resetme" twice within 20s wipes the owner's own progress (and turns test mode on).
+-- "!testmode" toggles ignoring the owner's game passes (the creator owns them all on Roblox).
 -- Keeps purchase receipts (so nothing paid is ever granted twice). Game passes stay owned on Roblox.
 local function hookOwnerCommands(player)
 	if not table.find(Config.OwnerIds, player.UserId) then
@@ -1599,7 +1608,21 @@ local function hookOwnerCommands(player)
 	end
 	local armed = 0
 	player.Chatted:Connect(function(msg)
-		if string.lower(msg) ~= "!resetme" then
+		local cmd = string.lower(msg)
+		if cmd == "!testmode" then
+			local s = sessions[player]
+			if not s or not s.canSave and not IS_STUDIO then
+				NotifyEvent:FireClient(player, "TEST MODE UNAVAILABLE (DATA NOT LOADED)")
+				return
+			end
+			s.data.ownerTest = not s.data.ownerTest
+			local on = s.data.ownerTest
+			save(s, true)
+			s.canSave = false
+			player:Kick(on and "TEST MODE ON: your passes are ignored. Rejoin to play like a new player." or "TEST MODE OFF: your passes are back. Rejoin.")
+			return
+		end
+		if cmd ~= "!resetme" then
 			return
 		end
 		local s = sessions[player]
@@ -1614,6 +1637,7 @@ local function hookOwnerCommands(player)
 		end
 		local fresh = DataService.default()
 		fresh.receipts = s.data.receipts
+		fresh.ownerTest = true -- a reset is for seeing the new-player game: passes off until !testmode
 		s.data = fresh
 		save(s, true)
 		s.canSave = false -- don't let the leaving save write anything else

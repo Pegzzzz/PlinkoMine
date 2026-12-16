@@ -398,6 +398,13 @@ function App:applyState(st)
 	if not self.stats.autoBuy then
 		self.autoBuy = false
 	end
+	if not self.stats.autoSkills then
+		self.autoSkills = false
+	end
+	if not (st.passes or {}).autoopen then
+		self.autoOpen = nil
+		self.autoHatch = nil
+	end
 	if self.lastCoins and st.coins > self.lastCoins then
 		self.ui:pulseCoins()
 	end
