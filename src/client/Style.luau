@@ -10,8 +10,10 @@ local Style = {}
 
 -- v0.13 fonts: chunky cartoon display face for buttons/titles, rounded heavy sans for body text
 Style.Font = Enum.Font.FredokaOne -- legacy fallback
-Style.TitleFont = Font.new("rbxasset://fonts/families/LuckiestGuy.json", Enum.FontWeight.Regular)
-Style.BodyFont = Font.new("rbxasset://fonts/families/Nunito.json", Enum.FontWeight.Heavy)
+-- v0.17.4: blocky pixel look everywhere. Headlines use our own PICKAXE BLOCKS glyph atlas (Glyph.luau);
+-- every other text uses Roblox's built-in Arcade pixel face (Roblox can't load custom font files).
+Style.TitleFont = Font.fromEnum(Enum.Font.Arcade)
+Style.BodyFont = Font.fromEnum(Enum.Font.Arcade)
 Style.TitleMin = 15 -- base TextSize at/above which labels use the display face
 Style.TextScale = 1.3 -- sizes in the code were picked for the old pixel font
 -- old tiny pixel sprites that should stay crisp; everything else is high-res painted art
@@ -136,7 +138,21 @@ function Style.label(props)
 	props.TextStrokeTransparency = props.TextStrokeTransparency or 0.2
 	props.TextStrokeColor3 = props.TextStrokeColor3 or Style.Colors.outline
 	props.TextSize = math.floor(base * Style.TextScale)
-	return make("TextLabel", props)
+	local lbl = make("TextLabel", props)
+	-- never spill out of the box: shrink long text to fit (labels that grow with their text excluded)
+	if not lbl.TextScaled and props.AutomaticSize == nil then
+		Style.fitText(lbl, lbl.TextSize)
+	end
+	return lbl
+end
+
+-- shrink-to-fit with a max (and min) text size; reuses the label's constraint if it has one
+function Style.fitText(lbl, maxSize, minSize)
+	lbl.TextScaled = true
+	local c = lbl:FindFirstChildOfClass("UITextSizeConstraint") or make("UITextSizeConstraint", { Parent = lbl })
+	c.MaxTextSize = math.max(1, math.floor(maxSize or lbl.TextSize))
+	c.MinTextSize = math.min(c.MaxTextSize, minSize or 6)
+	return lbl
 end
 
 -- Chunky glossy button. Returns the TextButton and a recolour function.

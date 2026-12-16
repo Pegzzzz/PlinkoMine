@@ -8,7 +8,7 @@ local C = Color3.fromRGB
 
 local Config = {}
 
-Config.Version = "0.17.3"
+Config.Version = "0.17.4"
 Config.DataStoreName = "PlinkoMine_v3"
 
 -- Board geometry (design pixels; the UI scales it to the screen).
@@ -1072,7 +1072,7 @@ Config.Spin = {
 		{ kind = "boost", amount = 300, weight = 12, text = "2X COINS 5M", color = C(255, 140, 40) },
 		{ kind = "luck", amount = 600, weight = 9, text = "2X LUCK 10M", color = C(80, 255, 140) },
 		{ kind = "keys", amount = 3, weight = 6, text = "3 CRATES", color = C(255, 90, 200) },
-		{ kind = "gems", amount = 120, weight = 4, text = "GEM MOUNTAIN", color = C(60, 140, 255) },
+		{ kind = "gems", amount = 120, weight = 4, text = "GEM PILE", color = C(60, 140, 255) },
 		{ kind = "vault", weight = 1, text = "MYTHIC CHEST", color = C(255, 60, 90) },
 	},
 }
@@ -1107,7 +1107,7 @@ Config.GroupReward = { gems = 150, keys = 3 }
 
 -- what's new popup (shown once per version)
 Config.UpdateName = "UPDATE 1: FROSTFALL"
-Config.UpdateNotes = "- STORE PRICES CUT BY UP TO 70%!\n- NEW NAME: PICKAXE DROP!\n- NEW WINTER ART for every FROSTFALL item!\n- FROSTFALL WINTER EVENT: catch falling snowflakes, open the FROST CRATE for 7 new relics + the FROSTY YETI pet\n- PLAY WITH FRIENDS: +10% coins per friend in your server (up to +30%)\n- INVITE FRIENDS button + FAVORITE button (FREE tab)\n- SPIN THE WHEEL x1/x2/x3/x5, AUTO BEST equip, AUTO HATCH drop-down\n- Bug fixes"
+Config.UpdateNotes = "- NEW BLOCKY PIXEL FONT + cleaner text everywhere\n- STORE PRICES CUT BY UP TO 70%!\n- NEW NAME: PICKAXE DROP!\n- NEW WINTER ART for every FROSTFALL item!\n- FROSTFALL WINTER EVENT: catch falling snowflakes, open the FROST CRATE for 7 new relics + the FROSTY YETI pet\n- PLAY WITH FRIENDS: +10% coins per friend in your server (up to +30%)\n- INVITE FRIENDS button + FAVORITE button (FREE tab)\n- SPIN THE WHEEL x1/x2/x3/x5, AUTO BEST equip, AUTO HATCH drop-down\n- Bug fixes"
 
 ---------------------------------------------------------------- v0.10 PLAYTIME GIFTS (per session)
 Config.PlaytimeGifts = {
@@ -1227,7 +1227,7 @@ Config.Images.pet_seasongriffin = "rbxassetid://91426934375051"
 Config.Images.pet_stardrake = "rbxassetid://108590811215565"
 Config.Images.pet_tickettoad = "rbxassetid://120997639397555"
 Config.Images.pet_voidwisp = "rbxassetid://82066874367713"
-Config.Images.font_bungee = "rbxassetid://81967654551261" -- v0.16 headline glyph atlas (art/glyphs.png)
+Config.Images.font_glyphs = "rbxassetid://119074359682223" -- v0.17.4 PICKAXE BLOCKS pixel font atlas (art/glyphs.png, tools/dev/make_pixel_font.py)
 Config.Images.icon_pets = Config.Images.icon_pets or Config.Images.critter_cubebee
 Config.Images.boss_gloomy = Config.Images.boss_gloomy or Config.Images.boss_9
 -- until the pet art is uploaded, pets borrow a critter sprite

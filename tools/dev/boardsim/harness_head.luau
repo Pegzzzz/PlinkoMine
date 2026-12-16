@@ -67,4 +67,4 @@ function require(m)
 	end
 	return cache[n]
 end
-Font = { new = function(...) return { ... } end }
+Font = { new = function(...) return { ... } end, fromEnum = function(e) return { e } end }

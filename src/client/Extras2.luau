@@ -15,9 +15,7 @@ local Colors = Style.Colors
 local C = Color3.fromRGB
 
 local function fit(lbl, maxSize)
-	lbl.TextScaled = true
-	make("UITextSizeConstraint", { MaxTextSize = maxSize or lbl.TextSize, MinTextSize = 7, Parent = lbl })
-	return lbl
+	return Style.fitText(lbl, maxSize or lbl.TextSize, 7)
 end
 
 local function serverTime()
@@ -51,7 +49,8 @@ return function(UI)
 		self.spinLabels = {}
 		for i, prize in Config.Spin.prizes do
 			local layer = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), Rotation = (i - 0.5) * SEG, BackgroundTransparency = 1, ZIndex = 2, Parent = wheel })
-			local t = fit(label({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.07, 0), Size = UDim2.new(0, 64, 0.26, 0), Text = prize.text, TextSize = 10, TextWrapped = true, TextColor3 = C(255, 255, 255), ZIndex = 2, Parent = layer }), 11)
+			-- wedge is 45 deg: at 0.06-0.24 of the diameter from the rim it is >= 50px wide, so a 46px box never crosses a line
+			local t = fit(label({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.06, 0), Size = UDim2.new(0, 46, 0.18, 0), Text = prize.text, TextSize = 10, TextWrapped = true, TextColor3 = C(255, 255, 255), ZIndex = 2, Parent = layer }), 10)
 			t.TextStrokeTransparency = 0
 			self.spinLabels[i] = { label = t, scale = make("UIScale", { Parent = t }) }
 		end

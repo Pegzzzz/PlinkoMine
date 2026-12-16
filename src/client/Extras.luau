@@ -17,9 +17,7 @@ local Colors = Style.Colors
 local C = Color3.fromRGB
 
 local function fit(lbl, maxSize)
-	lbl.TextScaled = true
-	make("UITextSizeConstraint", { MaxTextSize = maxSize or lbl.TextSize, MinTextSize = 7, Parent = lbl })
-	return lbl
+	return Style.fitText(lbl, maxSize or lbl.TextSize, 7)
 end
 
 local function rowFrame(parent, h, order)
@@ -379,7 +377,6 @@ return function(UI)
 		make("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, C(255, 255, 255)), ColorSequenceKeypoint.new(0.5, C(235, 235, 235)), ColorSequenceKeypoint.new(0.51, C(185, 185, 185)), ColorSequenceKeypoint.new(1, C(140, 140, 140)) }), Parent = ribbon })
 		local crateIcon = Style.image({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 4, 0.5, -4), Size = UDim2.fromOffset(76, 76), Rotation = -10, ZIndex = 45, Parent = ribbon }, "crate_miner")
 		local title = label({ Position = UDim2.fromOffset(44, 0), Size = UDim2.new(1, -54, 1, 0), Text = "", TextSize = 20, TextColor3 = C(255, 255, 255), TextScaled = true, ZIndex = 44, Parent = ribbon })
-		make("UITextSizeConstraint", { MaxTextSize = 26, Parent = title })
 		title.TextScaled = false
 		Glyph.attach(title, 2.2)
 		local hint = label({ Position = UDim2.fromOffset(0, 32), Size = UDim2.new(1, 0, 0, 16), Text = "TAP TO SKIP", TextSize = 9, TextColor3 = Colors.textDim, ZIndex = 42, Parent = box })

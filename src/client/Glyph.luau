@@ -42,7 +42,7 @@ end
 function Glyph:set(text, color, color2)
 	text = string.upper(text or "")
 	color = color or Color3.new(1, 1, 1)
-	local img = Config.Images.font_bungee or ""
+	local img = Config.Images.font_glyphs or ""
 	local k = self.height / Data.H
 	local x = 0
 	local n = 0
@@ -153,7 +153,7 @@ function Glyph.attach(lbl, heightMul)
 	end
 	local function sync()
 		g.maxWidth = maxWidth()
-		local on = (Config.Images.font_bungee or "") ~= "" and lbl.Text ~= "" and Glyph.supports(lbl.Text)
+		local on = (Config.Images.font_glyphs or "") ~= "" and lbl.Text ~= "" and Glyph.supports(lbl.Text)
 		g.active = on
 		g.frame.Visible = on
 		lbl.TextTransparency = on and 1 or 0

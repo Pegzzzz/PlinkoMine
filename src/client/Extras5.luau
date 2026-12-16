@@ -16,9 +16,7 @@ local Colors = Style.Colors
 local C = Color3.fromRGB
 
 local function fit(lbl, maxSize)
-	lbl.TextScaled = true
-	make("UITextSizeConstraint", { MaxTextSize = maxSize or lbl.TextSize, MinTextSize = 7, Parent = lbl })
-	return lbl
+	return Style.fitText(lbl, maxSize or lbl.TextSize, 7)
 end
 
 local function tween(obj, t, props, style, dir)

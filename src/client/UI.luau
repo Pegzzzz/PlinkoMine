@@ -154,9 +154,7 @@ end
 
 ---------------------------------------------------------------- helpers
 local function fit(lbl, maxSize)
-	lbl.TextScaled = true
-	make("UITextSizeConstraint", { MaxTextSize = maxSize or lbl.TextSize, MinTextSize = 8, Parent = lbl })
-	return lbl
+	return Style.fitText(lbl, maxSize or lbl.TextSize, 8)
 end
 
 local function rowFrame(parent, h, order)
