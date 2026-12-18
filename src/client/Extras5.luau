@@ -244,7 +244,7 @@ return function(UI)
 		-- v0.16 exclusive pets: never in eggs. Silhouettes until you own one.
 		local exTitle = fit(label({ Size = UDim2.new(1, -4, 0, 24), Text = "EXCLUSIVE PETS", TextSize = 13, TextColor3 = C(255, 120, 255), LayoutOrder = 30, Parent = p }), 16)
 		Glyph.attach(exTitle, 1.9)
-		fit(label({ Size = UDim2.new(1, -4, 0, 16), Text = "FROM CRATES AND THE MINER PASS ONLY. x1.5 POWER!", TextSize = 8, TextColor3 = Colors.textDim, LayoutOrder = 31, Parent = p }), 10)
+		fit(label({ Size = UDim2.new(1, -4, 0, 16), Text = "NEVER IN NORMAL EGGS. x1.5 POWER!", TextSize = 8, TextColor3 = Colors.textDim, LayoutOrder = 31, Parent = p }), 10)
 		local exGrid = make("Frame", { Size = UDim2.new(1, -4, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = 32, Parent = p })
 		make("UIGridLayout", { CellSize = UDim2.fromOffset(84, 104), CellPadding = UDim2.fromOffset(4, 4), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center, Parent = exGrid })
 		self.exCells = {}
@@ -254,7 +254,11 @@ return function(UI)
 			local im = Style.image({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 4), Size = UDim2.fromOffset(56, 56), Parent = cell }, Config.petImage(pd), rar.color)
 			fit(label({ Position = UDim2.fromOffset(2, 60), Size = UDim2.new(1, -4, 0, 16), Text = pd.name, TextSize = 8, TextColor3 = rar.color, Parent = cell }), 10)
 			local src
-			if pd.crate then
+			if pd.egg then
+				src = Config.EggById[pd.egg].name .. string.format(" %.2g%%", pd.chance * 100)
+			elseif pd.gift then
+				src = "GIFT CALENDAR"
+			elseif pd.crate then
 				local cr = Stats.crateById(pd.crate)
 				src = (cr and cr.name or "CRATE") .. string.format(" %.2g%%", pd.chance * 100)
 			else
@@ -387,10 +391,10 @@ return function(UI)
 			if okOpen then
 				local cost, cur = Stats.eggCost(egg, st)
 				local have = st[cur] or 0
-				r.odds.Text = oddsText(Stats.eggLuck(egg, st, st.passes))
+				r.odds.Text = egg.pool and self:poolOddsText(egg, true) or oddsText(Stats.eggLuck(egg, st, st.passes))
 				r.b1.Text = "x1\n" .. Format.num(cost)
 				r.b3.Text = "x3\n" .. Format.num(cost * 3)
-				local col = cur == "gems" and Colors.gem or (cur == "stardust" and C(255, 240, 150) or Colors.green)
+				local col = cur == "gems" and Colors.gem or (cur == "stardust" and C(255, 240, 150) or (cur == "flakes" and Colors.blue or Colors.green))
 				r.rc1(have >= cost and col or Colors.grey)
 				r.rc3(have >= cost * 3 and col or Colors.grey)
 				r.img.ImageColor3 = C(255, 255, 255)

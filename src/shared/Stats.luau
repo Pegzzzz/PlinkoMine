@@ -723,7 +723,19 @@ function Stats.petTotals(data)
 	return t
 end
 
-function Stats.rollPet(luck, r, r2)
+function Stats.rollPet(luck, r, r2, egg)
+	-- UPDATE 2: pool eggs (SNOW EGG) use their own fixed odds, shown in full in the egg list
+	if egg and type(egg.pool) == "table" then
+		local acc = 0
+		for _, p in egg.pool do
+			acc += p.chance
+			if r < acc then
+				return p.id, p.rarity
+			end
+		end
+		local p = egg.pool[#egg.pool]
+		return p.id, p.rarity
+	end
 	local odds = Stats.rarityOdds(luck)
 	local rarity = #odds
 	local acc = 0
@@ -751,6 +763,8 @@ function Stats.eggCost(egg, data)
 		return math.max(100, math.floor(Config.Zones[z].digCost * egg.costMult)), "coins"
 	elseif egg.currency == "gems" then
 		return math.floor(egg.cost * 3 ^ asc), "gems"
+	elseif egg.currency == "flakes" then
+		return egg.cost, "flakes"
 	end
 	return math.floor(egg.cost * 2.2 ^ math.max(0, asc - 1)), "stardust"
 end
