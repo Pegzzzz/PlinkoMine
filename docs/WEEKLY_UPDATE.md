@@ -1,6 +1,10 @@
 # Weekly update brief (read this first)
 
-The game is called **Pickaxe Drop** (renamed from PlinkoMiner in Dec 2026 to stay clear of gambling themes; the repo keeps its old name).
+> **BLOCKER (18 Dec 2026): Update 2 (v0.18.0, holiday gift calendar + snow egg) is LIVE on Roblox (version 62)
+> but its code is NOT in this repo yet** (the scheduled run couldn't push). Do not publish anything until the
+> Update 2 commit has been merged into main and this note is removed.
+
+The game is called **Pickaxe Rain** (search title: `[UPDATE N] Pickaxe Rain: Idle Mining Simulator`). It was PlinkoMiner, then Pickaxe Drop (Dec 2026); the repo keeps its old name. Keep the keywords "idle mining simulator" in the title and the first line of the description: that is how players find the game in search. Description max 1000 characters, title max 50. Never keyword-stuff (no tag lists).
 
 A scheduled task runs every **Thursday evening (US Eastern)** and ships one small, fun update so it is live
 for the weekend. Once a month the update is a bigger one (a new world or system). This file is the
@@ -34,12 +38,18 @@ Add a driver for every new server feature (copy drive_u1.luau) and a UI check in
 
 ## Ship
 
+**GitHub first, Roblox second.** The repo must always contain what is live. If you can't push, you must not
+publish: a later publish from the repo would silently delete your update from the live game.
+
 1. Bump `Config.Version`, set `Config.UpdateName` / `Config.UpdateNotes` (the what's-new popup).
-2. `rojo build default.project.json -o PlinkoMine.rbxl`, then publish (retry with backoff on "Server is busy"):
+2. `rojo build default.project.json -o PlinkoMine.rbxl`, commit (rebuilt PlinkoMine.rbxl included) and
+   `git push origin HEAD:main`. If the push fails (e.g. no push access), STOP: don't publish. Push the work
+   to any branch you can, or keep it in the session, and tell the owner exactly what to do.
+3. Only after the push succeeded, publish (retry with backoff on "Server is busy"):
    `curl -s -X POST "https://apis.roblox.com/universes/v1/10784550958/places/137946632717686/versions?versionType=Published" -H "x-api-key: proxy-injected" -H "Content-Type: application/octet-stream" --data-binary @PlinkoMine.rbxl`
-3. Rename the place for the update: PATCH `https://apis.roblox.com/cloud/v2/universes/10784550958/places/137946632717686?updateMask=displayName,description`
-   with a displayName like `[UPDATE N] Pickaxe Drop`. Never use the word "plinko" anywhere players can see it.
-4. Commit (rebuilt PlinkoMine.rbxl included) and `git push origin HEAD:main`.
+4. Rename the place for the update: PATCH `https://apis.roblox.com/cloud/v2/universes/10784550958/places/137946632717686?updateMask=displayName,description`
+   with a displayName like `[UPDATE N] Pickaxe Rain: Idle Mining Simulator` (keep the emoji tag style, e.g. `[🎁UPDATE 2]`). Never use the word "plinko" anywhere players can see it.
+   Keep the first description line: "Pickaxe Rain is an idle mining simulator: ...". Put the update news after it.
 5. Report to the user: what shipped, what was tested, and the Gemini prompt for the new art.
 
 ## Art

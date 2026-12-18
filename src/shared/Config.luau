@@ -1,4 +1,4 @@
--- Pickaxe Drop (formerly Plinko Miner): all game tuning lives here. Change numbers, not code.
+-- Pickaxe Rain (formerly Pickaxe Drop / Plinko Miner): all game tuning lives here. Change numbers, not code.
 --
 -- Loop: pickaxes fall through a board of ore blocks. Blocks never break: every
 -- hit knocks an ore nugget loose, which drops into the minecart below it.
@@ -8,7 +8,7 @@ local C = Color3.fromRGB
 
 local Config = {}
 
-Config.Version = "0.17.5"
+Config.Version = "0.17.6"
 Config.DataStoreName = "PlinkoMine_v3"
 
 -- Board geometry (design pixels; the UI scales it to the screen).
@@ -661,6 +661,49 @@ Config.Products = {
 	{ key = "minerpass", id = 3743379763, price = 199, icon = "icon_pass", name = "MINER PASS PREMIUM", desc = "premium rewards" },
 	{ key = "bpskip", id = 3743379789, price = 15, icon = "icon_pass", name = "+1 PASS TIER", desc = "+1 tier" },
 }
+-- v0.17.6 STORE ICONS: the owner's own icons, as set on each pass / product in Creator Hub.
+-- The in-game store shows these so it matches what Roblox shows at checkout.
+Config.StoreIcons = {
+	x2coins = "rbxassetid://136366687186219",
+	vip = "rbxassetid://83401301154241",
+	lucky = "rbxassetid://128494381813553",
+	extraballs = "rbxassetid://97044992529939",
+	x2gems = "rbxassetid://109996428181079",
+	autobuy = "rbxassetid://101909505095055",
+	autoskills = "rbxassetid://104974911283668",
+	tripleopen = "rbxassetid://92980405167928",
+	relicslots = "rbxassetid://114015905253779",
+	autoopen = "rbxassetid://98917004102477",
+	starter = "rbxassetid://90462432690482",
+	coins = "rbxassetid://75273572883928",
+	coinsbig = "rbxassetid://100232872756386",
+	megarush = "rbxassetid://102004728038774",
+	skipgolem = "rbxassetid://128097084980293",
+	skipzone = "rbxassetid://130317077158294",
+	gems = "rbxassetid://89982122680932",
+	gemsbig = "rbxassetid://129059267737376",
+	fever = "rbxassetid://88526515170648",
+	star = "rbxassetid://121186273731209",
+	cooldowns = "rbxassetid://96975068940542",
+	cosmiccrate = "rbxassetid://128355221360663",
+	cosmiccrate5 = "rbxassetid://102536486713957",
+	vault = "rbxassetid://76050349497648",
+	keys5 = "rbxassetid://74023354220181",
+	spins3 = "rbxassetid://103369404349014",
+	spins10 = "rbxassetid://128738071805320",
+	perm_coins = "rbxassetid://74423953931817",
+	perm_power = "rbxassetid://72595622529161",
+	perm_picks = "rbxassetid://140513868866376",
+	perm_luck = "rbxassetid://80052463458969",
+	perm_gems = "rbxassetid://114200636017897",
+	minerpass = "rbxassetid://77010310021983",
+	bpskip = "rbxassetid://84251134196844",
+}
+for _, list in { Config.GamePasses, Config.Products } do
+	for _, item in list do
+		item.storeIcon = Config.StoreIcons[item.key]
+	end
+end
 -- v0.11 PERMANENT upgrades bought with Robux (never reset, not even by ascending)
 -- v0.12: one-time Robux buys, each a big boost that never resets.
 Config.PermUpgrades = {
@@ -1116,7 +1159,7 @@ Config.GroupReward = { gems = 150, keys = 3 }
 
 -- what's new popup (shown once per version)
 Config.UpdateName = "UPDATE 1: FROSTFALL"
-Config.UpdateNotes = "- EACH WORLD LASTS LONGER: more time to explore every zone\n- NEW BLOCKY PIXEL FONT + cleaner text everywhere\n- STORE PRICES CUT BY UP TO 70%!\n- NEW NAME: PICKAXE DROP!\n- NEW WINTER ART for every FROSTFALL item!\n- FROSTFALL WINTER EVENT: catch falling snowflakes, open the FROST CRATE for 7 new relics + the FROSTY YETI pet\n- PLAY WITH FRIENDS: +10% coins per friend in your server (up to +30%)\n- INVITE FRIENDS button + FAVORITE button (FREE tab)\n- SPIN THE WHEEL x1/x2/x3/x5, AUTO BEST equip, AUTO HATCH drop-down\n- Bug fixes"
+Config.UpdateNotes = "- EACH WORLD LASTS LONGER: more time to explore every zone\n- NEW BLOCKY PIXEL FONT + cleaner text everywhere\n- STORE PRICES CUT BY UP TO 70%!\n- NEW NAME: PICKAXE RAIN!\n- STORE ICONS match the real items\n- NEW WINTER ART for every FROSTFALL item!\n- FROSTFALL WINTER EVENT: catch falling snowflakes, open the FROST CRATE for 7 new relics + the FROSTY YETI pet\n- PLAY WITH FRIENDS: +10% coins per friend in your server (up to +30%)\n- INVITE FRIENDS button + FAVORITE button (FREE tab)\n- SPIN THE WHEEL x1/x2/x3/x5, AUTO BEST equip, AUTO HATCH drop-down\n- Bug fixes"
 
 ---------------------------------------------------------------- v0.10 PLAYTIME GIFTS (per session)
 Config.PlaytimeGifts = {

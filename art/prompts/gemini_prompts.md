@@ -509,37 +509,37 @@ Row 3:
 12. INVITE FRIENDS ICON: two cheerful little cartoon miner heads with yellow hard hats side by side, and a green plus sign above them
 ```
 
-## Store page: ICON + THUMBNAILS (Pickaxe Drop, Dec 2026)
+## Store page: ICON + THUMBNAILS (Pickaxe Rain, Dec 2026, "click me" set)
 
 Upload in Creator Hub > your experience > Places > Thumbnails (and the Icon). Icon: 512x512 square.
-Thumbnails: 1920x1080 (16:9), up to 10, the first one matters most. Kid-friendly: no casino imagery
-(no coins raining like a slot machine, no chips, dice, jackpot signs), no Roblox logo, no fake buttons,
-nothing that isn't in the game.
+Thumbnails: 1920x1080 (16:9), up to 10, the first one matters most. Rules for all of them:
+kid-friendly, no casino imagery, no fake Robux, no fake "FREE" offers, nothing the game doesn't really have
+(Roblox removes misleading thumbnails). Why these work: ONE huge focal object, a strong face reaction,
+very high contrast (bright subject on a dark background), 1-3 big words max, readable at phone size.
 
-### Icon
-```
-Square game icon (1:1, 1024x1024) for a kids' Roblox mining game called "Pickaxe Drop". Bright neon pixel-art style (chunky detailed pixels, bold dark outlines, saturated colors). Centered: a big shiny diamond pickaxe falling diagonally and smashing a glowing purple crystal ore block, which bursts into sparkling gold nuggets and blue gems. A cute round rock pet with big eyes peeks from the bottom corner, cheering. Background: a deep blue mine cave with glowing crystals and soft light rays. Bold, simple composition that reads clearly at small size. Add the title "PICKAXE DROP" in thick chunky rounded yellow letters with a dark outline at the top, slightly tilted, fun and playful. No other text, no numbers, no logos, no borders. Original design, not based on any existing game.
-```
+### Icon A (recommended): the pickaxe storm
+Square 512x512 Roblox game icon, neon pixel-art style with chunky pixels, thick black outlines and very bright saturated colors. A cute blocky cartoon miner kid with a yellow hard hat and headlamp looks up with a huge amazed open-mouth face and giant sparkling eyes, filling the bottom half. Above them, a STORM of dozens of glowing golden and diamond pickaxes rains down from a dark purple sky, with motion streaks and sparkles. One giant rainbow-glowing pickaxe in the middle is about to land. Rich gems and gold nuggets burst around the edges. Deep dark-purple background so the bright subject pops. Strong rim light, glow, high contrast. No text, no numbers, no logos. Original design, not based on any existing game.
 
-### Thumbnail 1 (main: the mine)
-```
-Wide game thumbnail (16:9, 1920x1080) for a kids' Roblox mining game called "Pickaxe Drop", neon pixel-art style with chunky detailed pixels, bold dark outlines and bright saturated colors. Scene: a glowing underground mine shown from the front. Dozens of colorful round ore blocks (gold, ruby, emerald, sapphire, amethyst) are arranged in neat rows on a dark cave wall. Shiny pickaxes rain down from the top and bounce between the ores, smashing them into bursts of sparkles, gold nuggets and gems. At the bottom, a row of little mine carts on rails catches the falling nuggets. A happy cartoon miner kid with a yellow hard hat and headlamp stands on the left cheering. Big title "PICKAXE DROP" in chunky rounded yellow letters with a dark outline across the top. Energetic, fun, kid-friendly. No numbers, no other text, no logos. Original design, not based on any existing game.
-```
+### Icon B (alternative): the mega find
+Square 512x512 Roblox game icon, neon pixel-art style with chunky pixels, thick black outlines, very bright colors. Extreme close-up of a giant shining pixel pickaxe smashing into a huge rainbow crystal ore block, which explodes into a burst of glowing gems, gold nuggets and star sparkles toward the viewer. A tiny shocked cartoon pet (a round rock pup with big eyes) peeks from the bottom corner. Dark cave background, bright white-gold flash at the impact point, strong radial light rays. No text, no numbers, no logos. Original design.
 
-### Thumbnail 2 (bosses)
-```
-Wide game thumbnail (16:9, 1920x1080) for a kids' Roblox mining game, neon pixel-art style with chunky detailed pixels, bold dark outlines and bright saturated colors. Scene: a huge grumpy cartoon rock golem boss made of boulders with glowing orange crack eyes fills the right side of a lava cave. On the left, a swarm of shiny pickaxes flies at it, chipping off rocks that turn into sparkling gems. A small team of cute pets (a round rock pup, a crystal lizard, a tiny yeti) cheers below. Big text "SMASH THE BOSSES!" in chunky rounded orange letters with a dark outline at the top. Cartoon action, nothing scary, kid-friendly. No numbers, no logos, no other text. Original design, not based on any existing game.
-```
+### Thumbnail 1 (main): IT'S RAINING PICKAXES
+Wide game thumbnail (16:9, 1920x1080) for a kids' Roblox mining game called "Pickaxe Rain", neon pixel-art style with chunky pixels, thick black outlines and very bright saturated colors. Hundreds of glowing pickaxes pour down from the top of the screen like a storm, bouncing off rows of shiny round ore blocks (gold, ruby, emerald, sapphire, amethyst) and smashing them into huge bursts of gems and gold nuggets. In the front-left, a blocky cartoon miner kid with a yellow hard hat holds their head with both hands in an amazed "WOW" face. On the right, a mountain of gold nuggets overflows from mine carts. Big bold title "PICKAXE RAIN" in chunky yellow letters with a thick black outline and a glow, top center. Dark cave background, bright subject, strong contrast. No numbers, no other text, no logos. Original design, not based on any existing game.
 
-### Thumbnail 3 (pets + winter event)
-```
-Wide game thumbnail (16:9, 1920x1080) for a kids' Roblox mining game, neon pixel-art style with chunky detailed pixels, bold dark outlines and bright saturated colors. Scene: a snowy winter mine entrance at night with soft falling snow. In front, a group of adorable pets: a fluffy baby yeti with a red scarf in the middle, a puppy in a tiny space suit, a golden mole with a crown, a sparkly gem gecko, and a happy snowflake with a face floating above. A wooden crate covered in snow and icicles glows with blue light next to them. Big text "WINTER EVENT!" in chunky rounded icy-blue letters with a dark outline at the top. Cozy, cheerful, kid-friendly. No numbers, no logos, no other text. Original design, not based on any existing game.
-```
+### Thumbnail 2: 1 PICKAXE vs 1000 PICKAXES
+Wide game thumbnail (16:9, 1920x1080), neon pixel-art style with chunky pixels, thick black outlines, very bright colors. Split screen with a glowing white vertical divider. LEFT side, dim and grey: one sad little wooden pickaxe falling past a single small rock, a bored cartoon miner kid. RIGHT side, bright and golden: a huge waterfall of hundreds of glowing diamond and rainbow pickaxes smashing a wall of giant crystal ores into an explosion of gems, the same miner kid now screaming with joy wearing sunglasses. Big text "1" over the left side and "1000" over the right side in chunky outlined letters, a big yellow arrow pointing from left to right. No logos, no other text. Original design.
 
-### Thumbnail 4 (worlds)
-```
-Wide game thumbnail (16:9, 1920x1080) for a kids' Roblox mining game, neon pixel-art style with chunky detailed pixels, bold dark outlines and bright saturated colors. Scene split into four colorful diagonal panels, each a different mining world: a blocky voxel grassland, a glowing space station with planets, a retro 8-bit kingdom with a castle, and a floating sky island with platforms. In each panel, round ore blocks glow and shiny pickaxes fly through. A cartoon miner kid with a yellow hard hat in the center points forward excitedly. Big text "DIG DEEPER!" in chunky rounded pink letters with a dark outline at the top. No numbers, no logos, no other text. Original design, not based on any existing game.
-```
+### Thumbnail 3: SMASH THE GIANT BOSS
+Wide game thumbnail (16:9, 1920x1080), neon pixel-art style with chunky pixels, thick black outlines, very bright colors. A GIANT grumpy cartoon rock golem boss with glowing orange crack eyes fills the right two-thirds of a lava cave, a huge crack running through its chest. A swarm of glowing pickaxes flies at it from the left, chipping off rocks that turn into sparkling gems. A blocky miner kid and a team of cute pets (a round rock pup, a crystal lizard, a tiny yeti) charge in the bottom-left. A boss health bar at the top is almost empty and flashing red. Big text "SMASH IT!" in chunky orange letters with a thick black outline. Cartoon action, nothing scary, kid-friendly. No numbers, no logos. Original design.
+
+### Thumbnail 4: SECRET PETS
+Wide game thumbnail (16:9, 1920x1080), neon pixel-art style with chunky pixels, thick black outlines, very bright colors. A big glowing egg in the center is cracking open with blinding rainbow light rays shooting out, and the silhouette of a mystery pet is visible inside with a big white question mark. Around it, a ring of adorable pets: a fluffy baby yeti with a red scarf, a puppy in a tiny space suit, a golden mole with a crown, a sparkly gem gecko, a penguin with a party hat. A blocky miner kid peeks from the side with a shocked face. Big text "SECRET PET?!" in chunky purple letters with a thick black outline. No numbers, no logos, no other text. Original design.
+
+### Thumbnail 5: 21 WORLDS
+Wide game thumbnail (16:9, 1920x1080), neon pixel-art style with chunky pixels, thick black outlines, very bright colors. A deep vertical mine shaft cut open like a cake, showing stacked layers of very different glowing worlds going down: a rocky pebble cave, a green blocky land, an icy blue cave, a sparkling purple crystal grotto, a red lava cave, a glowing mushroom forest, a candy cave, a robot factory, and at the very bottom a starry cosmic disco. A shower of pickaxes falls down the shaft from the top. A blocky miner kid at the top points down with an excited face. Big text "HOW DEEP CAN YOU GO?" in chunky white letters with a thick black outline. No numbers, no logos. Original design.
+
+Tip: make the first thumbnail the "PICKAXE RAIN" one and the icon Icon A. After a week, try swapping the icon
+for Icon B and compare the "visits per impression" number in Creator Hub > Analytics. Keep whichever wins.
 
 ## Re-rolling a single item
 

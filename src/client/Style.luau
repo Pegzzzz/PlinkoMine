@@ -201,6 +201,9 @@ function Style.button(props, onClick)
 end
 
 function Style.imageId(name)
+	if type(name) == "string" and string.sub(name, 1, 13) == "rbxassetid://" then
+		return name -- a direct asset id (store icons)
+	end
 	local id = Config.Images[name]
 	if id and id ~= "" then
 		return id
