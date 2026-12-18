@@ -1166,7 +1166,7 @@ function UI:buildStore()
 		order += 1
 		local random = RANDOM_PRODUCTS[item.key] == true and not isPass
 		local row = rowFrame(p, random and 84 or 54, order)
-		Style.image({ Position = UDim2.fromOffset(8, 10), Size = UDim2.fromOffset(34, 34), Parent = row }, item.storeIcon or item.icon or "icon_store", Colors.gold)
+		Style.image({ Position = UDim2.fromOffset(8, 10), Size = UDim2.fromOffset(34, 34), Parent = row }, item.icon or "icon_store", Colors.gold)
 		fit(label({ Position = UDim2.fromOffset(50, 7), Size = UDim2.new(1, -150, 0, 18), Text = item.name, TextSize = 10, TextColor3 = isPass and Colors.gold or Colors.gem, TextXAlignment = Enum.TextXAlignment.Left, Parent = row }), 14)
 		local desc = fit(label({ Position = UDim2.fromOffset(50, 27), Size = UDim2.new(1, -150, 0, 14), Text = item.desc, TextSize = 8, TextColor3 = Colors.textDim, TextXAlignment = Enum.TextXAlignment.Left, Parent = row }), 11)
 		local btn, recolor = Style.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(90, 38), Text = item.id == 0 and "SOON" or ("R$ " .. tostring(item.price or "")), TextSize = 10, Color = item.id == 0 and Colors.grey or Colors.green, Parent = row }, function()

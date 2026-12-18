@@ -8,7 +8,7 @@ local C = Color3.fromRGB
 
 local Config = {}
 
-Config.Version = "0.18.1"
+Config.Version = "0.18.2"
 Config.DataStoreName = "PlinkoMine_v3"
 
 -- Board geometry (design pixels; the UI scales it to the screen).
@@ -661,49 +661,6 @@ Config.Products = {
 	{ key = "minerpass", id = 3743379763, price = 199, icon = "icon_pass", name = "MINER PASS PREMIUM", desc = "premium rewards" },
 	{ key = "bpskip", id = 3743379789, price = 15, icon = "icon_pass", name = "+1 PASS TIER", desc = "+1 tier" },
 }
--- v0.17.6 STORE ICONS: the owner's own icons, as set on each pass / product in Creator Hub.
--- The in-game store shows these so it matches what Roblox shows at checkout.
-Config.StoreIcons = {
-	x2coins = "rbxassetid://136366687186219",
-	vip = "rbxassetid://83401301154241",
-	lucky = "rbxassetid://128494381813553",
-	extraballs = "rbxassetid://97044992529939",
-	x2gems = "rbxassetid://109996428181079",
-	autobuy = "rbxassetid://101909505095055",
-	autoskills = "rbxassetid://104974911283668",
-	tripleopen = "rbxassetid://92980405167928",
-	relicslots = "rbxassetid://114015905253779",
-	autoopen = "rbxassetid://98917004102477",
-	starter = "rbxassetid://90462432690482",
-	coins = "rbxassetid://75273572883928",
-	coinsbig = "rbxassetid://100232872756386",
-	megarush = "rbxassetid://102004728038774",
-	skipgolem = "rbxassetid://128097084980293",
-	skipzone = "rbxassetid://130317077158294",
-	gems = "rbxassetid://89982122680932",
-	gemsbig = "rbxassetid://129059267737376",
-	fever = "rbxassetid://88526515170648",
-	star = "rbxassetid://121186273731209",
-	cooldowns = "rbxassetid://96975068940542",
-	cosmiccrate = "rbxassetid://128355221360663",
-	cosmiccrate5 = "rbxassetid://102536486713957",
-	vault = "rbxassetid://76050349497648",
-	keys5 = "rbxassetid://74023354220181",
-	spins3 = "rbxassetid://103369404349014",
-	spins10 = "rbxassetid://128738071805320",
-	perm_coins = "rbxassetid://74423953931817",
-	perm_power = "rbxassetid://72595622529161",
-	perm_picks = "rbxassetid://140513868866376",
-	perm_luck = "rbxassetid://80052463458969",
-	perm_gems = "rbxassetid://114200636017897",
-	minerpass = "rbxassetid://77010310021983",
-	bpskip = "rbxassetid://84251134196844",
-}
-for _, list in { Config.GamePasses, Config.Products } do
-	for _, item in list do
-		item.storeIcon = Config.StoreIcons[item.key]
-	end
-end
 -- v0.11 PERMANENT upgrades bought with Robux (never reset, not even by ascending)
 -- v0.12: one-time Robux buys, each a big boost that never resets.
 Config.PermUpgrades = {
@@ -1201,7 +1158,7 @@ end
 
 -- what's new popup (shown once per version)
 Config.UpdateName = "UPDATE 2: HOLIDAY GIFTS"
-Config.UpdateNotes = "- HOLIDAY GIFT CALENDAR: a FREE present every day until 1 JAN (EVENT page). MISSED A DAY? OPEN IT LATER, UNTIL 7 JAN!\n- 1 JAN present: the exclusive CONFETTI PENGUIN pet\n- NEW SNOW EGG: costs 20 FLAKES, hatches 4 new winter pets (SNOWY SEAL, MITTEN MOUSE, COCOA OTTER, AURORA MOOSE)\n- FROSTFALL continues: catch snowflakes, open the FROST CRATE\n- NEW NAME: PICKAXE RAIN!\n- STORE ICONS now match the real items"
+Config.UpdateNotes = "- HOLIDAY GIFT CALENDAR: a FREE present every day until 1 JAN (EVENT page). MISSED A DAY? OPEN IT LATER, UNTIL 7 JAN!\n- 1 JAN present: the exclusive CONFETTI PENGUIN pet\n- NEW SNOW EGG: costs 20 FLAKES, hatches 4 new winter pets (SNOWY SEAL, MITTEN MOUSE, COCOA OTTER, AURORA MOOSE)\n- FROSTFALL continues: catch snowflakes, open the FROST CRATE\n- NEW NAME: PICKAXE RAIN!\n- NEW ART for the winter pets, Snow Egg and gift calendar"
 
 ---------------------------------------------------------------- v0.10 PLAYTIME GIFTS (per session)
 Config.PlaytimeGifts = {
@@ -1367,10 +1324,15 @@ for _, e in Config.Eggs do
 		end
 	end
 end
--- UPDATE 2 art: hand-drawn stand-in snow egg; the rest borrows existing art until Sheet 15 is generated
-Config.Images.egg_snow = Config.Images.egg_snow or "rbxassetid://120195069853898"
-Config.Images.icon_calendar = Config.Images.icon_calendar or Config.Images.icon_gift
-Config.Images.gift_box = Config.Images.gift_box or Config.Images.icon_gift
+-- UPDATE 2 art: Sheet 15 (owner's Gemini art)
+Config.Images.egg_snow = "rbxassetid://97679996027934"
+Config.Images.gift_box = "rbxassetid://101720906333749"
+Config.Images.icon_calendar = "rbxassetid://116340291188729"
+Config.Images.pet_auroramoose = "rbxassetid://79392378981797"
+Config.Images.pet_cocoaotter = "rbxassetid://89770778217814"
+Config.Images.pet_confettipenguin = "rbxassetid://106352373338984"
+Config.Images.pet_mittenmouse = "rbxassetid://139924257421504"
+Config.Images.pet_snowseal = "rbxassetid://127843498363246"
 Config.EggCounts = { 1, 3 }
 
 return Config

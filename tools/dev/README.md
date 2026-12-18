@@ -17,5 +17,5 @@ Not shipped in the game. Need the `luau` CLI (set `TOOLS=` to its folder, defaul
 
 ## Fresh container quick start
 
-`bash tools/dev/setup_tools.sh` installs rojo + luau into `~/plinko-tools`. Then see `docs/WEEKLY_UPDATE.md`
-for the full check / publish routine (srvtest drivers, `uitest/uitest.sh`, `boardsim/simlong.sh`).
+`bash tools/dev/setup_tools.sh` installs rojo + luau into `~/plinko-tools`. Then see `docs/UPDATE_GUIDE.md`
+for the full check / publish steps (srvtest drivers, `uitest/uitest.sh`, `boardsim/simlong.sh`).

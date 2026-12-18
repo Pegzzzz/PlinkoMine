@@ -26,15 +26,6 @@ local function left(props)
 	return label(props)
 end
 
-local function product(key)
-	for _, p in Config.Products do
-		if p.key == key then
-			return p
-		end
-	end
-	return nil
-end
-
 return function(UI)
 	---------------------------------------------------------------- INDEX
 	function UI:buildIndex()
@@ -259,7 +250,7 @@ return function(UI)
 		self.permRows = {}
 		for i, pu in Config.PermUpgrades do
 			local row = rowFrame(p, 58, i)
-			Style.image({ Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(46, 46), Parent = row }, (product(pu.product) or {}).storeIcon or pu.icon, Colors.gold)
+			Style.image({ Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(46, 46), Parent = row }, pu.icon, Colors.gold)
 			fit(left({ Position = UDim2.fromOffset(58, 4), Size = UDim2.new(1, -170, 0, 18), Text = pu.name, TextSize = 11, TextColor3 = Colors.gold, Parent = row }), 13)
 			local lv = fit(left({ Position = UDim2.fromOffset(58, 24), Size = UDim2.new(1, -170, 0, 28), Text = "", TextSize = 8, TextWrapped = true, Parent = row }), 10)
 			local btn, rc = Style.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -6, 0.5, 0), Size = UDim2.fromOffset(100, 44), Text = "", TextSize = 9, Color = Colors.gem, Parent = row }, function()

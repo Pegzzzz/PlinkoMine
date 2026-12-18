@@ -1,13 +1,10 @@
-# Weekly update brief (read this first)
-
-> Note: the repo is at v0.18.1 = live Update 2 (v0.18.0, Roblox version 62) + the Pickaxe Rain name in the game's
-> text and the owner's store icons. Those two are not published yet; the next publish ships them.
+# Update brief (read this first)
 
 The game is called **Pickaxe Rain** (search title: `[UPDATE N] Pickaxe Rain: Idle Mining Simulator`). It was PlinkoMiner, then Pickaxe Drop (Dec 2026); the repo keeps its old name. Keep the keywords "idle mining simulator" in the title and the first line of the description: that is how players find the game in search. Description max 1000 characters, title max 50. Never keyword-stuff (no tag lists).
 
-A scheduled task runs every **Thursday evening (US Eastern)** and ships one small, fun update so it is live
-for the weekend. Once a month the update is a bigger one (a new world or system). This file is the
-standing brief: follow it, then update the ROADMAP section at the bottom.
+Updates are made ON REQUEST: the owner asks in a Claude session ("make an update"), there is no scheduled
+task any more (removed 18 Dec 2026: it couldn't push to GitHub). This file is the standing brief for every
+update: follow it, then update the ROADMAP section at the bottom.
 
 ## Setup (fresh container)
 
@@ -84,7 +81,7 @@ The Gemini key has no image quota, so new art goes through the user:
 
 ## Size of an update
 
-Weekly (pick 2-3): new relics/pets (4-8), a mini-event or weekend boost, a new quest type, a new egg,
+Small update (pick 2-3): new relics/pets (4-8), a mini-event or weekend boost, a new quest type, a new egg,
 balance tweaks, QoL fixes from known bugs, a new nugget skin set, a new trail/skin.
 Monthly: a new world (theme, zone art, world mechanic, crate, exclusives, boss) or a new system.
 
