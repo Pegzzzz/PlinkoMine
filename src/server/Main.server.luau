@@ -80,6 +80,7 @@ local HatchEgg = func("HatchEgg")
 local PetAction = func("PetAction")
 local ClaimGroupFn = func("ClaimGroup") -- UPDATE 1
 local PetGiftEvent = event("PetGift") -- v0.16: pets from crates / pass rewards
+local ClaimCalendarFn = func("ClaimCalendar") -- UPDATE 2: holiday gift calendar
 Remotes.Parent = ReplicatedStorage
 
 local spawnStar
@@ -265,6 +266,8 @@ local function buildState(s)
 		rush = math.max(0, s.rushUntil - now),
 		mega = math.max(0, s.megaUntil - now),
 		flakes = d.flakes or 0,
+		giftCal = d.giftCal or 0,
+		day = today(),
 		friends = s.friendCount or 0,
 		groupClaimed = d.groupClaimed == true,
 		seenUpdate = d.seenUpdate,
@@ -415,6 +418,9 @@ local function grantReward(s, r)
 	local now = os.clock()
 	if r.kind == "gems" then
 		return "+" .. Format.num(addGems(s, r.amount * (1 + math.floor(Config.zoneDepth(d.bestZone) / 3)))) .. " GEMS"
+	elseif r.kind == "flakes" then
+		d.flakes = (d.flakes or 0) + r.amount
+		return "+" .. r.amount .. " FLAKES"
 	elseif r.kind == "keys" then
 		d.keys = (d.keys or 0) + r.amount
 		return "+" .. r.amount .. " GEM CRATES"
@@ -1487,6 +1493,7 @@ local function onPlayerAdded(player)
 	data.spinMark = type(data.spinMark) == "number" and data.spinMark or (os.time() - Config.Spin.every) -- first spin is free
 	data.relicEquip = type(data.relicEquip) == "table" and data.relicEquip or {}
 	data.flakes = math.max(0, tonumber(data.flakes) or 0)
+	data.giftCal = math.clamp(math.floor(tonumber(data.giftCal) or 0), 0, 2 ^ 20 - 1) -- UPDATE 2: opened presents (bit i-1 = present i)
 	data.pets = type(data.pets) == "table" and data.pets or {}
 	data.petEquip = type(data.petEquip) == "table" and data.petEquip or {}
 	data.petUid = tonumber(data.petUid) or #data.pets
@@ -2229,7 +2236,7 @@ rollHatch = function(s, egg, n)
 	local results = {}
 	local hadFree = #d.petEquip < Stats.petSlots(d)
 	for _ = 1, n do
-		local id, rar = Stats.rollPet(luck, rng:NextNumber(), rng:NextNumber())
+		local id, rar = Stats.rollPet(luck, rng:NextNumber(), rng:NextNumber(), egg)
 		local shiny = rng:NextNumber() < Config.PetShinyChance
 		local e = addPet(d, id, 1, shiny)
 		d.stats.hatched = (d.stats.hatched or 0) + 1
@@ -2630,6 +2637,42 @@ SpinFn.OnServerInvoke = function(player, count)
 end
 
 ---------------------------------------------------------------- UPDATE 1: group reward + what's new
+-- UPDATE 2: HOLIDAY GIFT CALENDAR. Present i opens on firstDay + i - 1 and can be
+-- opened (once) until closeDay. Free, no purchase involved.
+ClaimCalendarFn.OnServerInvoke = function(player, index)
+	local s = sessions[player]
+	if not s or type(index) ~= "number" or index ~= index then
+		return false, "Not ready"
+	end
+	local gc = Config.GiftCalendar
+	index = math.floor(index)
+	local gift = gc.gifts[index]
+	if not gift then
+		return false, "Not ready"
+	end
+	local day = today()
+	if not Config.calendarOpen(day) then
+		return false, day < gc.firstDay and "THE CALENDAR OPENS 18 DEC!" or "THE CALENDAR IS CLOSED"
+	end
+	if index > Config.calendarUnlocked(day) then
+		return false, "OPENS ON " .. gc.months[index] .. "!"
+	end
+	local d = s.data
+	local bit = 2 ^ (index - 1)
+	if math.floor((d.giftCal or 0) / bit) % 2 == 1 then
+		return false, "ALREADY OPENED"
+	end
+	local now = os.clock()
+	if now - (s.lastCal or -1e9) < 0.5 then
+		return false, "SLOW DOWN"
+	end
+	s.lastCal = now
+	d.giftCal = (d.giftCal or 0) + bit
+	local msg = grantReward(s, gift)
+	s.dirty = true
+	return true, msg, d.giftCal
+end
+
 ClaimGroupFn.OnServerInvoke = function(player, what)
 	local s = sessions[player]
 	if not s then

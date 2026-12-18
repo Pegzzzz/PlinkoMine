@@ -8,7 +8,7 @@ local C = Color3.fromRGB
 
 local Config = {}
 
-Config.Version = "0.17.5"
+Config.Version = "0.18.0"
 Config.DataStoreName = "PlinkoMine_v3"
 
 -- Board geometry (design pixels; the UI scales it to the screen).
@@ -1114,9 +1114,51 @@ Config.FriendBonus = { per = 0.1, max = 3 }
 Config.GroupId = 0
 Config.GroupReward = { gems = 150, keys = 3 }
 
+-- UPDATE 2: HOLIDAY GIFT CALENDAR - one free present per day from 18 Dec to 1 Jan (UTC days).
+-- A present opens on its day and stays openable until the calendar closes (missed days can be caught up).
+Config.GiftCalendar = {
+	firstDay = 20805, -- 18 Dec 2026 (os.time() // 86400)
+	closeDay = 20825, -- presents can be opened until the end of 7 Jan 2027
+	gifts = {
+		{ kind = "flakes", amount = 20, text = "20 FLAKES", icon = "icon_flake" },
+		{ kind = "gems", amount = 25, text = "GEMS", icon = "icon_gem" },
+		{ kind = "keys", amount = 2, text = "2 GEM CRATES", icon = "crate_gem" },
+		{ kind = "egg", egg = "snow", amount = 2, text = "2 SNOW EGGS", icon = "egg_snow" },
+		{ kind = "spins", amount = 3, text = "3 WHEEL SPINS", icon = "icon_spin" },
+		{ kind = "flakes", amount = 30, text = "30 FLAKES", icon = "icon_flake" },
+		{ kind = "golden", amount = 1, text = "GOLDEN CRATE", icon = "crate_golden" },
+		{ kind = "egg", egg = "snow", amount = 3, text = "3 SNOW EGGS", icon = "egg_snow" },
+		{ kind = "boost", amount = 900, text = "2X COINS 15M", icon = "icon_x2" },
+		{ kind = "gems", amount = 50, text = "BIG GEM PILE", icon = "icon_gem" },
+		{ kind = "flakes", amount = 40, text = "40 FLAKES", icon = "icon_flake" },
+		{ kind = "keys", amount = 3, text = "3 GEM CRATES", icon = "crate_gem" },
+		{ kind = "luck", amount = 900, text = "2X LUCK 15M", icon = "icon_clover" },
+		{ kind = "cosmic", amount = 1, text = "COSMIC CRATE", icon = "crate_cosmic" },
+		{ kind = "pet", pet = "confettipenguin", text = "CONFETTI PENGUIN", icon = "pet_confettipenguin" },
+	},
+}
+do
+	local gc = Config.GiftCalendar
+	gc.months = {} -- "DEC 18" ... "JAN 1"
+	for i = 1, #gc.gifts do
+		local day = gc.firstDay + i - 1
+		local t = os.date("!*t", day * 86400)
+		gc.months[i] = (t.month == 12 and "DEC " or "JAN ") .. t.day
+	end
+end
+-- which present (1..15) unlocks on a UTC day, and whether the calendar is open
+function Config.calendarOpen(day)
+	local gc = Config.GiftCalendar
+	return day >= gc.firstDay and day <= gc.closeDay
+end
+function Config.calendarUnlocked(day)
+	local gc = Config.GiftCalendar
+	return math.clamp(day - gc.firstDay + 1, 0, #gc.gifts)
+end
+
 -- what's new popup (shown once per version)
-Config.UpdateName = "UPDATE 1: FROSTFALL"
-Config.UpdateNotes = "- EACH WORLD LASTS LONGER: more time to explore every zone\n- NEW BLOCKY PIXEL FONT + cleaner text everywhere\n- STORE PRICES CUT BY UP TO 70%!\n- NEW NAME: PICKAXE DROP!\n- NEW WINTER ART for every FROSTFALL item!\n- FROSTFALL WINTER EVENT: catch falling snowflakes, open the FROST CRATE for 7 new relics + the FROSTY YETI pet\n- PLAY WITH FRIENDS: +10% coins per friend in your server (up to +30%)\n- INVITE FRIENDS button + FAVORITE button (FREE tab)\n- SPIN THE WHEEL x1/x2/x3/x5, AUTO BEST equip, AUTO HATCH drop-down\n- Bug fixes"
+Config.UpdateName = "UPDATE 2: HOLIDAY GIFTS"
+Config.UpdateNotes = "- HOLIDAY GIFT CALENDAR: a FREE present every day until 1 JAN (EVENT page). MISSED A DAY? OPEN IT LATER, UNTIL 7 JAN!\n- 1 JAN present: the exclusive CONFETTI PENGUIN pet\n- NEW SNOW EGG: costs 20 FLAKES, hatches 4 new winter pets (SNOWY SEAL, MITTEN MOUSE, COCOA OTTER, AURORA MOOSE)\n- FROSTFALL continues: catch snowflakes, open the FROST CRATE"
 
 ---------------------------------------------------------------- v0.10 PLAYTIME GIFTS (per session)
 Config.PlaytimeGifts = {
@@ -1191,6 +1233,13 @@ Config.ExclusivePets = {
 	{ id = "tickettoad", name = "TICKET TOAD", rarity = 5, type = "lucky", pass = true },
 	{ id = "champcorgi", name = "CHAMP CORGI", rarity = 7, type = "brawler", pass = true },
 	{ id = "seasongriffin", name = "SEASON GRIFFIN", rarity = 8, type = "miner", pass = true, mult = 2 },
+	-- UPDATE 2: SNOW EGG pets (only from the SNOW EGG, fixed odds = weight / total)
+	{ id = "snowseal", name = "SNOWY SEAL", rarity = 3, type = "lucky", egg = "snow", weight = 60 },
+	{ id = "mittenmouse", name = "MITTEN MOUSE", rarity = 4, type = "miner", egg = "snow", weight = 28 },
+	{ id = "cocoaotter", name = "COCOA OTTER", rarity = 5, type = "brawler", egg = "snow", weight = 10 },
+	{ id = "auroramoose", name = "AURORA MOOSE", rarity = 6, type = "lucky", egg = "snow", weight = 2 },
+	-- UPDATE 2: the last HOLIDAY GIFT CALENDAR present (1 Jan)
+	{ id = "confettipenguin", name = "CONFETTI PENGUIN", rarity = 6, type = "lucky", gift = true },
 }
 Config.CratePet = {}
 for _, p in Config.ExclusivePets do
@@ -1256,10 +1305,29 @@ Config.Eggs = {
 	{ id = "cosmic", name = "COSMIC EGG", currency = "gems", cost = 2000, luck = 18, img = "egg_cosmic", color = C(120, 100, 255), unlockZone = 15 },
 	{ id = "star", name = "STARDUST EGG", currency = "stardust", cost = 10, luck = 45, img = "egg_star", color = C(255, 240, 150), unlockAsc = 1 },
 }
+-- UPDATE 2: SNOW EGG costs FLAKES and hatches only its own 4 winter pets (fixed odds, luck does not change them)
+table.insert(Config.Eggs, { id = "snow", name = "SNOW EGG", currency = "flakes", cost = 20, luck = 1, img = "egg_snow", color = C(170, 230, 255), pool = true })
 Config.EggById = {}
 for _, e in Config.Eggs do
 	Config.EggById[e.id] = e
+	if e.pool then
+		e.pool = {}
+		local tot = 0
+		for _, p in Config.ExclusivePets do
+			if p.egg == e.id then
+				table.insert(e.pool, p)
+				tot += p.weight
+			end
+		end
+		for _, p in e.pool do
+			p.chance = p.weight / tot
+		end
+	end
 end
+-- UPDATE 2 art: hand-drawn stand-in snow egg; the rest borrows existing art until Sheet 15 is generated
+Config.Images.egg_snow = Config.Images.egg_snow or "rbxassetid://120195069853898"
+Config.Images.icon_calendar = Config.Images.icon_calendar or Config.Images.icon_gift
+Config.Images.gift_box = Config.Images.gift_box or Config.Images.icon_gift
 Config.EggCounts = { 1, 3 }
 
 return Config

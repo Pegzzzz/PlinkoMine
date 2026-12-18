@@ -278,5 +278,16 @@
   "nug_snowball",
   "icon_invite"
  ],
- "sheet14_cols": 4
+ "sheet14_cols": 4,
+ "sheet15": [
+  "egg_snow",
+  "pet_snowseal",
+  "pet_mittenmouse",
+  "pet_cocoaotter",
+  "pet_auroramoose",
+  "pet_confettipenguin",
+  "icon_calendar",
+  "gift_box"
+ ],
+ "sheet15_cols": 4
 }

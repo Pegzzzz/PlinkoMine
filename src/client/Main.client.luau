@@ -925,6 +925,13 @@ Remotes.Welcome.OnClientEvent:Connect(function(coins, away, capped)
 	end)
 end)
 
+-- UPDATE 2: remind about an unopened holiday present (never auto-claim)
+task.delay(8, function()
+	if App.ui:calendarReady() > 0 then
+		App.ui:showBanner("A HOLIDAY PRESENT IS WAITING! (EVENT)", Colors.gold)
+	end
+end)
+
 -- daily reward: open the panel once on join if it's ready (never auto-claim)
 task.delay(3, function()
 	if App.state.dailyReady and not App.ui.popup.Visible then

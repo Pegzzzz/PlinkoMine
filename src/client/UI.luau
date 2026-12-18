@@ -1460,7 +1460,7 @@ function UI:refresh()
 	badges.quests = self:claimableQuests() > 0
 	badges.gifts = self:claimableGifts() > 0
 	badges.spin = self:freeSpins() + (st.spins or 0) > 0
-	badges.event = (st.flakes or 0) >= 25
+	badges.event = (st.flakes or 0) >= 25 or self:calendarReady() > 0
 	badges.minerpass = self:claimablePass()
 	self:checkWorldUnlocks()
 	badges.ascend = st.zone >= Config.Ascend.minZone

@@ -69,6 +69,19 @@ local ok5, err5 = pcall(function()
 	app.state.flakes = 60; app.state.friends = 2
 	app.ui:show("event"); app.ui:refreshEvent(); app.ui:show("friends"); app.ui:refreshFriends(); app.ui:favoritePrompt()
 	print("event", app.ui.eventFlakes.Text, app.ui.eventOpenBtn.Text, app.ui.eventTimer.Text, #app.ui.eventCells)
+	-- UPDATE 2: gift calendar + snow egg
+	local gc = Config.GiftCalendar
+	app.state.day = gc.firstDay + 3; app.state.giftCal = 1 + 4
+	app.ui:refreshEvent()
+	print("calendar", app.ui.calInfo.Text, app.ui:calendarReady(), #app.ui.calCells, app.ui.calCells[1].state.Text, app.ui.calCells[2].state.Text, app.ui.calCells[4].state.Text, app.ui.calCells[5].state.Text, app.ui.calCells[15].state.Text)
+	app.ui:claimCalendar(1); app.ui:claimCalendar(9)
+	app.state.day = gc.firstDay - 2; app.ui:refreshEvent(); print("calendar before", app.ui.calInfo.Text, app.ui:calendarReady())
+	app.state.day = gc.closeDay + 1; app.ui:refreshEvent(); print("calendar after", app.ui.calInfo.Text, app.ui:calendarReady(), app.ui.calCells[3].state.Text)
+	app.state.day = gc.firstDay + 14; app.state.giftCal = 2 ^ 15 - 1; app.ui:refreshEvent(); print("calendar done", app.ui.calInfo.Text, app.ui:calendarReady())
+	print("snow egg", app.ui.eventEggBtn.Text, app.ui.eventEggOdds.Text)
+	app.ui:show("pets"); app.ui:refreshPets()
+	print("snow row", app.ui.eggRows.snow.odds.Text, app.ui.eggRows.snow.b1.Text, app.ui.eggRows.snow.b3.Text)
+	app.ui:show("event")
 	print("friends", app.ui.friendBonus.Text)
 	print("autobest", app.ui.petAutoBest.Text, app.ui.relicAutoBest.Text, app.ui.spinLeft.Text)
 	app.ui:show("relics")

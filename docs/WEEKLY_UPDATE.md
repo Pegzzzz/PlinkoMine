@@ -21,8 +21,8 @@ for keys in chat and never write a key into a file.
 
 ```bash
 for f in $(find src -name '*.luau'); do $TOOLS/luau-compile --binary $f >/dev/null || echo FAIL $f; done
-cd tools/dev/srvtest && for d in drive.luau drive_fuzz.luau drive_buy.luau drive_odds.luau drive_refund.luau drive_best.luau drive_u1.luau drive_lock.luau drive_receipt.luau drive_reset.luau drive_passes.luau; do DRIVE=$d python3 build.py && $TOOLS/luau bundle.luau 2>&1 | grep -i "error\|ERR"; done
-# drive_passes must end with "PASS GATING OK". The owner owns every pass on Roblox: test as a new player with !resetme (turns TEST MODE on) or toggle with !testmode.
+cd tools/dev/srvtest && for d in drive.luau drive_fuzz.luau drive_buy.luau drive_odds.luau drive_refund.luau drive_best.luau drive_u1.luau drive_u2.luau drive_lock.luau drive_receipt.luau drive_reset.luau drive_passes.luau; do DRIVE=$d python3 build.py && $TOOLS/luau bundle.luau 2>&1 | grep -i "error\|ERR"; done
+# drive_passes must end with "PASS GATING OK", drive_u2 with "U2 OK". The owner owns every pass on Roblox: test as a new player with !resetme (turns TEST MODE on) or toggle with !testmode.
 cd ../uitest && for st in st_new st_end; do UISTATE=$PWD/$st.luau bash uitest.sh | tail -3; done
 cd ../../.. && python3 tools/dev/check_prices.py      # Roblox prices/names == Config, no casino words
 cd tools/dev/boardsim && MIN=130 TO=2400 bash simlong.sh > /tmp/long.txt   # only if balance changed; compare with long18.txt (early-pace target, no passes: zone 2 ~4m, zone 3 ~6.5m, zone 4 ~11.5m)
@@ -82,13 +82,18 @@ Monthly: a new world (theme, zone art, world mechanic, crate, exclusives, boss) 
 ## ROADMAP (update after each run: tick what shipped, add ideas)
 
 - [x] 2026-12-14 Update 1: FROSTFALL event, friends bonus, invite/favorite, multi-spin, auto best
-- [ ] 2026-12-17 Update 2: HOLIDAY GIFT CALENDAR (a free present each day until 1 Jan, flakes/gems/crates,
-      day 1 Jan = exclusive pet) + SNOW EGG (costs flakes, 4 winter pets)
+- [x] 2026-12-17 Update 2 (v0.18.0, shipped 18 Dec, Roblox version 62): HOLIDAY GIFT CALENDAR (15 dated presents
+      18 Dec - 1 Jan on the EVENT page, catch-up allowed until 7 Jan, 1 Jan = CONFETTI PENGUIN) + SNOW EGG
+      (20 flakes, fixed odds: SNOWY SEAL 60 / MITTEN MOUSE 28 / COCOA OTTER 10 / AURORA MOOSE 2). Art: Sheet 15 pending.
 - [ ] 2026-12-24 Update 3: NEW YEAR countdown: fireworks on the board on 31 Dec, 2X LUCK weekend,
       new nugget skins (confetti, fireworks), quests that give flakes
 - [ ] 2026-12-31 Update 4: BIG (monthly) - new world: an original theme (e.g. a candy factory or a
       deep-sea trench), world mechanic, crate, 2 exclusives, boss
 - [ ] 2027-01-07 Update 5: pet trading? (only if safe) or PET ENCHANTS; balance pass with simlong
 - [ ] 2027-01-14 Update 6: FROSTFALL finale (ends 19 Jan): last-chance banner, flakes -> gems exchange after it ends
+- Idea (from Update 2): when Sheet 15 arrives, also swap the gift-cell art; after 7 Jan turn the calendar
+  section into a "SEE YOU NEXT YEAR" card or remove it (Config.GiftCalendar).
+- Idea: SNOW EGG x3 button on the event page + add SNOW EGG to the pet-index "where to find" hints;
+  a FLAKES quest type ("catch 15 snowflakes") for Update 3.
 - Ideas: rebirth milestone cosmetics, weekly leaderboard prizes, daily login streak, boss rush mode,
   achievements page, more Miner Pass seasons (new season every month).

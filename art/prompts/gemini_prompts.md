@@ -509,6 +509,32 @@ Row 3:
 12. INVITE FRIENDS ICON: two cheerful little cartoon miner heads with yellow hard hats side by side, and a green plus sign above them
 ```
 
+## Sheet 15: UPDATE 2 - SNOW EGG + HOLIDAY GIFT CALENDAR (v0.18)
+
+8 items in a 4x2 grid. Same winter look as Sheet 14.
+
+```
+Create a single sprite sheet of 8 items for a kids' Roblox mining game called "Pickaxe Drop". Arrange them in a perfect grid: 4 columns x 2 rows. Make the image 2:1 wide (2048x1024).
+
+ART STYLE (same for every item): detailed 64x64 pixel art in the style of a modern indie game, the same style as a set of chunky cartoon boss monsters. Bold 1-pixel dark outline, 4-5 tone shading lit from the top-left, bright rim light, saturated neon colors, a little sparkle/shine on shiny materials. Each item is a single object shown whole, centered in its own equal square cell, filling about 80% of the cell, with lots of empty space between cells so nothing touches or overlaps. No text, no letters, no numbers, no shadows on the ground, no frames, no borders, no cell backgrounds.
+
+BACKGROUND: one flat, solid pure magenta (#FF00FF) behind everything, no gradients, no patterns. Do not use magenta anywhere on the items.
+
+All items are original creations, not based on any existing game, movie or brand. Toy-like and kid-friendly. Winter holiday theme: icy blue, white, silver, with warm red/green/gold accents. Pets are cute, chubby, big-eyed baby animals facing the viewer.
+
+The 8 items, left to right, top to bottom:
+Row 1:
+1. SNOW EGG: an upright glossy pale ice-blue egg (narrower at the top) with a fluffy white snow cap on top, little white snowflake speckles, and a small crack line
+2. SNOWY SEAL: a round chubby white baby seal pet with big dark eyes, pale blue belly, a tiny green knitted hat with a pom-pom
+3. MITTEN MOUSE: a tiny grey mouse pet curled up inside a big red knitted mitten, only its head and round ears peeking out, holding a little pickaxe
+4. COCOA OTTER: a brown baby otter pet hugging a steaming mug of hot cocoa with a marshmallow, cozy striped scarf
+Row 2:
+5. AURORA MOOSE: a young moose pet with glowing antlers made of green, teal and purple northern-lights light, sparkles around it
+6. CONFETTI PENGUIN: a cheerful baby penguin pet wearing a tiny gold party hat, colorful confetti and small firework sparkles bursting around it
+7. GIFT CALENDAR ICON: a wooden advent-style calendar board with a grid of small doors, a few doors open showing glowing gifts, a red bow on top
+8. WRAPPED PRESENT: a closed gift box wrapped in bright red paper with a shiny gold ribbon and a big bow, a little sparkle
+```
+
 ## Store page: ICON + THUMBNAILS (Pickaxe Drop, Dec 2026)
 
 Upload in Creator Hub > your experience > Places > Thumbnails (and the Icon). Icon: 512x512 square.
