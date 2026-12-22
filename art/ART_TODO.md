@@ -22,6 +22,6 @@
    Icon B (prompt in `art/prompts/gemini_prompts.md`, "Store page") is ready if we want to test another icon.
 3. Maturity questionnaire: Creator Hub > Pickaxe Rain > Audience > Maturity & Compliance
    (removes the "Ages 16+" label so younger players can find the game).
-4. Optional: a free Roblox group called "Pickaxe Rain": send me its ID to switch on the in-game group reward.
+- [x] Group "ItsPegz Studio" connected: in-game group reward + permanent +10% coins for members.
 
 New art for future updates: I'll add the prompt here each time an update needs it.

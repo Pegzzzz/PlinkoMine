@@ -4,6 +4,7 @@
 -- Installed onto the UI class (see the end of UI.luau).
 local Players = game:GetService("Players")
 local SocialService = game:GetService("SocialService")
+local GroupService = game:GetService("GroupService")
 local AvatarEditorService = game:GetService("AvatarEditorService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -301,15 +302,44 @@ return function(UI)
 		self.groupRow = rowFrame(p, 70, 3)
 		self.groupRow.Visible = Config.GroupId ~= 0
 		self.groupRow:FindFirstChildOfClass("UIStroke").Color = Colors.gold
-		fit(label({ Position = UDim2.fromOffset(10, 4), Size = UDim2.new(1, -20, 0, 18), Text = "JOIN THE PICKAXE RAIN GROUP", TextSize = 10, TextColor3 = Colors.gold, Parent = self.groupRow }), 12)
-		fit(label({ Position = UDim2.fromOffset(10, 22), Size = UDim2.new(1, -20, 0, 14), Text = "GET GEMS + " .. Config.GroupReward.keys .. " GEM CRATES (ONCE)", TextSize = 8, TextColor3 = Colors.textDim, Parent = self.groupRow }), 10)
+		fit(label({ Position = UDim2.fromOffset(10, 4), Size = UDim2.new(1, -20, 0, 18), Text = "JOIN THE " .. (Config.GroupName or "GAME") .. " GROUP", TextSize = 10, TextColor3 = Colors.gold, Parent = self.groupRow }), 12)
+		fit(label({ Position = UDim2.fromOffset(10, 22), Size = UDim2.new(1, -20, 0, 14), Text = "+" .. math.floor(Config.GroupReward.coinBonus * 100) .. "% COINS WHILE IN THE GROUP + GEMS + " .. Config.GroupReward.keys .. " GEM CRATES", TextSize = 8, TextColor3 = Colors.textDim, Parent = self.groupRow }), 10)
 		self.groupBtn, self.groupRc = Style.button({ Position = UDim2.fromOffset(10, 38), Size = UDim2.new(1, -20, 0, 28), Text = "CLAIM", TextSize = 10, Color = Colors.gold, Parent = self.groupRow }, function()
 			local ok, res = remote("ClaimGroup"):InvokeServer("claim")
+			local rejoin = not ok and type(res) == "string" and string.sub(res, 1, 6) == "REJOIN"
+			if not ok and (res == "JOIN THE GROUP FIRST!" or rejoin) then
+				-- Roblox's own join pop-up, then try again
+				local okP, status = pcall(function()
+					return GroupService:PromptJoinAsync(Config.GroupId)
+				end)
+				if not okP then
+					self:toast("SEARCH " .. Config.GroupName .. " IN ROBLOX GROUPS TO JOIN!", Colors.gold)
+					return
+				end
+				if status == Enum.GroupMembershipStatus.Joined or status == Enum.GroupMembershipStatus.AlreadyMember then
+					if rejoin then
+						local okC, inG = remote("ClaimGroup"):InvokeServer("check")
+						if okC and inG then
+							self.app.state.inGroup = true
+							self:showBanner("GROUP BONUS ON: +" .. math.floor(Config.GroupReward.coinBonus * 100) .. "% COINS", Colors.gold)
+						end
+						self:refreshFriends()
+						return
+					end
+					ok, res = remote("ClaimGroup"):InvokeServer("claim")
+				elseif status == Enum.GroupMembershipStatus.JoinRequestPending then
+					self:toast("JOIN REQUEST SENT! CLAIM WHEN ACCEPTED", Colors.gold)
+					return
+				else
+					return
+				end
+			end
 			if ok then
 				self.app:sound("levelup", 0)
 				self.app.board:celebrate(Colors.gold, 30)
 				self:showBanner(res, Colors.gold)
 				self.app.state.groupClaimed = true
+				self.app.state.inGroup = true
 				self:refreshFriends()
 			else
 				self:toast(res or "TRY AGAIN", Colors.orange)
@@ -329,10 +359,10 @@ return function(UI)
 		self.friendBonus.Text = "+" .. math.floor(fb.per * 100) .. "% COINS PER FRIEND IN YOUR SERVER (UP TO +" .. math.floor(fb.per * fb.max * 100) .. "%)\nRIGHT NOW: +" .. math.floor(n * fb.per * 100) .. "% (" .. (st.friends or 0) .. " FRIEND" .. ((st.friends or 0) == 1 and "" or "S") .. ")"
 		self.groupRow.Visible = Config.GroupId ~= 0
 		if st.groupClaimed then
-			self.groupBtn.Text = "CLAIMED - THANKS!"
-			self.groupRc(Colors.grey)
+			self.groupBtn.Text = st.inGroup and ("BONUS ON: +" .. math.floor(Config.GroupReward.coinBonus * 100) .. "% COINS") or "REJOIN FOR +" .. math.floor(Config.GroupReward.coinBonus * 100) .. "% COINS"
+			self.groupRc(st.inGroup and Colors.green or Colors.gold)
 		else
-			self.groupBtn.Text = "CLAIM"
+			self.groupBtn.Text = "JOIN + CLAIM"
 			self.groupRc(Colors.gold)
 		end
 	end

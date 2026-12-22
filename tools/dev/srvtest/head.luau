@@ -67,6 +67,7 @@ local services = {
 	RunService = { IsStudio = function() return true end, Heartbeat = Signal() },
 	DataStoreService = { GetDataStore = function() return store end, GetOrderedDataStore = function() return store end },
 	TextChatService = {},
+	GroupService = {},
 }
 game = { GetService = function(_, n) return services[n] or {} end, BindToClose = function() end }
 local clock = 0

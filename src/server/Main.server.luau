@@ -13,6 +13,7 @@ local Mine = require(Shared.Mine)
 local Format = require(Shared.Format)
 local DataStoreService = game:GetService("DataStoreService")
 local PolicyService = game:GetService("PolicyService")
+local GroupService = game:GetService("GroupService")
 local DataService = require(script.Parent.DataService)
 
 Players.CharacterAutoLoads = false
@@ -178,6 +179,9 @@ local function tempCoinMult(s, now)
 	end
 	-- UPDATE 1: play with friends
 	m *= 1 + Config.FriendBonus.per * math.min(Config.FriendBonus.max, s.friendCount or 0)
+	if s.inGroup then
+		m *= 1 + Config.GroupReward.coinBonus -- group member bonus
+	end
 	return m
 end
 
@@ -270,6 +274,7 @@ local function buildState(s)
 		day = today(),
 		friends = s.friendCount or 0,
 		groupClaimed = d.groupClaimed == true,
+		inGroup = s.inGroup == true,
 		seenUpdate = d.seenUpdate,
 		cooldowns = cds,
 		totalMined = d.totalMined,
@@ -1447,6 +1452,32 @@ local function grantOffline(s)
 	WelcomeEvent:FireClient(s.player, coins, away, capped < away)
 end
 
+-- Is the player in the owner's group? IsInGroup is cached per server, so someone who joins mid-game
+-- would still read "no": fall back to a fresh GetGroupsAsync lookup. Returns ok, inGroup.
+local function checkInGroup(player)
+	if Config.GroupId == 0 then
+		return true, false
+	end
+	local ok, yes = pcall(function()
+		return player:IsInGroup(Config.GroupId)
+	end)
+	if ok and yes then
+		return true, true
+	end
+	local ok2, groups = pcall(function()
+		return GroupService:GetGroupsAsync(player.UserId)
+	end)
+	if ok2 and type(groups) == "table" then
+		for _, g in groups do
+			if type(g) == "table" and g.Id == Config.GroupId then
+				return true, true
+			end
+		end
+		return true, false
+	end
+	return ok, false
+end
+
 local function onPlayerAdded(player)
 	local ls = Instance.new("Folder")
 	ls.Name = "leaderstats"
@@ -1557,6 +1588,14 @@ local function onPlayerAdded(player)
 					NotifyEvent:FireClient(player, "PLAYING WITH " .. other.DisplayName .. "! +10% COINS")
 				end
 			end
+		end
+	end)
+	task.spawn(function()
+		-- group member bonus (+10% coins while in the owner's group)
+		local ok, inGroup = checkInGroup(player)
+		if ok and inGroup and sessions[player] == s then
+			s.inGroup = true
+			s.dirty = true
 		end
 	end)
 	task.spawn(function()
@@ -2684,20 +2723,34 @@ ClaimGroupFn.OnServerInvoke = function(player, what)
 		s.dirty = true
 		return true
 	end
+	if what ~= "claim" and what ~= "check" then
+		return false, "BAD REQUEST"
+	end
 	if Config.GroupId == 0 then
 		return false, "COMING SOON"
 	end
-	if d.groupClaimed then
-		return false, "ALREADY CLAIMED"
+	if what == "check" or d.groupClaimed then
+		local ok, inGroup = checkInGroup(player)
+		if ok and inGroup ~= (s.inGroup == true) then
+			s.inGroup = inGroup
+			s.dirty = true
+			push(s)
+		end
+		if what == "check" then
+			return true, inGroup
+		end
+		return false, inGroup and "ALREADY CLAIMED" or "REJOIN THE GROUP FOR +10% COINS"
 	end
-	local ok, inGroup = pcall(function()
-		return player:IsInGroup(Config.GroupId)
-	end)
+	local ok, inGroup = checkInGroup(player)
 	if not ok then
 		return false, "TRY AGAIN IN A MOMENT"
 	end
 	if not inGroup then
 		return false, "JOIN THE GROUP FIRST!"
+	end
+	if not s.inGroup then
+		s.inGroup = true -- the +10% coins starts right away
+		s.dirty = true
 	end
 	d.groupClaimed = true
 	local g = addGems(s, Config.GroupReward.gems * (1 + math.floor(Config.zoneDepth(d.bestZone) / 3)))

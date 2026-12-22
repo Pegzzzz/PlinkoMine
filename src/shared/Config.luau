@@ -8,7 +8,7 @@ local C = Color3.fromRGB
 
 local Config = {}
 
-Config.Version = "0.18.2"
+Config.Version = "0.18.3"
 Config.DataStoreName = "PlinkoMine_v3"
 
 -- Board geometry (design pixels; the UI scales it to the screen).
@@ -1111,8 +1111,11 @@ end
 -- FRIENDS: coins bonus per friend playing in your server
 Config.FriendBonus = { per = 0.1, max = 3 }
 -- Roblox group for the JOIN THE GROUP reward (0 = hidden until the group exists)
-Config.GroupId = 0
-Config.GroupReward = { gems = 150, keys = 3 }
+-- the owner's Roblox group (ItsPegz Studio). Members get the one-time gift AND +10% coins while they stay in it.
+-- (Allowed by Roblox: rewards for joining a group are fine. Rewards for likes/favorites are NOT, so those stay reward-free.)
+Config.GroupId = 710301470
+Config.GroupName = "ITSPEGZ STUDIO"
+Config.GroupReward = { gems = 150, keys = 3, coinBonus = 0.1 }
 
 -- UPDATE 2: HOLIDAY GIFT CALENDAR - one free present per day from 18 Dec to 1 Jan (UTC days).
 -- A present opens on its day and stays openable until the calendar closes (missed days can be caught up).
@@ -1158,7 +1161,7 @@ end
 
 -- what's new popup (shown once per version)
 Config.UpdateName = "UPDATE 2: HOLIDAY GIFTS"
-Config.UpdateNotes = "- HOLIDAY GIFT CALENDAR: a FREE present every day until 1 JAN (EVENT page). MISSED A DAY? OPEN IT LATER, UNTIL 7 JAN!\n- 1 JAN present: the exclusive CONFETTI PENGUIN pet\n- NEW SNOW EGG: costs 20 FLAKES, hatches 4 new winter pets (SNOWY SEAL, MITTEN MOUSE, COCOA OTTER, AURORA MOOSE)\n- FROSTFALL continues: catch snowflakes, open the FROST CRATE\n- NEW NAME: PICKAXE RAIN!\n- NEW ART for the winter pets, Snow Egg and gift calendar"
+Config.UpdateNotes = "- HOLIDAY GIFT CALENDAR: a FREE present every day until 1 JAN (EVENT page). MISSED A DAY? OPEN IT LATER, UNTIL 7 JAN!\n- 1 JAN present: the exclusive CONFETTI PENGUIN pet\n- NEW SNOW EGG: costs 20 FLAKES, hatches 4 new winter pets (SNOWY SEAL, MITTEN MOUSE, COCOA OTTER, AURORA MOOSE)\n- FROSTFALL continues: catch snowflakes, open the FROST CRATE\n- NEW NAME: PICKAXE RAIN!\n- NEW ART for the winter pets, Snow Egg and gift calendar\n- JOIN THE ITSPEGZ STUDIO GROUP (FRIENDS tab): +10% COINS while in the group + a free gift"
 
 ---------------------------------------------------------------- v0.10 PLAYTIME GIFTS (per session)
 Config.PlaytimeGifts = {
