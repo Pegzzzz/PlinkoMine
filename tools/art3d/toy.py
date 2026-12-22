@@ -89,6 +89,7 @@ MATS = {}
 
 
 def GREY(c):
+    if len(c) == 4: c = '#' + ''.join(x * 2 for x in c[1:])
     v = [int(c[i:i + 2], 16) for i in (1, 3, 5)]; g = int(.3 * v[0] + .55 * v[1] + .15 * v[2]); return '#%02x%02x%02x' % (g, g, g)
 
 

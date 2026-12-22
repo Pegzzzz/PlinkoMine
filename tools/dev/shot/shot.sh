@@ -8,7 +8,7 @@ import os,re,json
 T=os.environ['T']; W=os.environ['W']; src=open(T+'/../uitest/bundle_ui.luau').read(); root=T+'/../../..'
 drv=open(T+'/../uitest/uitest.luau').read(); src=src[:src.rindex(drv[:60])]; drv=drv[:drv.index('local ok, err = pcall(function() app.ui:refresh() end)')]
 src=src.replace('local anyEnum; anyEnum = setmetatable({}, { __index = function(t, k) return anyEnum end })\nEnum = anyEnum','local ec = {}\nEnum = setmetatable({}, { __index = function(_, g) return setmetatable({}, { __index = function(_, k) local id = g .. "." .. k; ec[id] = ec[id] or { Name = k }; return ec[id] end }) end })')
-src=src.replace('return vec(360,640)','return vec(%s,%s)'%(os.environ['SW'],os.environ['SH']))
+src=src.replace('return vec(360,640)','local z = rawget(t, "Size") or (rawget(t, "__props") or {}).Size; if type(z) == "table" and rawget(t, "ClassName") == "TextLabel" and z.Y and z.Y.Scale == 0 and z.Y.Offset > 0 then return vec(z.X.Scale > 0 and 224 or z.X.Offset, z.Y.Offset) end return vec(%s,%s)'%(os.environ['SW'],os.environ['SH']))
 src=src.replace('function InstMeta.Destroy() end','function InstMeta.Destroy(self) local p = rawget(self, "__par"); if p then local i = table.find(p.__children, self); if i then table.remove(p.__children, i) end end; rawset(self, "__par", nil); rawset(self, "Parent", nil) end')
 src=src.replace('if k == "Parent" and v then table.insert(v.__children, t) end','if k == "Parent" and v then table.insert(v.__children, t); rawset(t, "__par", v) end')
 # sprite table straight from the packer, so sheets can be checked before they are uploaded

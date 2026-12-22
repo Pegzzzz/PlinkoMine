@@ -294,7 +294,7 @@ pet('noodlenewt', _)
 
 def _(P):
     c = clay('#f0e6da'); chibi(P, c, mat('#e8ecff', .3), mat('#ff8a3b', .4), ('flop', .4, .12, .46, .34, 12), muzzle=clay('#fff'), body=(.42, .38, .4), feet=mat('#ff8a3b', .4), tail=tailtube(c, [(.25, .3, -.6), (.5, .3, -.42), (.58, .3, -.2)], .07)); ball((0, .05, -.5), (.44, .37, .41), mat('#e8ecff', .3), P.b)
-    ball((0, 0, .16), .78, mat('#c8f0ff', .02, coat=1, alpha=.22, emit=.05), P.h); torus((0, 0, -.32), .5, .09, mat('#ff8a3b', .3), P.b, rot=(4, 0, 0)); [plate([(-.1, .12), (.1, .12), (0, -.2)], mat('#38c8ff', emit=.6), P.b, (0, -.42, -.55), .02, .02)]
+    torus((0, 0, .16), .76, .028, mat('#bfe6f5', .1, coat=1, emit=.35), P.h, rot=(90, 0, 0)); tube([(.62 * cos(a), -.12, .16 + .62 * sin(a)) for a in (.45, .7, .95, 1.2)], .035, mat('#f2fcff', .1, emit=.8), P.h, smooth=True); torus((0, 0, -.32), .5, .09, mat('#ff8a3b', .3), P.b, rot=(4, 0, 0)); [plate([(-.1, .12), (.1, .12), (0, -.2)], mat('#38c8ff', emit=.6), P.b, (0, -.42, -.55), .02, .02)]
 pet('astropup', _, zoom=2.5, idle='float')
 
 
@@ -391,7 +391,7 @@ pet('auroramoose', _, zoom=2.55)
 
 
 def _(P):
-    c = clay('#3a3560'); chibi(P, c, mat('#ff9a2e', .4), clay('#fff'), None, arms=False, mouth=None, body=(.46, .4, .42)); ball((0, -.2, .1), (.48, .36, .38), clay('#fff'), P.h); cone((0, -.6, .06), .08, .18, mat('#ff9a2e', .3), P.h, rot=(110, 0, 0)); [(lambda g, s: (ball((s * .48, 0, -.45), (.1, .2, .3), c, g, rot=(0, s * -24, 0)), P.wag.append((g, 18 * s, 1, 0, 'rot'))))(grp('w', (s * .4, 0, -.25), P.b), s) for s in (-1, 1)]
+    c = clay('#3a3560'); chibi(P, c, mat('#ff9a2e', .4), clay('#fff'), None, arms=False, mouth=None, body=(.46, .4, .42)); ball((0, -.2, .1), (.46, .21, .36), clay('#fff'), P.h); cone((0, -.6, .06), .08, .18, mat('#ff9a2e', .3), P.h, rot=(110, 0, 0)); [(lambda g, s: (ball((s * .48, 0, -.45), (.1, .2, .3), c, g, rot=(0, s * -24, 0)), P.wag.append((g, 18 * s, 1, 0, 'rot'))))(grp('w', (s * .4, 0, -.25), P.b), s) for s in (-1, 1)]
     cone((0, 0, .86), .26, .55, twotone('stripes', '#ff3fa8', '#ffe53b', rot=(0, 1.2, 0), scale=3), P.h, rot=(0, -8, 0)); ball((-.04, 0, 1.14), .09, mat('#38c8ff', .8), P.h); cf = [box((0, 0, 0), (.06, .015, .04), glow(RB[k], .8), P.o, bevel=.01) for k in range(7)]
     P.fx.append(lambda t: [setattr(o, 'location', (-.9 + .3 * k, -.3 + .2 * (k % 3), .95 - 1.6 * ((t + k * .37) % 1))) or setattr(o, 'rotation_euler', (6 * t + k, 5 * t, k)) for k, o in enumerate(cf)])
 pet('confettipenguin', _, zoom=2.6)

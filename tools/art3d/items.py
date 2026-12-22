@@ -1,3 +1,4 @@
+import toy
 from toy import *
 from board import gear
 
@@ -155,7 +156,7 @@ def skill_multiball():
     o = grp('o'); G = []
     for i, (a, m) in enumerate(((-38, metal('#b9bfca', .24)), (38, metal('#b9bfca', .24)), (0, gold()))):
         g = grp('g', (0, -.25 * i, -.55), o); y = -.25 * i; xs = [k / 16 * 2 - 1 for k in range(17)]; th = lambda x: .17 * (1 - abs(x) ** 1.5) ** .8 + .004; mid = lambda x: .5 - .3 * abs(x) ** 1.9
-        cap((0, y, -.75), (0, y, .55), .07, wood('#6a4630'), g); blade([(.68 * x, mid(x) + th(x)) for x in xs], [(.65 * x, mid(x) - th(x)) for x in xs], m, g, .13, (0, y, 0)); box((0, y, .5), (.1, .15, .15), metal('#4a4e58', .3), g, bevel=.025); G.append((g, a))
+        cap((0, y, -.75), (0, y, .55), .07, wood('#6a4630'), g); toy.blade([(.68 * x, mid(x) + th(x)) for x in xs], [(.65 * x, mid(x) - th(x)) for x in xs], m, g, .13, (0, y, 0)); box((0, y, .5), (.1, .15, .15), metal('#4a4e58', .3), g, bevel=.025); G.append((g, a))
     return lambda i, t: [pose(g, rot=a + (3 if a > 0 else -3 if a < 0 else 0) * wave(t), dz=.03 * wave(t) * (a == 0)) for g, a in G]
 
 
@@ -288,7 +289,7 @@ rel('galaxy', lambda g: (ball((0, 0, .38), (.52, .46, .46), mat('#ff5ccf', .1, c
 rel('phoenix', lambda g: (plate([(0, -.6), (-.3, -.1), (-.34, .4), (0, 1.0), (.34, .4), (.3, -.1)], glow('#ff7a1f', .8), g, depth=.04, bevel=.05, smooth=True), plate([(0, -.45), (-.16, 0), (-.17, .35), (0, .72), (.17, .35), (.16, 0)], glow('#ffd84a', 1.3), g, (0, -.08, 0), .02, .03, smooth=True), cap((0, -.1, -.95), (0, -.1, .75), .035, WHT, g)))
 rel('duck', lambda g: (cap((0, 0, -.95), (0, 0, 0), .08, gold(), g), ball((0, 0, .1), (.46, .4, .32), mat('#ffdf3b', .25, coat=1), g), ball((0, -.05, .55), .34, mat('#ffdf3b', .25, coat=1), g), ball((0, -.4, .48), (.15, .15, .06), mat('#ff8a1f', .3), g), [ball((s * .13, -.34, .64), .06, INK, g) for s in (-1, 1)], plate([(-.24, 0), (-.28, .22), (-.1, .12), (0, .28), (.1, .12), (.28, .22), (.24, 0)], gold(), g, (0, 0, .84), .08, .03)))
 rel('plunger', lambda g: (cap((0, 0, -.95), (0, 0, .4), .08, gold(), g), ball((0, 0, .5), (.42, .42, .3), gold(), g), cyl((0, 0, .68), .42, .24, gold(), g, r2=.56), torus((0, 0, .8), .55, .06, mat('#ffe27a', emit=.4), g, rot=(0, 0, 0))))
-rel('toaster', lambda g: (cap((0, 0, -.95), (0, 0, -.1), .09, gold(), g), box((0, 0, .25), (.55, .32, .36), mat('#f0f4ff', .15, .4, coat=1, emit=.15), g, bevel=.14), [box((x, 0, .72), (.18, .09, .24), mat('#d98a3b', .6), g, bevel=.07) for x in (-.24, .24)], torus((0, 0, 1.0), .4, .035, glow('#ffe36a', 2), g, rot=(12, 0, 0)), [ball((s * .18, -.33, .3), .06, INK, g) for s in (-1, 1)], smile(g, .17, -.34, .09)))
+rel('toaster', lambda g: (cap((0, 0, -.95), (0, 0, -.1), .09, gold(), g), box((0, 0, .25), (.55, .32, .36), mat('#f0f4ff', .15, .4, coat=1, emit=.15), g, bevel=.14), [box((x, 0, .72), (.18, .09, .24), mat('#d98a3b', .6), g, bevel=.07) for x in (-.24, .24)], torus((0, 0, 1.0), .4, .035, glow('#ffe36a', 2), g, rot=(12, 0, 0))))
 rel('spoon', lambda g: (cap((0, 0, -.95), (0, 0, .2), .075, mat('#7a5cff', .1, coat=1, tex='galaxy'), g), ball((0, 0, .52), (.36, .16, .46), mat('#7a5cff', .08, coat=1, tex='galaxy'), g), ball((0, -.12, .54), (.24, .08, .32), glow('#c8b8ff', 1), g)))
 rel('exitsign', lambda g: (cap((0, 0, -.95), (0, 0, .9), .07, steel(), g), box((.32, -.02, .5), (.52, .1, .32), mat('#1fb85c', .3, emit=.6), g, bevel=.05), text3('EXIT', WHT, g, (.32, -.14, .5), .4, .01)))
 rel('lamp', lambda g: (cap((0, 0, -.95), (0, 0, .0), .08, mat('#b8a04a', .4), g), box((0, 0, .45), (.26, .14, .52), steel(), g, bevel=.05), [cap((x, -.16, .05), (x, -.16, .85), .06, glow('#fff6c0', 2.5), g) for x in (-.12, .12)]))
