@@ -1,0 +1,1927 @@
+{
+"boss_10": {
+"c": 4,
+"i": 0,
+"n": 16,
+"px": 256,
+"s": "boss_10"
+},
+"boss_11": {
+"c": 4,
+"i": 0,
+"n": 16,
+"px": 256,
+"s": "boss_11"
+},
+"boss_12": {
+"c": 4,
+"i": 0,
+"n": 16,
+"px": 256,
+"s": "boss_12"
+},
+"boss_13": {
+"c": 4,
+"i": 0,
+"n": 16,
+"px": 256,
+"s": "boss_13"
+},
+"boss_14": {
+"c": 4,
+"i": 0,
+"n": 16,
+"px": 256,
+"s": "boss_14"
+},
+"boss_15": {
+"c": 4,
+"i": 0,
+"n": 16,
+"px": 256,
+"s": "boss_15"
+},
+"boss_2": {
+"c": 4,
+"i": 0,
+"n": 16,
+"px": 256,
+"s": "boss_2"
+},
+"boss_3": {
+"c": 4,
+"i": 0,
+"n": 16,
+"px": 256,
+"s": "boss_3"
+},
+"boss_4": {
+"c": 4,
+"i": 0,
+"n": 16,
+"px": 256,
+"s": "boss_4"
+},
+"boss_5": {
+"c": 4,
+"i": 0,
+"n": 16,
+"px": 256,
+"s": "boss_5"
+},
+"boss_6": {
+"c": 4,
+"i": 0,
+"n": 16,
+"px": 256,
+"s": "boss_6"
+},
+"boss_7": {
+"c": 4,
+"i": 0,
+"n": 16,
+"px": 256,
+"s": "boss_7"
+},
+"boss_8": {
+"c": 4,
+"i": 0,
+"n": 16,
+"px": 256,
+"s": "boss_8"
+},
+"boss_9": {
+"c": 4,
+"i": 0,
+"n": 16,
+"px": 256,
+"s": "boss_9"
+},
+"boss_backrooms": {
+"c": 4,
+"i": 0,
+"n": 16,
+"px": 256,
+"s": "boss_backrooms"
+},
+"boss_blocklands": {
+"c": 4,
+"i": 0,
+"n": 16,
+"px": 256,
+"s": "boss_blocklands"
+},
+"boss_brainrot": {
+"c": 4,
+"i": 0,
+"n": 16,
+"px": 256,
+"s": "boss_brainrot"
+},
+"boss_gloomy": {
+"c": 4,
+"i": 0,
+"n": 16,
+"px": 256,
+"s": "boss_gloomy"
+},
+"boss_obby": {
+"c": 4,
+"i": 0,
+"n": 16,
+"px": 256,
+"s": "boss_obby"
+},
+"boss_orbit": {
+"c": 4,
+"i": 0,
+"n": 16,
+"px": 256,
+"s": "boss_orbit"
+},
+"boss_pixel": {
+"c": 4,
+"i": 0,
+"n": 16,
+"px": 256,
+"s": "boss_pixel"
+},
+"cart_cosmic": {
+"c": 8,
+"i": 0,
+"n": 8,
+"px": 128,
+"s": "board_1"
+},
+"cart_diamond": {
+"c": 8,
+"i": 8,
+"n": 8,
+"px": 128,
+"s": "board_1"
+},
+"cart_gold": {
+"c": 8,
+"i": 16,
+"n": 8,
+"px": 128,
+"s": "board_1"
+},
+"cart_iron": {
+"c": 8,
+"i": 24,
+"n": 8,
+"px": 128,
+"s": "board_1"
+},
+"cart_rainbow": {
+"c": 8,
+"i": 32,
+"n": 8,
+"px": 128,
+"s": "board_1"
+},
+"cart_stone": {
+"c": 8,
+"i": 40,
+"n": 8,
+"px": 128,
+"s": "board_1"
+},
+"cart_wood": {
+"c": 8,
+"i": 48,
+"n": 8,
+"px": 128,
+"s": "board_1"
+},
+"chest": {
+"c": 8,
+"i": 0,
+"n": 8,
+"px": 128,
+"s": "things_1"
+},
+"chest_boss": {
+"c": 8,
+"i": 8,
+"n": 8,
+"px": 128,
+"s": "things_1"
+},
+"crate_backrooms": {
+"c": 8,
+"i": 0,
+"n": 8,
+"px": 128,
+"s": "crates_1"
+},
+"crate_blocklands": {
+"c": 8,
+"i": 8,
+"n": 8,
+"px": 128,
+"s": "crates_1"
+},
+"crate_brainrot": {
+"c": 8,
+"i": 16,
+"n": 8,
+"px": 128,
+"s": "crates_1"
+},
+"crate_cosmic": {
+"c": 8,
+"i": 24,
+"n": 8,
+"px": 128,
+"s": "crates_1"
+},
+"crate_frost": {
+"c": 8,
+"i": 32,
+"n": 8,
+"px": 128,
+"s": "crates_1"
+},
+"crate_gem": {
+"c": 8,
+"i": 40,
+"n": 8,
+"px": 128,
+"s": "crates_1"
+},
+"crate_golden": {
+"c": 8,
+"i": 48,
+"n": 8,
+"px": 128,
+"s": "crates_1"
+},
+"crate_miner": {
+"c": 8,
+"i": 56,
+"n": 8,
+"px": 128,
+"s": "crates_1"
+},
+"crate_obby": {
+"c": 8,
+"i": 0,
+"n": 8,
+"px": 128,
+"s": "crates_2"
+},
+"crate_orbit": {
+"c": 8,
+"i": 8,
+"n": 8,
+"px": 128,
+"s": "crates_2"
+},
+"crate_pixel": {
+"c": 8,
+"i": 16,
+"n": 8,
+"px": 128,
+"s": "crates_2"
+},
+"crate_stardust": {
+"c": 8,
+"i": 24,
+"n": 8,
+"px": 128,
+"s": "crates_2"
+},
+"crate_vault": {
+"c": 8,
+"i": 32,
+"n": 8,
+"px": 128,
+"s": "crates_2"
+},
+"crate_void": {
+"c": 8,
+"i": 40,
+"n": 8,
+"px": 128,
+"s": "crates_2"
+},
+"critter_banana": {
+"c": 8,
+"i": 40,
+"n": 8,
+"px": 128,
+"s": "things_1"
+},
+"critter_buddy": {
+"c": 8,
+"i": 48,
+"n": 8,
+"px": 128,
+"s": "things_1"
+},
+"critter_cubebee": {
+"c": 8,
+"i": 56,
+"n": 8,
+"px": 128,
+"s": "things_1"
+},
+"critter_cubeslime": {
+"c": 8,
+"i": 0,
+"n": 8,
+"px": 128,
+"s": "things_2"
+},
+"critter_cup": {
+"c": 8,
+"i": 8,
+"n": 8,
+"px": 128,
+"s": "things_2"
+},
+"critter_rock": {
+"c": 8,
+"i": 16,
+"n": 8,
+"px": 128,
+"s": "things_2"
+},
+"critter_superstar": {
+"c": 8,
+"i": 24,
+"n": 8,
+"px": 128,
+"s": "things_2"
+},
+"critter_ufo": {
+"c": 8,
+"i": 32,
+"n": 8,
+"px": 128,
+"s": "things_2"
+},
+"egg_basic": {
+"c": 8,
+"i": 48,
+"n": 8,
+"px": 128,
+"s": "crates_2"
+},
+"egg_cosmic": {
+"c": 8,
+"i": 56,
+"n": 8,
+"px": 128,
+"s": "crates_2"
+},
+"egg_gem": {
+"c": 8,
+"i": 0,
+"n": 8,
+"px": 128,
+"s": "crates_3"
+},
+"egg_magma": {
+"c": 8,
+"i": 8,
+"n": 8,
+"px": 128,
+"s": "crates_3"
+},
+"egg_snow": {
+"c": 8,
+"i": 16,
+"n": 8,
+"px": 128,
+"s": "crates_3"
+},
+"egg_spotted": {
+"c": 8,
+"i": 24,
+"n": 8,
+"px": 128,
+"s": "crates_3"
+},
+"egg_star": {
+"c": 8,
+"i": 32,
+"n": 8,
+"px": 128,
+"s": "crates_3"
+},
+"entity": {
+"c": 8,
+"i": 48,
+"n": 8,
+"px": 128,
+"s": "things_2"
+},
+"eye_pupil": {
+"c": 10,
+"i": 22,
+"n": 1,
+"px": 102,
+"s": "bits_1"
+},
+"eye_shut": {
+"c": 10,
+"i": 23,
+"n": 1,
+"px": 102,
+"s": "bits_1"
+},
+"eye_white": {
+"c": 10,
+"i": 24,
+"n": 1,
+"px": 102,
+"s": "bits_1"
+},
+"gift_box": {
+"c": 8,
+"i": 56,
+"n": 8,
+"px": 128,
+"s": "things_2"
+},
+"goblin": {
+"c": 8,
+"i": 24,
+"n": 8,
+"px": 128,
+"s": "things_1"
+},
+"icon_ascend": {
+"c": 12,
+"i": 0,
+"n": 8,
+"px": 85,
+"s": "icons_1"
+},
+"icon_auto": {
+"c": 12,
+"i": 8,
+"n": 8,
+"px": 85,
+"s": "icons_1"
+},
+"icon_calendar": {
+"c": 12,
+"i": 16,
+"n": 8,
+"px": 85,
+"s": "icons_1"
+},
+"icon_check": {
+"c": 12,
+"i": 24,
+"n": 8,
+"px": 85,
+"s": "icons_1"
+},
+"icon_clover": {
+"c": 12,
+"i": 32,
+"n": 8,
+"px": 85,
+"s": "icons_1"
+},
+"icon_coin": {
+"c": 12,
+"i": 40,
+"n": 8,
+"px": 85,
+"s": "icons_1"
+},
+"icon_coinboost": {
+"c": 12,
+"i": 48,
+"n": 8,
+"px": 85,
+"s": "icons_1"
+},
+"icon_daily": {
+"c": 12,
+"i": 56,
+"n": 8,
+"px": 85,
+"s": "icons_1"
+},
+"icon_dex": {
+"c": 12,
+"i": 64,
+"n": 8,
+"px": 85,
+"s": "icons_1"
+},
+"icon_dig": {
+"c": 12,
+"i": 72,
+"n": 8,
+"px": 85,
+"s": "icons_1"
+},
+"icon_fever": {
+"c": 12,
+"i": 80,
+"n": 8,
+"px": 85,
+"s": "icons_1"
+},
+"icon_firstclear": {
+"c": 12,
+"i": 88,
+"n": 8,
+"px": 85,
+"s": "icons_1"
+},
+"icon_flake": {
+"c": 12,
+"i": 96,
+"n": 8,
+"px": 85,
+"s": "icons_1"
+},
+"icon_gear": {
+"c": 12,
+"i": 104,
+"n": 8,
+"px": 85,
+"s": "icons_1"
+},
+"icon_gem": {
+"c": 12,
+"i": 112,
+"n": 8,
+"px": 85,
+"s": "icons_1"
+},
+"icon_gemboost": {
+"c": 12,
+"i": 120,
+"n": 8,
+"px": 85,
+"s": "icons_1"
+},
+"icon_gift": {
+"c": 12,
+"i": 128,
+"n": 8,
+"px": 85,
+"s": "icons_1"
+},
+"icon_goals": {
+"c": 12,
+"i": 136,
+"n": 8,
+"px": 85,
+"s": "icons_1"
+},
+"icon_help": {
+"c": 12,
+"i": 0,
+"n": 8,
+"px": 85,
+"s": "icons_2"
+},
+"icon_invite": {
+"c": 12,
+"i": 8,
+"n": 8,
+"px": 85,
+"s": "icons_2"
+},
+"icon_lock": {
+"c": 12,
+"i": 16,
+"n": 8,
+"px": 85,
+"s": "icons_2"
+},
+"icon_luckboost": {
+"c": 12,
+"i": 24,
+"n": 8,
+"px": 85,
+"s": "icons_2"
+},
+"icon_overdrive": {
+"c": 12,
+"i": 32,
+"n": 8,
+"px": 85,
+"s": "icons_2"
+},
+"icon_pass": {
+"c": 12,
+"i": 40,
+"n": 8,
+"px": 85,
+"s": "icons_2"
+},
+"icon_pets": {
+"c": 12,
+"i": 48,
+"n": 8,
+"px": 85,
+"s": "icons_2"
+},
+"icon_play": {
+"c": 12,
+"i": 56,
+"n": 8,
+"px": 85,
+"s": "icons_2"
+},
+"icon_plus": {
+"c": 12,
+"i": 64,
+"n": 8,
+"px": 85,
+"s": "icons_2"
+},
+"icon_quest": {
+"c": 12,
+"i": 72,
+"n": 8,
+"px": 85,
+"s": "icons_2"
+},
+"icon_rebirth": {
+"c": 12,
+"i": 80,
+"n": 8,
+"px": 85,
+"s": "icons_2"
+},
+"icon_skills": {
+"c": 12,
+"i": 88,
+"n": 8,
+"px": 85,
+"s": "icons_2"
+},
+"icon_skip": {
+"c": 12,
+"i": 96,
+"n": 8,
+"px": 85,
+"s": "icons_2"
+},
+"icon_spin": {
+"c": 12,
+"i": 104,
+"n": 8,
+"px": 85,
+"s": "icons_2"
+},
+"icon_store": {
+"c": 12,
+"i": 112,
+"n": 8,
+"px": 85,
+"s": "icons_2"
+},
+"icon_trails": {
+"c": 12,
+"i": 120,
+"n": 8,
+"px": 85,
+"s": "icons_2"
+},
+"icon_trophy": {
+"c": 12,
+"i": 128,
+"n": 8,
+"px": 85,
+"s": "icons_2"
+},
+"icon_vip": {
+"c": 12,
+"i": 136,
+"n": 8,
+"px": 85,
+"s": "icons_2"
+},
+"icon_x2": {
+"c": 12,
+"i": 0,
+"n": 8,
+"px": 85,
+"s": "icons_3"
+},
+"lucky_star": {
+"c": 8,
+"i": 16,
+"n": 8,
+"px": 128,
+"s": "things_1"
+},
+"nug_almond": {
+"c": 10,
+"i": 0,
+"n": 1,
+"px": 102,
+"s": "bits_1"
+},
+"nug_bananino": {
+"c": 10,
+"i": 1,
+"n": 1,
+"px": 102,
+"s": "bits_1"
+},
+"nug_bolt": {
+"c": 10,
+"i": 2,
+"n": 1,
+"px": 102,
+"s": "bits_1"
+},
+"nug_brick": {
+"c": 10,
+"i": 3,
+"n": 1,
+"px": 102,
+"s": "bits_1"
+},
+"nug_candy": {
+"c": 10,
+"i": 4,
+"n": 1,
+"px": 102,
+"s": "bits_1"
+},
+"nug_cash": {
+"c": 10,
+"i": 5,
+"n": 1,
+"px": 102,
+"s": "bits_1"
+},
+"nug_diamond": {
+"c": 10,
+"i": 6,
+"n": 1,
+"px": 102,
+"s": "bits_1"
+},
+"nug_fire": {
+"c": 10,
+"i": 7,
+"n": 1,
+"px": 102,
+"s": "bits_1"
+},
+"nug_galaxy": {
+"c": 10,
+"i": 8,
+"n": 1,
+"px": 102,
+"s": "bits_1"
+},
+"nug_goldbar": {
+"c": 10,
+"i": 9,
+"n": 1,
+"px": 102,
+"s": "bits_1"
+},
+"nug_grass": {
+"c": 10,
+"i": 10,
+"n": 1,
+"px": 102,
+"s": "bits_1"
+},
+"nug_gummy": {
+"c": 10,
+"i": 11,
+"n": 1,
+"px": 102,
+"s": "bits_1"
+},
+"nug_heart": {
+"c": 10,
+"i": 12,
+"n": 1,
+"px": 102,
+"s": "bits_1"
+},
+"nug_pixelcoin": {
+"c": 10,
+"i": 13,
+"n": 1,
+"px": 102,
+"s": "bits_1"
+},
+"nug_pizza": {
+"c": 10,
+"i": 14,
+"n": 1,
+"px": 102,
+"s": "bits_1"
+},
+"nug_planet": {
+"c": 10,
+"i": 15,
+"n": 1,
+"px": 102,
+"s": "bits_1"
+},
+"nug_rainbow": {
+"c": 10,
+"i": 16,
+"n": 1,
+"px": 102,
+"s": "bits_1"
+},
+"nug_skull": {
+"c": 10,
+"i": 17,
+"n": 1,
+"px": 102,
+"s": "bits_1"
+},
+"nug_snowball": {
+"c": 10,
+"i": 18,
+"n": 1,
+"px": 102,
+"s": "bits_1"
+},
+"nug_tinyduck": {
+"c": 10,
+"i": 19,
+"n": 1,
+"px": 102,
+"s": "bits_1"
+},
+"nug_trophy": {
+"c": 10,
+"i": 20,
+"n": 1,
+"px": 102,
+"s": "bits_1"
+},
+"nug_void": {
+"c": 10,
+"i": 21,
+"n": 1,
+"px": 102,
+"s": "bits_1"
+},
+"nugget": {
+"c": 8,
+"i": 32,
+"n": 8,
+"px": 128,
+"s": "ores_3"
+},
+"ore_amethyst": {
+"c": 8,
+"i": 0,
+"n": 8,
+"px": 128,
+"s": "ores_1"
+},
+"ore_bubblegum": {
+"c": 8,
+"i": 8,
+"n": 8,
+"px": 128,
+"s": "ores_1"
+},
+"ore_chronium": {
+"c": 8,
+"i": 16,
+"n": 8,
+"px": 128,
+"s": "ores_1"
+},
+"ore_coal": {
+"c": 8,
+"i": 24,
+"n": 8,
+"px": 128,
+"s": "ores_1"
+},
+"ore_copper": {
+"c": 8,
+"i": 32,
+"n": 8,
+"px": 128,
+"s": "ores_1"
+},
+"ore_diamond": {
+"c": 8,
+"i": 40,
+"n": 8,
+"px": 128,
+"s": "ores_1"
+},
+"ore_emerald": {
+"c": 8,
+"i": 48,
+"n": 8,
+"px": 128,
+"s": "ores_1"
+},
+"ore_gold": {
+"c": 8,
+"i": 56,
+"n": 8,
+"px": 128,
+"s": "ores_1"
+},
+"ore_infinitite": {
+"c": 8,
+"i": 0,
+"n": 8,
+"px": 128,
+"s": "ores_2"
+},
+"ore_iron": {
+"c": 8,
+"i": 8,
+"n": 8,
+"px": 128,
+"s": "ores_2"
+},
+"ore_mythril": {
+"c": 8,
+"i": 16,
+"n": 8,
+"px": 128,
+"s": "ores_2"
+},
+"ore_obsidian": {
+"c": 8,
+"i": 24,
+"n": 8,
+"px": 128,
+"s": "ores_2"
+},
+"ore_omeganite": {
+"c": 8,
+"i": 32,
+"n": 8,
+"px": 128,
+"s": "ores_2"
+},
+"ore_prismite": {
+"c": 8,
+"i": 40,
+"n": 8,
+"px": 128,
+"s": "ores_2"
+},
+"ore_robotium": {
+"c": 8,
+"i": 48,
+"n": 8,
+"px": 128,
+"s": "ores_2"
+},
+"ore_ruby": {
+"c": 8,
+"i": 56,
+"n": 8,
+"px": 128,
+"s": "ores_2"
+},
+"ore_sapphire": {
+"c": 8,
+"i": 0,
+"n": 8,
+"px": 128,
+"s": "ores_3"
+},
+"ore_starstone": {
+"c": 8,
+"i": 8,
+"n": 8,
+"px": 128,
+"s": "ores_3"
+},
+"ore_stone": {
+"c": 8,
+"i": 16,
+"n": 8,
+"px": 128,
+"s": "ores_3"
+},
+"ore_voidcrystal": {
+"c": 8,
+"i": 24,
+"n": 8,
+"px": 128,
+"s": "ores_3"
+},
+"peg_checkpoint": {
+"c": 8,
+"i": 40,
+"n": 8,
+"px": 128,
+"s": "ores_3"
+},
+"peg_lava": {
+"c": 8,
+"i": 48,
+"n": 8,
+"px": 128,
+"s": "ores_3"
+},
+"peg_qblock": {
+"c": 8,
+"i": 56,
+"n": 8,
+"px": 128,
+"s": "ores_3"
+},
+"peg_tnt": {
+"c": 8,
+"i": 0,
+"n": 8,
+"px": 128,
+"s": "ores_4"
+},
+"pet_angelbunny": {
+"c": 8,
+"i": 0,
+"n": 8,
+"px": 128,
+"s": "pets_1"
+},
+"pet_astropup": {
+"c": 8,
+"i": 8,
+"n": 8,
+"px": 128,
+"s": "pets_1"
+},
+"pet_auroramoose": {
+"c": 8,
+"i": 16,
+"n": 8,
+"px": 128,
+"s": "pets_1"
+},
+"pet_blockpup": {
+"c": 8,
+"i": 24,
+"n": 8,
+"px": 128,
+"s": "pets_1"
+},
+"pet_cartcat": {
+"c": 8,
+"i": 32,
+"n": 8,
+"px": 128,
+"s": "pets_1"
+},
+"pet_champcorgi": {
+"c": 8,
+"i": 40,
+"n": 8,
+"px": 128,
+"s": "pets_1"
+},
+"pet_cloverbun": {
+"c": 8,
+"i": 48,
+"n": 8,
+"px": 128,
+"s": "pets_1"
+},
+"pet_cocoaotter": {
+"c": 8,
+"i": 56,
+"n": 8,
+"px": 128,
+"s": "pets_1"
+},
+"pet_confettipenguin": {
+"c": 8,
+"i": 0,
+"n": 8,
+"px": 128,
+"s": "pets_2"
+},
+"pet_cosmicwhale": {
+"c": 8,
+"i": 8,
+"n": 8,
+"px": 128,
+"s": "pets_2"
+},
+"pet_crystalowl": {
+"c": 8,
+"i": 16,
+"n": 8,
+"px": 128,
+"s": "pets_2"
+},
+"pet_discosloth": {
+"c": 8,
+"i": 24,
+"n": 8,
+"px": 128,
+"s": "pets_2"
+},
+"pet_drillmole": {
+"c": 8,
+"i": 32,
+"n": 8,
+"px": 128,
+"s": "pets_2"
+},
+"pet_duckling": {
+"c": 8,
+"i": 40,
+"n": 8,
+"px": 128,
+"s": "pets_2"
+},
+"pet_dustbat": {
+"c": 8,
+"i": 48,
+"n": 8,
+"px": 128,
+"s": "pets_2"
+},
+"pet_frostbear": {
+"c": 8,
+"i": 56,
+"n": 8,
+"px": 128,
+"s": "pets_2"
+},
+"pet_frostyeti": {
+"c": 8,
+"i": 0,
+"n": 8,
+"px": 128,
+"s": "pets_3"
+},
+"pet_gemfox": {
+"c": 8,
+"i": 8,
+"n": 8,
+"px": 128,
+"s": "pets_3"
+},
+"pet_gemgecko": {
+"c": 8,
+"i": 16,
+"n": 8,
+"px": 128,
+"s": "pets_3"
+},
+"pet_glitchcat": {
+"c": 8,
+"i": 24,
+"n": 8,
+"px": 128,
+"s": "pets_3"
+},
+"pet_goldhamster": {
+"c": 8,
+"i": 32,
+"n": 8,
+"px": 128,
+"s": "pets_3"
+},
+"pet_infinitaxolotl": {
+"c": 8,
+"i": 40,
+"n": 8,
+"px": 128,
+"s": "pets_3"
+},
+"pet_jumpycube": {
+"c": 8,
+"i": 48,
+"n": 8,
+"px": 128,
+"s": "pets_3"
+},
+"pet_liminalmoth": {
+"c": 8,
+"i": 56,
+"n": 8,
+"px": 128,
+"s": "pets_3"
+},
+"pet_magmapig": {
+"c": 8,
+"i": 0,
+"n": 8,
+"px": 128,
+"s": "pets_4"
+},
+"pet_midasmole": {
+"c": 8,
+"i": 8,
+"n": 8,
+"px": 128,
+"s": "pets_4"
+},
+"pet_minecrow": {
+"c": 8,
+"i": 16,
+"n": 8,
+"px": 128,
+"s": "pets_4"
+},
+"pet_mittenmouse": {
+"c": 8,
+"i": 24,
+"n": 8,
+"px": 128,
+"s": "pets_4"
+},
+"pet_neondragon": {
+"c": 8,
+"i": 32,
+"n": 8,
+"px": 128,
+"s": "pets_4"
+},
+"pet_noodlenewt": {
+"c": 8,
+"i": 40,
+"n": 8,
+"px": 128,
+"s": "pets_4"
+},
+"pet_pebblepup": {
+"c": 8,
+"i": 48,
+"n": 8,
+"px": 128,
+"s": "pets_4"
+},
+"pet_pixelbat": {
+"c": 8,
+"i": 56,
+"n": 8,
+"px": 128,
+"s": "pets_4"
+},
+"pet_prismphoenix": {
+"c": 8,
+"i": 0,
+"n": 8,
+"px": 128,
+"s": "pets_5"
+},
+"pet_rainbowcorn": {
+"c": 8,
+"i": 8,
+"n": 8,
+"px": 128,
+"s": "pets_5"
+},
+"pet_rockcrab": {
+"c": 8,
+"i": 16,
+"n": 8,
+"px": 128,
+"s": "pets_5"
+},
+"pet_seasongriffin": {
+"c": 8,
+"i": 24,
+"n": 8,
+"px": 128,
+"s": "pets_5"
+},
+"pet_snowseal": {
+"c": 8,
+"i": 32,
+"n": 8,
+"px": 128,
+"s": "pets_5"
+},
+"pet_stardrake": {
+"c": 8,
+"i": 40,
+"n": 8,
+"px": 128,
+"s": "pets_5"
+},
+"pet_starjelly": {
+"c": 8,
+"i": 48,
+"n": 8,
+"px": 128,
+"s": "pets_5"
+},
+"pet_sunlion": {
+"c": 8,
+"i": 56,
+"n": 8,
+"px": 128,
+"s": "pets_5"
+},
+"pet_thunderyak": {
+"c": 8,
+"i": 0,
+"n": 8,
+"px": 128,
+"s": "pets_6"
+},
+"pet_tickettoad": {
+"c": 8,
+"i": 8,
+"n": 8,
+"px": 128,
+"s": "pets_6"
+},
+"pet_voidsquid": {
+"c": 8,
+"i": 16,
+"n": 8,
+"px": 128,
+"s": "pets_6"
+},
+"pet_voidwisp": {
+"c": 8,
+"i": 24,
+"n": 8,
+"px": 128,
+"s": "pets_6"
+},
+"pick_chrono": {
+"c": 8,
+"i": 0,
+"n": 8,
+"px": 128,
+"s": "picks_1"
+},
+"pick_cosmic": {
+"c": 8,
+"i": 8,
+"n": 8,
+"px": 128,
+"s": "picks_1"
+},
+"pick_diamond": {
+"c": 8,
+"i": 16,
+"n": 8,
+"px": 128,
+"s": "picks_1"
+},
+"pick_dragon": {
+"c": 8,
+"i": 24,
+"n": 8,
+"px": 128,
+"s": "picks_1"
+},
+"pick_golden": {
+"c": 8,
+"i": 32,
+"n": 8,
+"px": 128,
+"s": "picks_1"
+},
+"pick_infinity": {
+"c": 8,
+"i": 40,
+"n": 8,
+"px": 128,
+"s": "picks_1"
+},
+"pick_iron": {
+"c": 8,
+"i": 48,
+"n": 8,
+"px": 128,
+"s": "picks_1"
+},
+"pick_mythril": {
+"c": 8,
+"i": 56,
+"n": 8,
+"px": 128,
+"s": "picks_1"
+},
+"pick_omega": {
+"c": 8,
+"i": 0,
+"n": 8,
+"px": 128,
+"s": "picks_2"
+},
+"pick_plasma": {
+"c": 8,
+"i": 8,
+"n": 8,
+"px": 128,
+"s": "picks_2"
+},
+"pick_rainbow": {
+"c": 8,
+"i": 16,
+"n": 8,
+"px": 128,
+"s": "picks_2"
+},
+"pick_starforged": {
+"c": 8,
+"i": 24,
+"n": 8,
+"px": 128,
+"s": "picks_2"
+},
+"pick_stone": {
+"c": 8,
+"i": 32,
+"n": 8,
+"px": 128,
+"s": "picks_2"
+},
+"pick_void": {
+"c": 8,
+"i": 40,
+"n": 8,
+"px": 128,
+"s": "picks_2"
+},
+"pick_wooden": {
+"c": 8,
+"i": 48,
+"n": 8,
+"px": 128,
+"s": "picks_2"
+},
+"pinata": {
+"c": 8,
+"i": 32,
+"n": 8,
+"px": 128,
+"s": "things_1"
+},
+"relic_astroaxe": {
+"c": 10,
+"i": 0,
+"n": 8,
+"px": 102,
+"s": "relics_1"
+},
+"relic_auroraaxe": {
+"c": 10,
+"i": 8,
+"n": 8,
+"px": 102,
+"s": "relics_1"
+},
+"relic_baguette": {
+"c": 10,
+"i": 16,
+"n": 8,
+"px": 102,
+"s": "relics_1"
+},
+"relic_banana": {
+"c": 10,
+"i": 24,
+"n": 8,
+"px": 102,
+"s": "relics_1"
+},
+"relic_banhammer": {
+"c": 10,
+"i": 32,
+"n": 8,
+"px": 102,
+"s": "relics_1"
+},
+"relic_blackhole": {
+"c": 10,
+"i": 40,
+"n": 8,
+"px": 102,
+"s": "relics_1"
+},
+"relic_bolt": {
+"c": 10,
+"i": 48,
+"n": 8,
+"px": 102,
+"s": "relics_1"
+},
+"relic_bone": {
+"c": 10,
+"i": 56,
+"n": 8,
+"px": 102,
+"s": "relics_1"
+},
+"relic_cactus": {
+"c": 10,
+"i": 64,
+"n": 8,
+"px": 102,
+"s": "relics_1"
+},
+"relic_candy": {
+"c": 10,
+"i": 72,
+"n": 8,
+"px": 102,
+"s": "relics_1"
+},
+"relic_croc": {
+"c": 10,
+"i": 80,
+"n": 8,
+"px": 102,
+"s": "relics_1"
+},
+"relic_crystal": {
+"c": 10,
+"i": 88,
+"n": 8,
+"px": 102,
+"s": "relics_1"
+},
+"relic_crystalknife": {
+"c": 10,
+"i": 0,
+"n": 8,
+"px": 102,
+"s": "relics_2"
+},
+"relic_cubesword": {
+"c": 10,
+"i": 8,
+"n": 8,
+"px": 102,
+"s": "relics_2"
+},
+"relic_cutlass": {
+"c": 10,
+"i": 16,
+"n": 8,
+"px": 102,
+"s": "relics_2"
+},
+"relic_dartgun": {
+"c": 10,
+"i": 24,
+"n": 8,
+"px": 102,
+"s": "relics_2"
+},
+"relic_dragonkatana": {
+"c": 10,
+"i": 32,
+"n": 8,
+"px": 102,
+"s": "relics_2"
+},
+"relic_drill": {
+"c": 10,
+"i": 40,
+"n": 8,
+"px": 102,
+"s": "relics_2"
+},
+"relic_duck": {
+"c": 10,
+"i": 48,
+"n": 8,
+"px": 102,
+"s": "relics_2"
+},
+"relic_exitsign": {
+"c": 10,
+"i": 56,
+"n": 8,
+"px": 102,
+"s": "relics_2"
+},
+"relic_fang": {
+"c": 10,
+"i": 64,
+"n": 8,
+"px": 102,
+"s": "relics_2"
+},
+"relic_fish": {
+"c": 10,
+"i": 72,
+"n": 8,
+"px": 102,
+"s": "relics_2"
+},
+"relic_flag": {
+"c": 10,
+"i": 80,
+"n": 8,
+"px": 102,
+"s": "relics_2"
+},
+"relic_foamsword": {
+"c": 10,
+"i": 88,
+"n": 8,
+"px": 102,
+"s": "relics_2"
+},
+"relic_frost": {
+"c": 10,
+"i": 0,
+"n": 8,
+"px": 102,
+"s": "relics_3"
+},
+"relic_galaxy": {
+"c": 10,
+"i": 8,
+"n": 8,
+"px": 102,
+"s": "relics_3"
+},
+"relic_gingerhammer": {
+"c": 10,
+"i": 16,
+"n": 8,
+"px": 102,
+"s": "relics_3"
+},
+"relic_gravhammer": {
+"c": 10,
+"i": 24,
+"n": 8,
+"px": 102,
+"s": "relics_3"
+},
+"relic_handcannon": {
+"c": 10,
+"i": 32,
+"n": 8,
+"px": 102,
+"s": "relics_3"
+},
+"relic_iciclepick": {
+"c": 10,
+"i": 40,
+"n": 8,
+"px": 102,
+"s": "relics_3"
+},
+"relic_karambit": {
+"c": 10,
+"i": 48,
+"n": 8,
+"px": 102,
+"s": "relics_3"
+},
+"relic_katana": {
+"c": 10,
+"i": 56,
+"n": 8,
+"px": 102,
+"s": "relics_3"
+},
+"relic_lamp": {
+"c": 10,
+"i": 64,
+"n": 8,
+"px": 102,
+"s": "relics_3"
+},
+"relic_laserpistol": {
+"c": 10,
+"i": 72,
+"n": 8,
+"px": 102,
+"s": "relics_3"
+},
+"relic_northstar": {
+"c": 10,
+"i": 80,
+"n": 8,
+"px": 102,
+"s": "relics_3"
+},
+"relic_pass_blade": {
+"c": 10,
+"i": 88,
+"n": 8,
+"px": 102,
+"s": "relics_3"
+},
+"relic_pass_karambit": {
+"c": 10,
+"i": 0,
+"n": 8,
+"px": 102,
+"s": "relics_4"
+},
+"relic_pass_pick": {
+"c": 10,
+"i": 8,
+"n": 8,
+"px": 102,
+"s": "relics_4"
+},
+"relic_peppermint": {
+"c": 10,
+"i": 16,
+"n": 8,
+"px": 102,
+"s": "relics_4"
+},
+"relic_phoenix": {
+"c": 10,
+"i": 24,
+"n": 8,
+"px": 102,
+"s": "relics_4"
+},
+"relic_pixelblaster": {
+"c": 10,
+"i": 32,
+"n": 8,
+"px": 102,
+"s": "relics_4"
+},
+"relic_pixelsword": {
+"c": 10,
+"i": 40,
+"n": 8,
+"px": 102,
+"s": "relics_4"
+},
+"relic_pizza": {
+"c": 10,
+"i": 48,
+"n": 8,
+"px": 102,
+"s": "relics_4"
+},
+"relic_plunger": {
+"c": 10,
+"i": 56,
+"n": 8,
+"px": 102,
+"s": "relics_4"
+},
+"relic_rainbowknife": {
+"c": 10,
+"i": 64,
+"n": 8,
+"px": 102,
+"s": "relics_4"
+},
+"relic_raygun": {
+"c": 10,
+"i": 72,
+"n": 8,
+"px": 102,
+"s": "relics_4"
+},
+"relic_saber": {
+"c": 10,
+"i": 80,
+"n": 8,
+"px": 102,
+"s": "relics_4"
+},
+"relic_scythe": {
+"c": 10,
+"i": 88,
+"n": 8,
+"px": 102,
+"s": "relics_4"
+},
+"relic_sneaker": {
+"c": 10,
+"i": 0,
+"n": 8,
+"px": 102,
+"s": "relics_5"
+},
+"relic_snowlauncher": {
+"c": 10,
+"i": 8,
+"n": 8,
+"px": 102,
+"s": "relics_5"
+},
+"relic_spoon": {
+"c": 10,
+"i": 16,
+"n": 8,
+"px": 102,
+"s": "relics_5"
+},
+"relic_tntlauncher": {
+"c": 10,
+"i": 24,
+"n": 8,
+"px": 102,
+"s": "relics_5"
+},
+"relic_toaster": {
+"c": 10,
+"i": 32,
+"n": 8,
+"px": 102,
+"s": "relics_5"
+},
+"relic_waterblaster": {
+"c": 10,
+"i": 40,
+"n": 8,
+"px": 102,
+"s": "relics_5"
+},
+"rig": {
+"c": 8,
+"i": 56,
+"n": 8,
+"px": 128,
+"s": "board_1"
+},
+"rig_fever": {
+"c": 8,
+"i": 0,
+"n": 8,
+"px": 128,
+"s": "board_2"
+},
+"skill_drill": {
+"c": 12,
+"i": 8,
+"n": 8,
+"px": 85,
+"s": "icons_3"
+},
+"skill_goldrush": {
+"c": 12,
+"i": 16,
+"n": 8,
+"px": 85,
+"s": "icons_3"
+},
+"skill_magnet": {
+"c": 12,
+"i": 24,
+"n": 8,
+"px": 85,
+"s": "icons_3"
+},
+"skill_meteor": {
+"c": 12,
+"i": 32,
+"n": 8,
+"px": 85,
+"s": "icons_3"
+},
+"skill_multiball": {
+"c": 12,
+"i": 40,
+"n": 8,
+"px": 85,
+"s": "icons_3"
+},
+"skill_punch": {
+"c": 12,
+"i": 48,
+"n": 8,
+"px": 85,
+"s": "icons_3"
+},
+"skill_warp": {
+"c": 12,
+"i": 56,
+"n": 8,
+"px": 85,
+"s": "icons_3"
+},
+"snowflake": {
+"c": 12,
+"i": 64,
+"n": 8,
+"px": 85,
+"s": "icons_3"
+},
+"ufo": {
+"c": 8,
+"i": 40,
+"n": 8,
+"px": 128,
+"s": "things_2"
+}
+}

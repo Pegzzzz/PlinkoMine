@@ -12,6 +12,7 @@ local Format = require(Shared.Format)
 local Mine = require(Shared.Mine)
 local Style = require(script.Parent.Style)
 local Glyph = require(script.Parent.Glyph)
+local World = require(script.Parent.World)
 
 local make = Style.make
 local label = Style.label
@@ -87,6 +88,7 @@ function UI.new(app)
 		IgnoreGuiInset = true,
 		ResetOnSpawn = false,
 		DisplayOrder = -1,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		Parent = playerGui,
 	})
 	-- the game itself sits below the Roblox top bar so its buttons never cover the coins
@@ -104,19 +106,7 @@ function UI.new(app)
 		Color = ColorSequence.new(C(46, 16, 96), C(8, 4, 26)),
 		Parent = bg,
 	})
-	self.bgWall = Style.image({
-		Size = UDim2.fromScale(1, 1),
-		ScaleType = Enum.ScaleType.Tile,
-		TileSize = UDim2.fromOffset(128, 128),
-		ImageTransparency = 0.9,
-		Parent = bgGui,
-	}, "bg_wall", C(18, 16, 20))
-	self.bgWall.BackgroundTransparency = 1
-	-- the zone scene, big and dimmed, behind everything
-	self.bgScene = Style.image({ Size = UDim2.fromScale(1, 1), ScaleType = Enum.ScaleType.Crop, ImageTransparency = 0.45, Parent = bgGui }, "bg_lobby", C(20, 10, 40))
-	self.bgScene.ResampleMode = Enum.ResamplerMode.Default
-	self.bgScene.BackgroundTransparency = 1
-	self.bgWall.Visible = not Style.imageId("bg_zone_1")
+	self.world = World.new(bgGui)
 
 	local root = make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -183,6 +173,7 @@ function UI:buildBoard(root)
 		Position = UDim2.fromOffset(BOARD_X - 6, BOARD_Y - 6),
 		Size = UDim2.fromOffset(BW + 12, BH + 12),
 		BackgroundColor3 = C(20, 12, 44),
+		BackgroundTransparency = 1, -- the world shows through the glass board
 		Edge = C(200, 110, 255),
 		Parent = root,
 	})
@@ -190,7 +181,7 @@ function UI:buildBoard(root)
 	self.boardFrame = make("Frame", {
 		Position = UDim2.fromOffset(BOARD_X, BOARD_Y),
 		Size = UDim2.fromOffset(BW, BH),
-		BackgroundColor3 = C(0, 0, 0),
+		BackgroundTransparency = 1,
 		Parent = root,
 	})
 	Style.corner(self.boardFrame, 8)
@@ -221,7 +212,7 @@ function UI:buildHud(root)
 	self.dustIcon = Style.image({ Position = UDim2.fromOffset(170, 58), Size = UDim2.fromOffset(26, 26), Parent = box }, "icon_ascend", Colors.gold)
 	self.dustLabel = fit(label({ Position = UDim2.fromOffset(202, 56), Size = UDim2.fromOffset(110, 30), Text = "0", TextSize = 16, TextColor3 = C(255, 240, 150), TextXAlignment = Enum.TextXAlignment.Left, Parent = box }), 22)
 	Glyph.attach(self.dustLabel, 1.8)
-	local xpBack = make("Frame", { Position = UDim2.fromOffset(12, 86), Size = UDim2.fromOffset(COL_W - 24, 16), BackgroundColor3 = C(10, 6, 24), Parent = box })
+	local xpBack = make("Frame", { Position = UDim2.fromOffset(12, 86), Size = UDim2.fromOffset(COL_W - 24, 16), BackgroundColor3 = C(10, 10, 14), Parent = box })
 	Style.corner(xpBack, 8)
 	self.xpFill = make("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = Colors.xp, Parent = xpBack })
 	Style.corner(self.xpFill, 8)
@@ -258,7 +249,7 @@ function UI:buildRightTop(root)
 	Style.stroke(pill, 2, Colors.gold)
 	self.goalIcon = Style.image({ Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(32, 32), Parent = pill }, "icon_goals", Colors.gold)
 	self.goalText = fit(label({ Position = UDim2.fromOffset(44, 4), Size = UDim2.new(1, -52, 0, 18), Text = "", TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left, Parent = pill }), 14)
-	local barBack = make("Frame", { Position = UDim2.fromOffset(44, 26), Size = UDim2.new(1, -52, 0, 10), BackgroundColor3 = C(10, 6, 24), Parent = pill })
+	local barBack = make("Frame", { Position = UDim2.fromOffset(44, 26), Size = UDim2.new(1, -52, 0, 10), BackgroundColor3 = C(10, 10, 14), Parent = pill })
 	Style.corner(barBack, 5)
 	self.goalFill = make("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = Colors.gold, Parent = barBack })
 	Style.corner(self.goalFill, 5)
@@ -449,7 +440,7 @@ function UI:buildColumns(root)
 	for id in self.sections do
 		self:paintSection(id)
 	end
-	self:setTab("grow")
+	self:setTab("grow", true) -- starts folded: the board and the world get the space
 end
 
 -- tab bar above the right column: only that tab's sections are shown
@@ -460,7 +451,7 @@ function UI:buildTabs(root)
 	for _, t in RIGHT_TABS do
 		local btn = make("TextButton", { Size = UDim2.new(1 / #RIGHT_TABS, -4, 1, 0), Text = "", AutoButtonColor = false, BackgroundColor3 = Colors.panel, Parent = bar })
 		Style.corner(btn, 8)
-		local stroke = Style.stroke(btn, 2.5, t.color)
+		local stroke = Style.stroke(btn, 1.5, t.color:Lerp(Colors.panelLight, 0.5))
 		Style.image({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 2), Size = UDim2.fromOffset(22, 22), Parent = btn }, t.icon, t.color)
 		label({ Position = UDim2.fromOffset(0, 24), Size = UDim2.new(1, 0, 0, 16), Text = t.name, TextSize = 8, TextColor3 = t.color, Parent = btn })
 		local dot = make("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 3, 0, -3), Size = UDim2.fromOffset(14, 14), BackgroundColor3 = Colors.red, Visible = false, ZIndex = 3, Parent = btn })
@@ -489,7 +480,7 @@ function UI:setTab(id, noAuto)
 	end
 	for tid, t in self.tabs do
 		t.btn.BackgroundColor3 = tid == id and Style.darken(t.def.color, 0.45) or Colors.panel
-		t.stroke.Thickness = tid == id and 3.5 or 2
+		t.stroke.Thickness = tid == id and 2.5 or 1.5
 	end
 	self.rightCol.CanvasPosition = Vector2.new(0, 0)
 	if not anyOpen and first and not noAuto then
@@ -504,9 +495,9 @@ function UI:buildSection(sec, order)
 	local holder = make("Frame", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = order, Parent = parent })
 	list(holder, 4)
 	local header = make("TextButton", { Size = UDim2.new(1, 0, 0, 40), Text = "", AutoButtonColor = false, BackgroundColor3 = Colors.panel, LayoutOrder = 0, Parent = holder })
-	Style.corner(header, 10)
-	local stroke = make("UIStroke", { Thickness = 3, Color = sec.color, Transparency = 0.15, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = header })
-	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(C(255, 255, 255), C(170, 160, 200)), Parent = header })
+	Style.corner(header, 6)
+	local stroke = make("UIStroke", { Thickness = 1.5, Color = sec.color:Lerp(Colors.panelLight, 0.45), Transparency = 0.2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = header })
+	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(C(255, 255, 255), C(176, 176, 184)), Parent = header })
 	Style.image({ Position = UDim2.fromOffset(8, 5), Size = UDim2.fromOffset(30, 30), Parent = header }, sec.icon, sec.color)
 	Glyph.attach(label({ AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 46, 0.5, 0), Size = UDim2.new(1, -100, 0, 22), Text = sec.name, TextSize = 13, TextColor3 = sec.color, TextXAlignment = Enum.TextXAlignment.Left, Parent = header }), 2.1)
 	local arrow = label({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(24, 24), Text = "+", TextSize = 18, Parent = header })
@@ -522,10 +513,10 @@ function UI:buildSection(sec, order)
 		self:toggle(sec.id)
 	end)
 	header.MouseEnter:Connect(function()
-		stroke.Thickness = 4
+		stroke.Thickness = 2.5
 	end)
 	header.MouseLeave:Connect(function()
-		stroke.Thickness = 3
+		stroke.Thickness = 1.5
 	end)
 	self.sections[sec.id] = { def = sec, holder = holder, header = header, body = body, arrow = arrow, badge = badge, badgeScale = badgeScale, stroke = stroke, column = parent }
 end
@@ -688,7 +679,7 @@ local function cartName(k)
 	local side = k < (Config.Board.Carts + 1) / 2 and "LEFT" or "RIGHT"
 	if e == 0 then
 		return "MIDDLE CART"
-	elseif e >= 6 then
+	elseif e >= (Config.Board.Carts - 1) / 2 then
 		return side .. " CORNER CART"
 	end
 	return side .. " CART " .. e
@@ -1072,7 +1063,7 @@ function UI:buildGoals()
 		local row = rowFrame(p, 50, i)
 		fit(label({ Position = UDim2.fromOffset(10, 5), Size = UDim2.new(1, -120, 0, 16), Text = g.name, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left, Parent = row }), 13)
 		fit(label({ Position = UDim2.fromOffset(10, 21), Size = UDim2.new(1, -120, 0, 12), Text = g.desc, TextSize = 7, TextColor3 = Colors.textDim, TextXAlignment = Enum.TextXAlignment.Left, Parent = row }), 10)
-		local back = make("Frame", { Position = UDim2.fromOffset(10, 37), Size = UDim2.new(1, -120, 0, 7), BackgroundColor3 = C(10, 6, 24), Parent = row })
+		local back = make("Frame", { Position = UDim2.fromOffset(10, 37), Size = UDim2.new(1, -120, 0, 7), BackgroundColor3 = C(10, 10, 14), Parent = row })
 		Style.corner(back, 4)
 		local fill = make("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = Colors.gold, Parent = back })
 		Style.corner(fill, 4)
@@ -1400,12 +1391,15 @@ function UI:refresh()
 	self.zoneLabel.Text = "ZONE " .. st.zone .. ": " .. z.name
 	self.zoneLabel.TextColor3 = Style.lighten(z.tint, 0.3)
 	self.zoneBox:FindFirstChildOfClass("UIStroke").Color = z.tint
-	self.boardEdge.Color = z.tint
+	self.boardEdge.Color = z.tint:Lerp(Colors.panelLight, 0.6)
 	self.bgGradient.Color = ColorSequence.new(Style.lighten(z.sky, 0.15), Style.darken(z.sky, 0.75))
 	if self.bgZone ~= st.zone then
 		self.bgZone = st.zone
-		Style.setImage(self.bgScene, z.bg or ("bg_zone_" .. st.zone), z.sky)
-		self.bgScene.BackgroundTransparency = 1
+		self.world:setZone(z, "bg_zone_" .. st.zone)
+		local nz = Config.Zones[st.zone + 1]
+		if nz then
+			self.world:preload({ nz.bg or ("bg_zone_" .. st.zone + 1) })
+		end
 	end
 	self.pickLabel.Text = "PICKAXE: " .. Stats.pickaxeTitle(st.pick)
 	self.hint.Visible = not app.stats.autoDrop

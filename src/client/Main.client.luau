@@ -1065,4 +1065,7 @@ RunService.RenderStepped:Connect(function(dt)
 	music.PlaybackSpeed += (want - music.PlaybackSpeed) * math.min(1, dt * 2)
 	App.board:update(dt)
 	App.ui:tick(clock)
+	local low = App.settings and App.settings.lowFx
+	App.ui.world:step(dt, (App.board.aimX - Config.Board.W / 2) / Config.Board.DropSpread, low)
+	Style.step(dt, low)
 end)

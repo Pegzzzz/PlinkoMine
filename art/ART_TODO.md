@@ -1,6 +1,8 @@
 # ART TO DO (Pickaxe Rain), updated 18 Dec 2026
 
 ## Done
+- [x] v0.19: every picture inside the game is now our own animated 3D art (`tools/art3d`). No Gemini sheets needed any more
+      for in-game items; the Gemini pictures stay on the Roblox purchase pop-ups, icon and thumbnails.
 - [x] Sheet 15 (snow egg, 4 winter pets, Confetti Penguin, calendar, present): in the game.
 - [x] Store icons: every Robux pass/product on Roblox (the pop-up you see when you buy) now shows the same
       Gemini art as the in-game store. Source images: `art/store_icons/` (512x512).

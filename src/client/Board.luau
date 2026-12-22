@@ -1,4 +1,4 @@
--- The plinko mine board. Pickaxes fall through a triangle of round ores. Ores never
+-- The mine board. Pickaxes fall through a triangle of round ores. Ores never
 -- break: every hit knocks a nugget loose that drops into the minecart below it.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -18,13 +18,14 @@ local B = Config.Board
 local W, H = B.W, B.H
 local PR = B.PickRadius
 local PEGR = B.PegRadius
-local HALF = PEGR
+local PICK = 38 -- drawn a bit bigger than its hit circle
+local RIG, RIG_Y = 96, 30 -- the drop rig over the board
 local NR = B.NuggetSize / 2
 local LANE = Mine.LANE
 local GS = B.BossSize
 local CX = Mine.CX
 local LAST_ROW_Y = B.Top + (B.Rows - 1) * B.RowGap
-local MAX_PARTICLES = 380
+local MAX_PARTICLES = 150
 local ROW_PITCH = {}
 do
 	local penta = { 0, 2, 4, 7, 9 }
@@ -35,7 +36,9 @@ do
 		ROW_PITCH[r + 1] = 2 ^ (semis / 12)
 	end
 end
-local MAX_RINGS = 40
+local MAX_RINGS = 9
+local MAX_TEXTS = 12
+local MAX_ZAPS = 4
 local DRILL_COLOR = C(90, 222, 255)
 local TNT_COLOR = C(255, 80, 60)
 local GOLD = Style.Colors.gold
@@ -86,31 +89,21 @@ function Board.new(container, app)
 	self.chest = nil
 
 	container.ClipsDescendants = true
-	local world = make("Frame", { Name = "World", Size = UDim2.fromOffset(W, H), BackgroundColor3 = C(30, 26, 24), Parent = container })
+	local world = make("Frame", { Name = "World", Size = UDim2.fromOffset(W, H), BackgroundTransparency = 1, Parent = container })
 	self.world = world
-	self.wall = Style.image({
-		Size = UDim2.fromOffset(W, H),
-		ScaleType = Enum.ScaleType.Tile,
-		TileSize = UDim2.fromOffset(96, 96),
-		ImageTransparency = 0.55,
-		Parent = world,
-	}, "bg_wall", C(30, 26, 24))
-	self.wall.BackgroundTransparency = 1
-	self.wall.Visible = not Style.imageId("bg_zone_1")
-	-- the zone's own pixel-art scene
-	self.backdrop = Style.image({ Size = UDim2.fromOffset(W, H), ScaleType = Enum.ScaleType.Crop, Parent = world }, "bg_zone_1", C(30, 20, 60))
-	self.backdrop.ResampleMode = Enum.ResamplerMode.Default -- v0.12: painted 512px scenes scale smoothly
-	self.shadeTop = make("Frame", { Size = UDim2.fromOffset(W, H), BackgroundColor3 = C(255, 255, 255), BackgroundTransparency = 0.2, Parent = world })
+	-- v0.19: the zone scene fills the whole screen behind the board (World.luau); the board itself is
+	-- tinted glass, darker in the middle so the ores stand out
+	self.shadeTop = make("Frame", { Size = UDim2.fromOffset(W, H), BackgroundColor3 = C(255, 255, 255), BackgroundTransparency = 0, Parent = world })
 	self.skyGradient = make("UIGradient", {
 		Rotation = 90,
 		Color = ColorSequence.new(C(60, 20, 120), C(10, 4, 30)),
-		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.75), NumberSequenceKeypoint.new(0.5, 0.6), NumberSequenceKeypoint.new(1, 0.85) }),
+		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.42), NumberSequenceKeypoint.new(0.45, 0.24), NumberSequenceKeypoint.new(1, 0.36) }),
 		Parent = self.shadeTop,
 	})
 	-- big slow colour blobs drifting around (lava-lamp aurora)
 	self.blobs = {}
 	for k = 1, 4 do
-		local f = Style.glow({ AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(420, 420), ImageTransparency = 0.82, Parent = world }, C(255, 255, 255))
+		local f = Style.glow({ AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(420, 420), ImageTransparency = 0.88, Parent = world }, C(255, 255, 255))
 		table.insert(self.blobs, { f = f, ph = k * 1.7, sp = 0.13 + k * 0.04, hueOff = k * 0.17 })
 	end
 	-- big soft spotlight behind the triangle
@@ -161,7 +154,7 @@ end
 ---------------------------------------------------------------- background stars
 function Board:buildStars()
 	self.stars = {}
-	for i = 1, 46 do
+	for i = 1, 14 do
 		local sz = self.rng:NextInteger(2, 4)
 		local f = make("Frame", {
 			Position = UDim2.fromOffset(self.rng:NextInteger(4, W - 4), self.rng:NextInteger(4, H - 80)),
@@ -177,18 +170,18 @@ end
 
 ---------------------------------------------------------------- fever bar
 function Board:buildFeverBar()
-	-- vertical bars on both sides of the triangle top
+	-- one slim gauge left of the triangle
 	local function bar(x)
-		local b = make("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(x, 60), Size = UDim2.fromOffset(16, 220), BackgroundColor3 = C(20, 10, 40), ZIndex = 7, Parent = self.world })
+		local b = make("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(x, 60), Size = UDim2.fromOffset(10, 190), BackgroundColor3 = C(14, 14, 18), ZIndex = 7, Parent = self.world })
 		make("UICorner", { CornerRadius = UDim.new(0, 8), Parent = b })
-		make("UIStroke", { Thickness = 2, Color = C(255, 60, 140), Parent = b })
-		local fill = make("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, 0), BackgroundColor3 = C(255, 60, 140), ZIndex = 8, Parent = b })
+		make("UIStroke", { Thickness = 1, Color = C(150, 110, 90), Parent = b })
+		local fill = make("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, 0), BackgroundColor3 = C(255, 120, 50), ZIndex = 8, Parent = b })
 		make("UICorner", { CornerRadius = UDim.new(0, 8), Parent = fill })
 		Style.image({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -2), Size = UDim2.fromOffset(24, 24), ZIndex = 8, Parent = b }, "icon_fever", C(255, 60, 140))
 		return fill
 	end
-	self.feverFills = { bar(26), bar(W - 26) }
-	self.feverLabel = Style.label({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(26, 284), Size = UDim2.fromOffset(60, 14), Text = "FEVER", TextSize = 8, TextColor3 = C(255, 120, 180), ZIndex = 8, Parent = self.world })
+	self.feverFills = { bar(26) }
+	self.feverLabel = Style.label({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(26, 254), Size = UDim2.fromOffset(60, 14), Text = "FEVER", TextSize = 8, TextColor3 = C(255, 170, 110), ZIndex = 8, Parent = self.world })
 end
 
 function Board:setFeverProgress(p, left)
@@ -218,7 +211,7 @@ function Board:buildWalls()
 		local f = make("Frame", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromOffset((x1 + x2) / 2, (y1 + y2) / 2),
-			Size = UDim2.fromOffset(len + 2, 4),
+			Size = UDim2.fromOffset(len + 2, 3),
 			Rotation = math.deg(math.atan2(dy, dx)),
 			BackgroundColor3 = C(120, 240, 255),
 			BackgroundTransparency = 0.1,
@@ -227,9 +220,9 @@ function Board:buildWalls()
 		local glow = make("Frame", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.new(1, 0, 0, 14),
+			Size = UDim2.new(1, 0, 0, 9),
 			BackgroundColor3 = C(120, 240, 255),
-			BackgroundTransparency = 0.82,
+			BackgroundTransparency = 0.88,
 			ZIndex = 0,
 			Parent = f,
 		})
@@ -245,6 +238,7 @@ function Board:buildWalls()
 end
 
 function Board:setWallColor(c)
+	c = c:Lerp(C(120, 124, 136), self.fever and 0 or 0.5)
 	for _, w in self.wallLines or {} do
 		w[1].BackgroundColor3 = c
 		w[2].BackgroundColor3 = c
@@ -295,8 +289,8 @@ function Board:buildCarts()
 		make("Frame", {
 			Position = UDim2.fromOffset(left + LANE * k - 2, B.DividerTop),
 			Size = UDim2.fromOffset(4, H - B.DividerTop - 12),
-			BackgroundColor3 = C(120, 240, 255),
-			BackgroundTransparency = 0.25,
+			BackgroundColor3 = C(108, 112, 124),
+			BackgroundTransparency = 0.15,
 			Parent = self.cartLayer,
 		})
 	end
@@ -311,8 +305,8 @@ function Board:buildCarts()
 		}, C(255, 255, 255))
 		local holder = make("TextButton", {
 			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.fromOffset(cx, H - 8),
-			Size = UDim2.fromOffset(LANE - 4, 30),
+			Position = UDim2.fromOffset(cx, H - 1),
+			Size = UDim2.fromOffset(LANE + 6, LANE + 6),
 			BackgroundTransparency = 1,
 			Text = "",
 			AutoButtonColor = false,
@@ -324,7 +318,7 @@ function Board:buildCarts()
 		local lbl = Style.label({
 			AnchorPoint = Vector2.new(0.5, 1),
 			Position = UDim2.new(0.5, 0, 0, -4),
-			Size = UDim2.fromOffset(LANE + 6, 16),
+			Size = UDim2.fromOffset(LANE - 5, 16),
 			Text = "x1",
 			TextSize = 13,
 			TextStrokeTransparency = 0,
@@ -376,6 +370,7 @@ function Board:bumpCart(k, amount)
 	local cart = self.carts[k]
 	if cart then
 		cart.scale.Scale = math.max(cart.scale.Scale, 1 + (amount or 0.1))
+		Style.play(cart.visual, "gulp")
 	end
 end
 
@@ -383,7 +378,7 @@ end
 function Board:buildPegs()
 	self.pegs = {}
 	self.pegRows = {}
-	local D = PEGR * 2 + 8
+	local D = PEGR * 2 + 18
 	for i, p in Mine.pegs do
 		local holder = make("Frame", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
@@ -402,17 +397,6 @@ function Board:buildPegs()
 			Parent = holder,
 		}, C(255, 255, 255))
 		local im = Style.image({ Size = UDim2.fromScale(1, 1), ZIndex = 1, Parent = holder }, "ore_stone", Config.Ores[1].color)
-		local corner = make("UICorner", { CornerRadius = UDim.new(1, 0), Parent = im })
-		-- googly eyes: ores watch the pickaxes, plain rocks are asleep
-		local eyes = {}
-		for k = -1, 1, 2 do
-			local white = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, k * 5, 0.5, -1), Size = UDim2.fromOffset(8, 9), BackgroundColor3 = C(255, 255, 255), ZIndex = 2, Parent = holder })
-			make("UICorner", { CornerRadius = UDim.new(1, 0), Parent = white })
-			make("UIStroke", { Thickness = 1, Color = C(20, 10, 30), Parent = white })
-			local pupil = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(4, 4), BackgroundColor3 = C(15, 8, 25), ZIndex = 3, Parent = white })
-			make("UICorner", { CornerRadius = UDim.new(1, 0), Parent = pupil })
-			table.insert(eyes, { white = white, pupil = pupil })
-		end
 		local hard = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C(0, 0, 0), BackgroundTransparency = 0.45, Visible = false, ZIndex = 2, Parent = holder })
 		make("UICorner", { CornerRadius = UDim.new(1, 0), Parent = hard })
 		local lock = Style.image({ AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(1.15, 1.15), Size = UDim2.fromOffset(14, 14), ZIndex = 3, Parent = hard }, "pick_wooden", C(200, 60, 60))
@@ -437,11 +421,8 @@ function Board:buildPegs()
 			hard = hard,
 			lock = lock,
 			flash = flash,
-			corner = corner,
 			ore = 1,
 			canMine = true,
-			eyes = eyes,
-			blinkAt = self.rng:NextNumber() * 5,
 			wob = 0,
 			ph = self.rng:NextNumber() * 6.28,
 		}
@@ -466,7 +447,7 @@ function Board:refreshOres(animate)
 			peg.hard.Visible = not can
 			-- neon halo: brighter for better ores
 			peg.glow.ImageColor3 = def.color
-			peg.glowBase = ore == 1 and 1 or math.max(0.3, 0.7 - ore * 0.03)
+			peg.glowBase = ore == 1 and 1 or math.max(0.55, 0.85 - ore * 0.02)
 			peg.glow.ImageTransparency = can and peg.glowBase or 1
 			if not can then
 				Style.setImage(peg.lock, Stats.pickaxeImage(math.max(def.hard, nextTier)), C(200, 60, 60))
@@ -479,74 +460,19 @@ function Board:refreshOres(animate)
 			peg.ore = ore
 			peg.canMine = can
 			peg.painted = true
-			peg.awake = ore > 1
-			self:paintEyes(peg, peg.awake and 9 or 2)
 		end
 	end
 end
 
-function Board:paintEyes(peg, h)
-	if peg.eyeH == h then
-		return
-	end
-	peg.eyeH = h
-	for _, e in peg.eyes do
-		e.white.Size = UDim2.fromOffset(8, h)
-		e.pupil.Visible = h > 4
-		e.white.BackgroundColor3 = h > 2 and C(255, 255, 255) or C(30, 20, 40)
-	end
-end
-
--- blinking, looking at the nearest pickaxe, wobbling when hit, gentle bobbing
+-- ores rattle when a pickaxe hits them
 function Board:animatePegs(dt)
 	local t = self.time
-	local picks = self.picks
 	for _, peg in self.pegs do
-		local wob = peg.wob
-		if wob > 0 then
-			wob = math.max(0, wob - dt)
-			peg.wob = wob
-			peg.holder.Rotation = math.sin(t * 45) * 40 * wob
+		if peg.wob > 0 then
+			peg.wob = math.max(0, peg.wob - dt)
+			peg.holder.Rotation = math.sin(t * 60) * 22 * peg.wob
 		elseif peg.holder.Rotation ~= 0 then
 			peg.holder.Rotation = 0
-		end
-		peg.holder.Position = UDim2.fromOffset(peg.x, peg.y + math.sin(t * 2.2 + peg.ph) * 1.2)
-		if peg.awake then
-			if wob > 0.3 then
-				self:paintEyes(peg, 2)
-			elseif t >= peg.blinkAt then
-				self:paintEyes(peg, 1)
-				if t >= peg.blinkAt + 0.12 then
-					peg.blinkAt = t + 2 + self.rng:NextNumber() * 5
-				end
-			else
-				self:paintEyes(peg, 9)
-			end
-			local tx, ty, bd = nil, nil, 260 * 260
-			for _, b in picks do
-				local d = (b.x - peg.x) ^ 2 + (b.y - peg.y) ^ 2
-				if d < bd then
-					tx, ty, bd = b.x, b.y, d
-				end
-			end
-			local lx, ly
-			if tx then
-				local dx, dy = tx - peg.x, ty - peg.y
-				local d = math.max(1, math.sqrt(dx * dx + dy * dy))
-				lx, ly = dx / d, dy / d
-			else
-				lx, ly = math.sin(t * 0.7 + peg.ph), 0.4 * math.cos(t * 0.5 + peg.ph)
-			end
-			local off = UDim2.new(0.5, math.floor(lx * 2 + 0.5), 0.5, math.floor(ly * 2 + 0.5))
-			for _, e in peg.eyes do
-				e.pupil.Position = off
-			end
-		elseif t >= peg.blinkAt then
-			-- sleepy rocks snore a Z now and then
-			peg.blinkAt = t + 6 + self.rng:NextNumber() * 14
-			if self.rng:NextNumber() < 0.35 and #self.texts < 20 then
-				self:floatText(peg.x + 10, peg.y - 14, "z", C(200, 200, 255), 7)
-			end
 		end
 	end
 end
@@ -569,10 +495,10 @@ function Board:buildGolem()
 	})
 	local scale = make("UIScale", { Parent = holder })
 	-- v0.12: the boss art has its own outline, so no box stroke; drawn a bit bigger than the hit area
-	local im = Style.image({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromScale(1.35, 1.35), ZIndex = 2, Parent = holder }, "golem", C(110, 100, 120))
+	local im = Style.image({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromScale(1.85, 1.85), ZIndex = 2, Parent = holder }, "golem", C(110, 100, 120))
 	local back = make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, -0.24, -4),
+		Position = UDim2.new(0.5, 0, -0.44, -4),
 		Size = UDim2.new(1.6, 0, 0, 8),
 		BackgroundColor3 = C(20, 10, 20),
 		ZIndex = 3,
@@ -676,24 +602,18 @@ function Board:setZone(zone, worldId)
 	self.worldId = worldId
 	local z = Mine.zone(zone)
 	local w = worldId and Config.WorldById[worldId]
-	Style.setImage(self.backdrop, z.bg or ("bg_zone_" .. zone), z.sky)
 	if self.darkOverlay then
 		self.darkOverlay.BackgroundTransparency = 1
 	end
 	self.chaosEpoch = nil
 	self.specialEpoch = nil
 	self:paintSpecials(nil)
-	for _, peg in self.pegs do
-		peg.corner.CornerRadius = UDim.new(w and w.blocky and 0.12 or 1, 0)
-	end
 	self.gravityMult = w and w.gravity or 1
 	for _, bl in self.blobs do
 		local h, sat = z.tint:ToHSV()
 		bl.f.ImageColor3 = Color3.fromHSV((h + bl.hueOff) % 1, math.max(0.5, sat), 1)
 	end
-	self.world.BackgroundColor3 = z.sky
-	self.wall.ImageColor3 = z.tint
-	self.skyGradient.Color = ColorSequence.new(lighten(z.sky, 0.25), darken(z.sky, 0.7))
+	self.skyGradient.Color = ColorSequence.new(darken(z.sky, 0.35), darken(z.sky, 0.72))
 	self.spot.ImageColor3 = z.tint
 	self:setWallColor(lighten(z.tint, 0.3))
 	if not first then
@@ -710,26 +630,15 @@ end
 
 ---------------------------------------------------------------- aim + input
 function Board:buildAim()
-	self.aim = Style.image({
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Size = UDim2.fromOffset(24, 24),
-		ImageTransparency = 0.2,
-		ZIndex = 8,
-		Parent = self.world,
-	}, "pick_wooden", C(200, 160, 100))
-	self.aimLine = make("Frame", { Size = UDim2.fromOffset(2, B.Top - 50), BackgroundColor3 = C(255, 255, 255), BackgroundTransparency = 0.7, ZIndex = 1, Parent = self.world })
-	-- drop zone: you can only drop at the top of the triangle
-	local zone = make("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromOffset(CX, 4),
-		Size = UDim2.fromOffset(B.DropSpread * 2 + 28, 32),
-		BackgroundColor3 = C(120, 240, 255),
-		BackgroundTransparency = 0.85,
-		ZIndex = 1,
-		Parent = self.world,
-	})
-	make("UICorner", { CornerRadius = UDim.new(0, 8), Parent = zone })
-	make("UIStroke", { Color = C(120, 240, 255), Thickness = 2, Transparency = 0.3, Parent = zone })
+	-- v0.19: a steel winch rig rides over your aim and its jaws let the pickaxes go
+	self.rigX, self.rigPop = self.aimX, 0
+	self.rigGlow = Style.glow({ AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(170, 100), ImageTransparency = 0.8, ZIndex = 7, Parent = self.world }, C(120, 240, 255))
+	self.aim = Style.image({ AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(RIG, RIG), ZIndex = 8, Parent = self.world }, "rig", C(230, 230, 255))
+	self.aimScale = make("UIScale", { Parent = self.aim })
+	-- the pickaxe it is about to drop, peeking out under it
+	self.nextPick = Style.image({ AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(PICK, PICK), ZIndex = 7, Parent = self.world }, "pick_wooden", C(200, 160, 100))
+	self.aimLine = make("Frame", { Size = UDim2.fromOffset(2, B.Top - B.DropY - 14), BackgroundColor3 = C(255, 255, 255), BackgroundTransparency = 0.7, ZIndex = 1, Parent = self.world })
+	make("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 1) }), Parent = self.aimLine })
 end
 
 function Board:screenToX(px)
@@ -807,7 +716,12 @@ function Board:tryDrop(x)
 	elseif Stats.hasTrait(tier, "star") and self.dropCount % (pw > 1 and 4 or 8) == 0 then
 		kind = "star"
 	end
+	self.useNext = self.nextImg ~= nil
 	self:spawnPick(x, kind)
+	self.useNext = false
+	self.lookT = 0
+	self.rigPop = 1
+	Style.play(self.aim, "spit")
 	if Stats.hasTrait(tier, "twin") then
 		local twin = self:spawnPick(x + (self.rng:NextNumber() < 0.5 and -14 or 14), "twin")
 		twin.vx = -twin.vx
@@ -821,14 +735,14 @@ function Board:getPickFrame()
 	if not f then
 		f = Style.image({
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Size = UDim2.fromOffset(22, 22),
+			Size = UDim2.fromOffset(PICK, PICK),
 			Parent = self.pickLayer,
 		}, "pick_wooden", C(200, 160, 100))
 		make("Frame", {
 			Name = "Glow",
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromOffset(20, 20),
+			Size = UDim2.fromScale(0.85, 0.85),
 			BackgroundTransparency = 1,
 			ZIndex = 0,
 			Parent = f,
@@ -877,8 +791,11 @@ function Board:spawnPick(x, kind, y)
 		b.vx = 0
 	end
 	local f = self:getPickFrame()
-	f.Size = UDim2.fromOffset(b.kind == "giant" and 84 or 22, b.kind == "giant" and 84 or 22)
-	local relicImg, relicDef = self.app:relicLookImage()
+	f.Size = UDim2.fromOffset(b.kind == "giant" and 110 or PICK, b.kind == "giant" and 110 or PICK)
+	local relicImg, relicDef = self.nextImg, self.nextRelic
+	if not self.useNext then
+		relicImg, relicDef = self.app:relicLookImage()
+	end
 	b.fx = relicDef and relicDef.fx and Config.RelicFx[relicDef.fx] or nil
 	b.shiny = relicDef and (self.app.state.shiny or {})[relicDef.id] or nil
 	Style.setImage(f, relicImg or Stats.pickaxeImage(st.pickTier), C(200, 160, 100))
@@ -886,16 +803,16 @@ function Board:spawnPick(x, kind, y)
 	local glow = f.Glow
 	if b.kind == "tnt" then
 		glow.BackgroundColor3 = TNT_COLOR
-		glow.BackgroundTransparency = 0.45
+		glow.BackgroundTransparency = 0.7
 	elseif b.kind == "drill" then
 		glow.BackgroundColor3 = DRILL_COLOR
-		glow.BackgroundTransparency = 0.45
+		glow.BackgroundTransparency = 0.7
 	elseif b.kind == "star" then
 		glow.BackgroundColor3 = GOLD
-		glow.BackgroundTransparency = 0.3
+		glow.BackgroundTransparency = 0.6
 	elseif (st.pickTier or 0) >= 3 then
 		glow.BackgroundColor3 = TIER_GLOW[(st.pickTier or 0) + 1] or GOLD
-		glow.BackgroundTransparency = 0.65
+		glow.BackgroundTransparency = 0.88
 	else
 		glow.BackgroundTransparency = 1
 	end
@@ -943,7 +860,8 @@ function Board:spawnNugget(peg, id, vx)
 		f.Size = UDim2.fromOffset(B.NuggetSize * 1.35, B.NuggetSize * 1.35)
 	else
 		Style.setImage(f, "nugget", col)
-		f.Size = UDim2.fromOffset(B.NuggetSize, B.NuggetSize)
+		local d = idx == 1 and B.NuggetSize - 4 or B.NuggetSize -- plain rubble stays small and dim
+		f.Size = UDim2.fromOffset(d, d)
 		if Style.imageId("nugget") then
 			f.ImageColor3 = col
 		else
@@ -951,7 +869,8 @@ function Board:spawnNugget(peg, id, vx)
 		end
 	end
 	f.Glow.ImageColor3 = col
-	f.Glow.ImageTransparency = idx == 1 and 1 or 0.5
+	f.Glow.ImageTransparency = idx == 1 and 1 or 0.75
+	f.ImageTransparency = (idx == 1 and not skin) and 0.35 or 0
 	-- nuggets pop out under the ore and bounce down through the triangle like a plinko ball
 	local n = {
 		x = peg.x + (self.rng:NextNumber() - 0.5) * 6,
@@ -967,7 +886,7 @@ function Board:spawnNugget(peg, id, vx)
 		fx = skin and skin.fx and Config.RelicFx[skin.fx] or nil,
 	}
 	-- too many on screen: the extra ones skip the bouncing (keeps the frame rate up)
-	if #self.nuggets > 220 then
+	if #self.nuggets > 60 then
 		n.fast = true
 	end
 	-- MAGNET skill: fly to the best cart within 2 lanes. MYTHRIL power: sometimes lean one lane richer.
@@ -1221,9 +1140,10 @@ function Board:hitGolem(b)
 	local dmg = self.app.stats.golemDamage * mult * (self.app:active("power") and 2 or 1)
 	g.hp -= dmg
 	self:paintGolem()
-	self.golemV.scale.Scale = 0.9
+	self.golemV.scale.Scale = 0.94
+	Style.play(self.golemV.im, "hurt")
 	self:burst(b.x, b.y, C(255, 70, 160), 4)
-	self:floatText(b.x, b.y - 14, "-" .. Format.num(dmg), C(255, 120, 180), 10)
+	self:tally("boss", Mine.golemPos.x + 58, Mine.golemPos.y - 18, dmg, "-", C(255, 150, 120), 13)
 	self.app:sound("golem", 0.15)
 	if b.kind == "tnt" then
 		self:explode(b, b.x, b.y, 60)
@@ -1472,7 +1392,7 @@ function Board:landPick(b)
 	local mc = Board.multColor(c and c.mult or 1)
 	self:burst(cx, B.CartTop, mc, 16)
 	self:ring(cx, B.CartTop + 10, mc, 80)
-	if Mine.cartEdge(cart) >= 5 then
+	if Mine.cartEdge(cart) >= 4 then
 		self.shake = math.max(self.shake, 6)
 		self.app:sound("jackpot", 0.05)
 		self:floatText(cx, B.CartTop - 60, ({ "CORNER!", "WOWZERS!", "MEGA FIND!", "SO LUCKY!" })[self.rng:NextInteger(1, 4)], mc, 18)
@@ -1587,6 +1507,7 @@ function Board:useSkill(id)
 			self.golem.hp -= n * self.app.stats.golemDamage
 			self:paintGolem()
 			self.golemV.scale.Scale = 0.6
+			Style.play(self.golemV.im, "hurt")
 		end
 		self.shake = math.max(self.shake, 16)
 		self:flash()
@@ -1610,19 +1531,36 @@ function Board:useSkill(id)
 end
 
 -- lightning between two points
+-- (v0.19: only a few at once and jagged, so late game powers never cover the board)
 function Board:zapLine(x1, y1, x2, y2, color)
+	self.zaps = self.zaps or 0
+	if self.zaps >= MAX_ZAPS then
+		return
+	end
+	self.zaps += 1
 	local dx, dy = x2 - x1, y2 - y1
-	local len = math.sqrt(dx * dx + dy * dy)
-	local f = make("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromOffset((x1 + x2) / 2, (y1 + y2) / 2),
-		Size = UDim2.fromOffset(len, 3),
-		Rotation = math.deg(math.atan2(dy, dx)),
-		BackgroundColor3 = color,
-		Parent = self.fxLayer,
-	})
+	local len = math.max(1, math.sqrt(dx * dx + dy * dy))
+	local n = math.clamp(math.ceil(len / 45), 2, 6)
+	local bolt = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = self.fxLayer })
+	local px, py = x1, y1
+	for i = 1, n do
+		local j = i < n and (self.rng:NextNumber() - 0.5) * 20 or 0
+		local qx, qy = x1 + dx * i / n - dy / len * j, y1 + dy * i / n + dx / len * j
+		local sx, sy = qx - px, qy - py
+		make("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromOffset((px + qx) / 2, (py + qy) / 2),
+			Size = UDim2.fromOffset(math.sqrt(sx * sx + sy * sy) + 1, 2),
+			Rotation = math.deg(math.atan2(sy, sx)),
+			BackgroundColor3 = color,
+			BackgroundTransparency = 0.15,
+			Parent = bolt,
+		})
+		px, py = qx, qy
+	end
 	task.delay(0.12, function()
-		f:Destroy()
+		self.zaps -= 1
+		bolt:Destroy()
 	end)
 end
 
@@ -1697,6 +1635,14 @@ function Board:floatText(x, y, text, color, size)
 	if set and set.popups == false and (size or 10) < 15 then
 		return
 	end
+	-- the same small shout ("ZAP!", "SUPERNOVA!") shows at most once every 2 seconds
+	if (size or 10) < 15 and string.sub(text, 1, 1) ~= "+" and string.sub(text, 1, 1) ~= "-" then
+		self.said = self.said or {}
+		if self.time < (self.said[text] or 0) then
+			return
+		end
+		self.said[text] = self.time + 2
+	end
 	local lbl = table.remove(self.textPool)
 	if not lbl then
 		lbl = Style.label({ AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(300, 24), Parent = self.textLayer })
@@ -1709,12 +1655,34 @@ function Board:floatText(x, y, text, color, size)
 	lbl.TextTransparency = 0
 	lbl.TextStrokeTransparency = 0
 	lbl.Pop.Scale = 1.6
-	if #self.texts > 36 then
+	if #self.texts >= MAX_TEXTS then
 		local old = table.remove(self.texts, 1)
 		old.label.Visible = false
 		table.insert(self.textPool, old.label)
 	end
 	table.insert(self.texts, { x = x, y = y, life = 1.0, label = lbl })
+end
+
+-- adds up small numbers and shows one total twice a second instead of one label per hit
+function Board:tally(key, x, y, amount, sign, color, size)
+	self.tallies = self.tallies or {}
+	local t = self.tallies[key]
+	if not t then
+		t = { sum = 0, at = self.time + 0.15 }
+		self.tallies[key] = t
+	end
+	t.x, t.y, t.sign, t.color, t.size = x, y, sign, color, size
+	t.sum += amount
+end
+
+function Board:flushTallies()
+	for _, t in self.tallies or {} do
+		if t.sum > 0 and self.time >= t.at then
+			self:floatText(t.x, t.y, t.sign .. Format.num(t.sum), t.color, t.size)
+			t.sum = 0
+			t.at = self.time + 0.6
+		end
+	end
 end
 
 function Board:flash()
@@ -1734,14 +1702,11 @@ function Board:showRewards(list)
 		local kind = res[1]
 		if kind == "c" then
 			local coins, double, combo, cart, special = res[3], res[4], res[5], res[6], res[7]
-			local x = Mine.cartX(cart or 7)
-			local y = B.CartTop - 30 - self.rng:NextNumber() * 18
-			local c = self.carts[cart or 7]
+			local x = Mine.cartX(cart or 5)
+			local y = B.CartTop - 36
+			local c = self.carts[cart or 5]
 			local edge = c and c.edge or 0
-			self:floatText(x, y, "+" .. Format.num(coins), edge >= 3 and Board.multColor(c.mult or 1) or GOLD, (double and 12 or 10) + math.min(6, edge))
-			if double then
-				self:floatText(x, y - 16, "DOUBLE!", Style.Colors.xp, 11)
-			end
+			self:tally("cart" .. (cart or 5), x, B.CartTop - 34, coins, "+", edge >= 2 and Board.multColor(c.mult or 1) or GOLD, (double and 13 or 11) + math.min(5, edge))
 			self.app:sound("nugget", 0.12)
 			if special == "gold" then
 				self.app:sound("jackpot", 0.1)
@@ -1767,10 +1732,10 @@ function Board:showRewards(list)
 			end
 		elseif kind == "haul" then
 			local coins, n, cart = res[2], res[3], res[4]
-			local x = math.clamp(Mine.cartX(cart or 7), 120, W - 120)
+			local x = math.clamp(Mine.cartX(cart or 5), 120, W - 120)
 			self:floatText(x, B.CartTop - 76, "BIG HAUL x" .. n .. "! +" .. Format.num(coins), C(255, 120, 240), 15)
-			self:burst(Mine.cartX(cart or 7), B.CartTop, C(255, 120, 240), 26)
-			self:ring(Mine.cartX(cart or 7), B.CartTop, C(255, 120, 240), 140)
+			self:burst(Mine.cartX(cart or 5), B.CartTop, C(255, 120, 240), 26)
+			self:ring(Mine.cartX(cart or 5), B.CartTop, C(255, 120, 240), 140)
 			self.shake = math.max(self.shake, 5)
 		elseif kind == "chest" then
 			self.app:onPowerup(res[2])
@@ -1797,7 +1762,7 @@ end
 ---------------------------------------------------------------- v0.15 pets
 -- equipped pets hover over the drop spot. MINER pets drop free pickaxes, BRAWLERS dash at
 -- the boss, LUCKY pets sparkle. (Their stat bonuses are applied by the server.)
-local PET_SIZE = 40
+local PET_SIZE = 58
 function Board:setPets(list)
 	self.petV = self.petV or {}
 	local want = {}
@@ -1843,9 +1808,10 @@ function Board:updatePets(dt)
 		local e, p = v.e, v.p
 		v.sc.Scale = math.min(1, v.sc.Scale + dt * 3)
 		-- formation: a little arc above the aim point
-		local off = (v.slot - (v.n + 1) / 2) * 40
+		local side = v.slot % 2 == 0 and 1 or -1 -- half on each side of the rig
+		local off = side * (76 + (math.ceil(v.slot / 2) - 1) * 52)
 		local tx = math.clamp(self.aimX + off, 24, W - 24)
-		local ty = 22 + math.abs(off) * 0.12 + math.sin(self.time * 3 + v.ph) * 4
+		local ty = 40 + math.abs(off) * 0.1 + math.sin(self.time * 3 + v.ph) * 4
 		if v.dash then
 			v.dash.t += dt
 			local k = v.dash.t / 0.7
@@ -1858,6 +1824,7 @@ function Board:updatePets(dt)
 				self:floatText(g.x + self.rng:NextInteger(-20, 20), g.y - 40, "BONK!", Config.PetTypes.brawler.color, 12)
 				self.app:sound("bonk", 0.15)
 				self.golemV.scale.Scale = 0.9
+				Style.play(self.golemV.im, "hurt")
 			end
 			if k >= 1 then
 				v.dash = nil
@@ -1919,6 +1886,7 @@ function Board:clickable(name, size, color, onClick)
 		btn.BackgroundTransparency = 0
 		btn.BackgroundColor3 = color
 	end
+	Style.animate(btn, name)
 	Style.glow({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(2.2, 2.2), ImageTransparency = 0.35, ZIndex = 9, Parent = btn }, color)
 	local sc = make("UIScale", { Parent = btn })
 	btn.MouseEnter:Connect(function()
@@ -2224,7 +2192,8 @@ function Board:updateBoss(dt)
 	if t >= (self.bossNext or 4) then
 		self.bossNext = t + 5 + self.rng:NextNumber() * 3
 		self:floatText(x, y - 70, look.taunt, col, 16)
-		v.scale.Scale = 1.2
+		v.scale.Scale = 1.12
+		Style.play(v.im, "attack")
 		local mv = look.move
 		if mv == "stomp" then
 			self.shake = math.max(self.shake, 7)
@@ -2542,6 +2511,7 @@ function Board:update(dt)
 		end
 	end
 
+	self:flushTallies()
 	self:updateAmbient(dt)
 	self:stepMeteors(dt)
 	self:updateEvents(dt)
@@ -2574,7 +2544,7 @@ function Board:update(dt)
 	local fp = self.fever and math.clamp(((self.feverEnd or 0) - self.time) / 10, 0, 1) or self.feverP
 	for _, f in self.feverFills do
 		f.Size = UDim2.fromScale(1, fp)
-		f.BackgroundColor3 = self.fever and Color3.fromHSV((self.time * 1.5) % 1, 0.7, 1) or C(255, 60, 140)
+		f.BackgroundColor3 = self.fever and Color3.fromHSV((self.time * 1.5) % 1, 0.7, 1) or C(255, 120, 50)
 	end
 	self.feverLabel.Text = self.fever and "FEVER!" or (math.floor(fp * 100) .. "%")
 	if self.fever then
@@ -2651,13 +2621,30 @@ function Board:update(dt)
 		end
 	end
 
-	-- aim indicator: ghost of the next pickaxe
+	-- the rig follows the aim, sways into the move and kicks when it lets go
 	local ax = self.aimX
 	local ready = self.dropTimer <= 0 and self.normalCount < self:maxPicks()
-	Style.setImage(self.aim, Stats.pickaxeImage(app.stats.pickTier), C(200, 160, 100))
-	self.aim.Position = UDim2.fromOffset(ax, 16)
-	self.aim.ImageTransparency = ready and 0.1 or 0.6
-	self.aimLine.Position = UDim2.fromOffset(ax - 1, 30)
+	local before = self.rigX
+	self.rigX += (ax - self.rigX) * math.min(1, dt * 16)
+	local cy = RIG_Y
+	Style.setImage(self.aim, self.fever and "rig_fever" or "rig", C(230, 230, 255))
+	self.aim.Position = UDim2.fromOffset(self.rigX, cy)
+	self.aim.Rotation = math.clamp((self.rigX - before) / math.max(dt, 0.001) * 0.012, -7, 7)
+	self.rigPop = math.max(0, self.rigPop - dt * 4)
+	self.aimScale.Scale = 1 + 0.05 * self.rigPop
+	self.rigGlow.Position = UDim2.fromOffset(self.rigX, cy)
+	self.rigGlow.ImageColor3 = self.fever and Color3.fromHSV((self.time * 0.8) % 1, 0.7, 1) or C(120, 240, 255)
+	-- the look of the next pickaxe is picked ahead, so what peeks out is what falls
+	self.lookT = (self.lookT or 0) - dt
+	if self.lookT <= 0 then
+		self.lookT = 1.5
+		self.nextImg, self.nextRelic = app:relicLookImage()
+	end
+	Style.setImage(self.nextPick, self.nextImg or Stats.pickaxeImage(app.stats.pickTier), C(200, 160, 100))
+	self.nextPick.Position = UDim2.fromOffset(self.rigX, B.DropY + 26 + (ready and 0 or -14))
+	self.nextPick.Rotation = math.sin(self.time * 3) * 14
+	self.nextPick.ImageTransparency = ready and 0 or 1
+	self.aimLine.Position = UDim2.fromOffset(ax - 1, B.DropY + 14)
 
 	-- overlays
 	if self.flashFrame.BackgroundTransparency < 1 then

@@ -1498,6 +1498,19 @@ local function onPlayerAdded(player)
 	for _, u in Config.Upgrades do
 		data.upgrades[u.id] = data.upgrades[u.id] or 0
 	end
+	-- v0.19 save migration: 13 carts -> 9 wider carts. Each new cart keeps the best level of the
+	-- old carts it replaces, so nobody loses anything.
+	if #data.carts > NCARTS then
+		local old, from = data.carts, { { 1 }, { 2, 3 }, { 4 }, { 5, 6 }, { 7 }, { 8, 9 }, { 10 }, { 11, 12 }, { 13 } }
+		data.carts = {}
+		for k, src in from do
+			local best = 0
+			for _, i in src do
+				best = math.max(best, tonumber(old[i]) or 0)
+			end
+			data.carts[k] = best
+		end
+	end
 	for k = 1, NCARTS do
 		data.carts[k] = data.carts[k] or 0
 	end

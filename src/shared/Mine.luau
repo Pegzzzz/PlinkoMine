@@ -82,7 +82,7 @@ function Mine.sideAt(y)
 	return CX - half, CX + half
 end
 
--- distance of cart k from the centre cart: 0 (centre) .. 6 (corner)
+-- distance of cart k from the centre cart: 0 (centre) .. 4 (corner)
 function Mine.cartEdge(k)
 	return math.abs(k - (B.Carts + 1) / 2)
 end
@@ -113,7 +113,7 @@ function Mine.veinOrder(seed)
 end
 
 function Mine.veinCount(veinsLevel, veinStartPerk)
-	return math.min(Mine.pegCount, 6 + 3 * (veinsLevel or 0) + 3 * (veinStartPerk or 0))
+	return math.min(Mine.pegCount, math.floor(3 + 1.5 * (veinsLevel or 0)) + 2 * (veinStartPerk or 0))
 end
 
 -- Ore index (into Config.Ores) for block i.
@@ -179,7 +179,8 @@ function Mine.worldPegs(worldId, epoch)
 	end
 	local map, n, tries = {}, 0, 0
 	local salt = #worldId * 131 + string.byte(worldId, 1)
-	while n < w.special.count and tries < 200 do
+	local count = math.ceil(w.special.count * 0.55) -- counts were tuned for the old 102 ore board
+	while n < count and tries < 200 do
 		tries += 1
 		local i = 1 + math.floor(Mine.hash(epoch, salt, tries) * Mine.pegCount)
 		if not map[i] and Mine.pegs[i] and Mine.pegs[i].row > 0 then

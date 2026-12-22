@@ -56,7 +56,7 @@ local function folder(names)
 	for _, n in names do f[n] = { __module = n } end
 	return f
 end
-local shared = folder({ "Config", "Mine", "Stats", "Format" })
+local shared = folder({ "Config", "Mine", "Stats", "Format", "Anim" })
 local client = folder({ "Style", "Board", "UI" })
 services.ReplicatedStorage = setmetatable({ __children = {} }, { __index = function(_, k) if k == "WaitForChild" then return function() return shared end end return InstMeta.__index(_, k) end })
 function require(m)

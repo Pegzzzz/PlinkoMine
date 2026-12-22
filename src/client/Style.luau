@@ -1,9 +1,10 @@
--- Neon arcade UI: dark glossy panels with glowing edges, chunky rounded buttons,
--- bubbly font, crisp pixel sprites.
+-- Mining rig UI: dark gunmetal panels with thin edges and muted accents; our 3D rendered sprites.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
-local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Anim = require(Shared:WaitForChild("Anim"))
 
 local C = Color3.fromRGB
 local Style = {}
@@ -19,24 +20,25 @@ Style.TextScale = 1.3 -- sizes in the code were picked for the old pixel font
 -- old tiny pixel sprites that should stay crisp; everything else is high-res painted art
 Style.PixelArt = {}
 
+-- v0.19: gunmetal panels, muted accents (was purple neon)
 Style.Colors = {
-	panel = C(34, 22, 72),
-	panelLight = C(80, 50, 150),
-	panelDark = C(16, 10, 36),
-	slot = C(24, 16, 52),
-	outline = C(8, 4, 22),
-	neon = C(110, 240, 255),
+	panel = C(30, 31, 38),
+	panelLight = C(76, 80, 94),
+	panelDark = C(15, 16, 20),
+	slot = C(21, 22, 28),
+	outline = C(6, 6, 9),
+	neon = C(128, 194, 216),
 	text = C(255, 255, 255),
-	textDim = C(196, 186, 236),
-	gold = C(255, 222, 40),
-	gem = C(255, 70, 220),
-	green = C(40, 214, 90),
-	red = C(255, 60, 100),
-	blue = C(40, 150, 255),
-	grey = C(86, 80, 120),
-	purple = C(170, 80, 255),
-	orange = C(255, 140, 30),
-	xp = C(120, 255, 80),
+	textDim = C(178, 182, 194),
+	gold = C(242, 188, 72),
+	gem = C(228, 104, 196),
+	green = C(54, 150, 82),
+	red = C(212, 66, 70),
+	blue = C(56, 116, 184),
+	grey = C(74, 78, 90),
+	purple = C(122, 92, 190),
+	orange = C(222, 130, 52),
+	xp = C(150, 212, 104),
 }
 
 function Style.lighten(c, a)
@@ -109,11 +111,11 @@ function Style.panel(props)
 	props.Edge = nil
 	props.BackgroundColor3 = props.BackgroundColor3 or Style.Colors.panel
 	local f = make("Frame", props)
-	Style.corner(f, 10)
-	make("UIStroke", { Thickness = 3, Color = edge, Transparency = 0.15, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = f })
+	Style.corner(f, 6)
+	make("UIStroke", { Thickness = 1.5, Color = edge:Lerp(Style.Colors.panelLight, 0.5), Transparency = 0.25, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = f })
 	make("UIGradient", {
 		Rotation = 90,
-		Color = ColorSequence.new(C(255, 255, 255), C(170, 160, 200)),
+		Color = ColorSequence.new(C(255, 255, 255), C(176, 176, 184)),
 		Parent = f,
 	})
 	return f
@@ -123,8 +125,8 @@ end
 function Style.slot(props)
 	props.BackgroundColor3 = props.BackgroundColor3 or Style.Colors.slot
 	local f = make("Frame", props)
-	Style.corner(f, 8)
-	make("UIStroke", { Thickness = 1.5, Color = Style.Colors.panelLight, Transparency = 0.35, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = f })
+	Style.corner(f, 5)
+	make("UIStroke", { Thickness = 1, Color = Style.Colors.panelLight, Transparency = 0.4, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = f })
 	return f
 end
 
@@ -172,8 +174,8 @@ function Style.button(props, onClick)
 		b.TextScaled = true
 		make("UITextSizeConstraint", { MaxTextSize = props.TextSize, Parent = b })
 	end
-	Style.corner(b, 8)
-	Style.stroke(b, 2.5)
+	Style.corner(b, 5)
+	Style.stroke(b, 1.5)
 	gloss(b)
 	local scale = make("UIScale", { Parent = b })
 	b.MouseButton1Down:Connect(function()
@@ -200,9 +202,76 @@ function Style.button(props, onClick)
 	end
 end
 
+-- v0.19: animated sprite sheets (Anim.luau, rendered with tools/art3d). Every picture in the
+-- game goes through Style.image / Style.setImage, so buttons, pets, ores and bosses all move.
+local V0 = Vector2.new(0, 0)
+local FPS = 12
+-- how each family moves. loop = cells played while idle, blink = cell shown now and then,
+-- rest = seconds to pause on the first cell between loops, others = one-shot moves (Style.play)
+local MOVES = {
+	{ "^boss_", { loop = { 0, 6 }, blink = 7, hurt = { 8, 9 }, attack = { 10, 15 }, fps = 9 } },
+	{ "^golem", { loop = { 0, 6 }, blink = 7, hurt = { 8, 9 }, attack = { 10, 15 }, fps = 9 } },
+	{ "^rig", { loop = { 0, 4 }, blink = 5, spit = { 6, 7 }, fps = 8 } },
+	{ "^cart_", { loop = { 0, 5 }, gulp = { 6, 7 }, fps = 8 } },
+	{ "^pet_", { loop = { 0, 6 }, blink = 7, fps = 9 } },
+	{ "^critter_", { loop = { 0, 6 }, blink = 7, fps = 10 } },
+	{ "^lucky_star", { loop = { 0, 6 }, blink = 7 } },
+	{ "^ore_", { rest = { 1.5, 5 }, fps = 10 } },
+	{ "^pick_", { rest = { 1, 3 } } },
+	{ "^icon_", { rest = { 3, 9 } } },
+	{ "^skill_", { rest = { 2, 6 } } },
+	{ "^relic_", { rest = { 1.5, 5 } } },
+	{ "^crate_", { rest = { 1, 4 } } },
+	{ "^egg_", { rest = { 0.8, 3 } } },
+}
+local moveCache = {}
+local function movesFor(name)
+	local m = moveCache[name]
+	if m == nil then
+		m = {}
+		for _, r in MOVES do
+			if string.find(name, r[1]) then
+				m = r[2]
+				break
+			end
+		end
+		moveCache[name] = m
+	end
+	return m
+end
+
+local live = {} -- ImageLabel -> animation state
+
+-- the sheets needed from the first second load first
+task.spawn(function()
+	local ids = {}
+	for _, name in { "ore_stone", "pick_wooden", "cart_wood", "rig", "icon_coin", "icon_store", "boss_2" } do
+		local a = Anim.Sprites[name]
+		local id = a and Anim.Sheets[a[1]]
+		if id then
+			table.insert(ids, id)
+		end
+	end
+	pcall(function()
+		game:GetService("ContentProvider"):PreloadAsync(ids)
+	end)
+end)
+
+function Style.sprite(name)
+	local a = Anim.Sprites[name]
+	if a and Anim.Sheets[a[1]] then
+		return a
+	end
+	return nil
+end
+
 function Style.imageId(name)
 	if type(name) == "string" and string.sub(name, 1, 13) == "rbxassetid://" then
 		return name -- a direct asset id (store icons)
+	end
+	local a = Style.sprite(name)
+	if a then
+		return Anim.Sheets[a[1]]
 	end
 	local id = Config.Images[name]
 	if id and id ~= "" then
@@ -211,7 +280,119 @@ function Style.imageId(name)
 	return nil
 end
 
--- Pixel sprite. If the art isn't uploaded, draws a coloured square instead.
+local function showCell(im, st, c)
+	if st.cell == c then
+		return
+	end
+	st.cell = c
+	local a = st.a
+	local k = a[4] + c
+	im.ImageRectOffset = Vector2.new((k % a[3]) * a[2], math.floor(k / a[3]) * a[2])
+end
+
+-- starts (or stops) the animation of one picture
+function Style.animate(im, name)
+	local a = Style.sprite(name)
+	local st = live[im]
+	if not a then
+		if st then
+			live[im] = nil
+			im.ImageRectOffset = V0
+			im.ImageRectSize = V0
+		end
+		return
+	end
+	if st and st.name == name then
+		return
+	end
+	local m = movesFor(name)
+	local fps = m.fps or FPS
+	st = { name = name, a = a, m = m, fps = fps, first = 0, last = a[5] - 1, t = 0, wait = 0 }
+	if m.loop then
+		st.first, st.last = m.loop[1], math.min(m.loop[2], a[5] - 1)
+	end
+	-- everyone starts at a different moment so the screen never moves in lockstep
+	if m.rest then
+		st.wait = math.random() * m.rest[2]
+	else
+		st.t = math.random() * (st.last - st.first + 1) / fps
+	end
+	st.blinkAt = 1 + math.random() * 4
+	im.ImageRectSize = Vector2.new(a[2], a[2])
+	showCell(im, st, st.first)
+	live[im] = st
+end
+
+-- plays a one-shot move ("hurt", "attack", "gulp", "spit"), then goes back to idling
+function Style.play(im, move)
+	local st = live[im]
+	local r = st and st.m[move]
+	if not r or r[2] >= st.a[5] then
+		return false
+	end
+	-- a hit never interrupts a bigger move
+	if st.once and st.onceName == "attack" and move ~= "attack" then
+		return false
+	end
+	st.once, st.onceName, st.onceT = r, move, 0
+	showCell(im, st, r[1])
+	return true
+end
+
+-- called every frame by the main loop
+local acc, sweep = 0, 0
+function Style.step(dt, lowFx)
+	acc += dt
+	local tick = lowFx and 1 / 6 or 1 / 15
+	if acc < tick then
+		return
+	end
+	local d = acc
+	acc = 0
+	sweep += d
+	local clean = sweep > 2
+	if clean then
+		sweep = 0
+	end
+	for im, st in live do
+		if clean and im.Parent == nil then
+			live[im] = nil -- destroyed
+		elseif st.once then
+			st.onceT += d
+			local c = st.once[1] + math.floor(st.onceT * (st.onceName == "attack" and 9 or 10))
+			if c > st.once[2] then
+				st.once = nil
+				st.t = 0
+				showCell(im, st, st.first)
+			else
+				showCell(im, st, c)
+			end
+		elseif st.last > st.first then
+			if st.wait > 0 then
+				st.wait -= d
+			else
+				st.t += d
+				local n = st.last - st.first + 1
+				local c = math.floor(st.t * st.fps)
+				local rest = st.m.rest
+				if rest and c >= n then
+					st.t = 0
+					st.wait = rest[1] + math.random() * (rest[2] - rest[1])
+					c = 0
+				end
+				if st.m.blink then
+					st.blinkAt -= d
+					if st.blinkAt < -0.12 then
+						st.blinkAt = 1.5 + math.random() * 4
+					end
+				end
+				showCell(im, st, (st.m.blink and st.blinkAt <= 0) and st.m.blink or st.first + c % n)
+			end
+		end
+	end
+end
+
+-- Sprite. If the art isn't uploaded, draws a coloured square instead.
 function Style.image(props, name, fallback)
 	local id = Style.imageId(name)
 	props.BackgroundTransparency = id and 1 or 0
@@ -219,16 +400,22 @@ function Style.image(props, name, fallback)
 	props.Image = id or ""
 	props.ResampleMode = Style.PixelArt[name] and Enum.ResamplerMode.Pixelated or Enum.ResamplerMode.Default
 	local im = make("ImageLabel", props)
+	Style.animate(im, name)
 	return im
 end
 
 function Style.setImage(im, name, fallback)
+	local st = live[im]
+	if st and st.name == name then
+		return -- already showing (and animating) this one
+	end
 	local id = Style.imageId(name)
 	im.Image = id or ""
 	im.BackgroundTransparency = id and 1 or 0
 	if fallback then
 		im.BackgroundColor3 = fallback
 	end
+	Style.animate(im, name)
 end
 
 -- Soft glow / ring texture (smooth, not pixelated). Invisible if not uploaded.

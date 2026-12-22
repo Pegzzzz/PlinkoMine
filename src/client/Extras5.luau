@@ -682,18 +682,18 @@ return function(UI)
 
 	---------------------------------------------------------------- v0.16 EQUIPPED strip (top of the left column)
 	function UI:buildEquipped()
-		local box = Style.slot({ Size = UDim2.new(1, -4, 0, 92), LayoutOrder = -100, Parent = self.leftCol })
+		local box = Style.slot({ Size = UDim2.new(1, -4, 0, 62), LayoutOrder = -100, Parent = self.leftCol })
 		box:FindFirstChildOfClass("UIStroke").Color = Colors.gold
 		self.eqBox = box
 		self.eqRows = {}
 		for i, def in { { "GEAR", "relics" }, { "PETS", "pets" } } do
-			local y = 4 + (i - 1) * 44
-			local tag = make("TextButton", { Position = UDim2.fromOffset(4, y), Size = UDim2.fromOffset(46, 40), Text = "", AutoButtonColor = false, BackgroundTransparency = 1, Parent = box })
+			local y = 3 + (i - 1) * 29
+			local tag = make("TextButton", { Position = UDim2.fromOffset(4, y), Size = UDim2.fromOffset(46, 27), Text = "", AutoButtonColor = false, BackgroundTransparency = 1, Parent = box })
 			fit(label({ Size = UDim2.fromScale(1, 1), Text = def[1], TextSize = 9, TextColor3 = Colors.gold, Parent = tag }), 11)
 			tag.Activated:Connect(function()
 				self:show(def[2])
 			end)
-			local strip = make("Frame", { Position = UDim2.fromOffset(52, y), Size = UDim2.new(1, -56, 0, 40), BackgroundTransparency = 1, Parent = box })
+			local strip = make("Frame", { Position = UDim2.fromOffset(52, y), Size = UDim2.new(1, -56, 0, 27), BackgroundTransparency = 1, Parent = box })
 			make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder, Parent = strip })
 			self.eqRows[i] = { strip = strip, section = def[2] }
 		end
@@ -763,7 +763,7 @@ return function(UI)
 		local function fill(row, list)
 			local w = row.strip.AbsoluteSize.X
 			w = (w and w > 0) and w or 260
-			local size = math.clamp(math.floor((w - 3 * (#list - 1)) / math.max(1, #list)), 22, 38)
+			local size = math.clamp(math.floor((w - 3 * (#list - 1)) / math.max(1, #list)), 18, 26)
 			for i, it in list do
 				if it[4] == true then
 					local b = eqIcon(self, row, i, "icon_plus", it[2], size, it[3])

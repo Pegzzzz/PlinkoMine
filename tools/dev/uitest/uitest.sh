@@ -3,9 +3,9 @@ cd $T && T=$T python3 - <<'PY'
 import os
 T=os.environ["T"]; base=os.path.join(T,"..","..","..","src")
 head=open(T+"/harness_head.luau").read()
-head=head.replace('local shared = folder({ "Config", "Mine", "Stats", "Format" })','local shared = folder({ "Config", "Mine", "Stats", "Format", "GlyphData" })')
-head=head.replace('local client = folder({ "Style", "Board", "UI" })','local client = folder({ "Style", "Board", "UI", "Extras", "Extras2", "Extras3", "Extras4", "Extras5", "Extras6", "Glyph" })')
-head=head.replace('local parent = (n == "Style" or n == "Board" or n == "UI") and client or shared','local parent = (n == "Style" or n == "Board" or n == "UI" or n == "Glyph" or string.sub(n,1,6) == "Extras") and client or shared')
+head=head.replace('local shared = folder({ "Config", "Mine", "Stats", "Format" })','local shared = folder({ "Config", "Mine", "Stats", "Format", "GlyphData", "Anim" })')
+head=head.replace('local client = folder({ "Style", "Board", "UI" })','local client = folder({ "Style", "Board", "UI", "Extras", "Extras2", "Extras3", "Extras4", "Extras5", "Extras6", "Glyph", "World" })')
+head=head.replace('local parent = (n == "Style" or n == "Board" or n == "UI") and client or shared','local parent = (n == "Style" or n == "Board" or n == "UI" or n == "Glyph" or n == "World" or string.sub(n,1,6) == "Extras") and client or shared')
 head=head.replace('task = { delay = function() end, spawn = function(f, ...) f(...) end, wait = function() end }','''CO = {}
 local function start(f, ...)
 	local co = coroutine.create(f)
@@ -36,10 +36,10 @@ udmeta.__index = function(t, k) if k == "X" then return { Scale = t[1], Offset =
 UDim2 = { new = function(a,b,c,d) return setmetatable({a or 0,b or 0,c or 0,d or 0}, udmeta) end, fromOffset = function(x,y) return setmetatable({0,x or 0,0,y or 0}, udmeta) end, fromScale = function(x,y) return setmetatable({x or 0,0,y or 0,0}, udmeta) end }
 Color.ToHex = function() return "FFFFFF" end
 """
-mods=[("Config","shared/Config.luau"),("Mine","shared/Mine.luau"),("Stats","shared/Stats.luau"),("Format","shared/Format.luau"),("GlyphData","shared/GlyphData.luau"),("Glyph","client/Glyph.luau"),("Style","client/Style.luau"),("Board","client/Board.luau"),("UI","client/UI.luau")]+[("Extras"+s,"client/Extras%s.luau"%s) for s in ["","2","3","4","5","6"]]
+mods=[("Config","shared/Config.luau"),("Mine","shared/Mine.luau"),("Stats","shared/Stats.luau"),("Format","shared/Format.luau"),("GlyphData","shared/GlyphData.luau"),("Anim","shared/Anim.luau"),("Glyph","client/Glyph.luau"),("Style","client/Style.luau"),("World","client/World.luau"),("Board","client/Board.luau"),("UI","client/UI.luau")]+[("Extras"+s,"client/Extras%s.luau"%s) for s in ["","2","3","4","5","6"]]
 for name,path in mods:
     out+=f'\nmodules["{name}"] = function(script)\n{open(os.path.join(base,path)).read()}\nend\n'
 out+="\nlocal STATE = (function()\n"+open(os.environ.get("UISTATE", T+"/uistate.luau")).read()+"\nend)()\n"+open(T+"/uitest.luau").read()
 open(T+"/bundle_ui.luau","w").write(out)
 PY
-timeout 120 $TOOLS/luau bundle_ui.luau 2>&1 | tail -30
+[ -n "$BUILD_ONLY" ] || timeout 120 $TOOLS/luau bundle_ui.luau 2>&1 | tail -30

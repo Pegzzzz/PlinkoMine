@@ -8,7 +8,7 @@ local C = Color3.fromRGB
 
 local Config = {}
 
-Config.Version = "0.18.3"
+Config.Version = "0.19.0"
 Config.DataStoreName = "PlinkoMine_v3"
 
 -- Board geometry (design pixels; the UI scales it to the screen).
@@ -17,25 +17,27 @@ Config.Board = {
 	W = 672,
 	H = 740,
 	DropY = 34,
-	DropSpread = 44, -- you can aim this far either side of the centre
-	PickRadius = 6,
-	NuggetSize = 12,
-	PegRadius = 10, -- round ores (collision; drawn a bit bigger)
-	Gap = 48, -- distance between ores in a row (= cart width)
+	DropSpread = 60, -- you can aim this far either side of the centre
+	PickRadius = 8,
+	NuggetSize = 14,
+	PegRadius = 14, -- round ores (collision; drawn 18 px bigger)
+	Gap = 68, -- distance between ores in a row (= cart width)
 	Gravity = 1300,
-	Rows = 12,
-	Top = 104, -- y of the first row
-	RowGap = 44,
-	Carts = 13,
+	Rows = 8, -- v0.19: was 12; fewer, wider spaced ores leave room for the pickaxes
+	Top = 116, -- y of the first row
+	RowGap = 63,
+	Carts = 9,
 	CartTop = 680, -- nuggets / pickaxes below this have landed
-	DividerTop = 636,
-	BossRow = 5, -- golem sits between rows 5 and 6, centre
-	BossSize = 76,
+	DividerTop = 624,
+	BossRow = 3, -- golem sits between rows 3 and 4, centre
+	BossSize = 92,
 }
 
 -- Uploaded sprite ids ("rbxassetid://123"). Empty = drawn with coloured squares instead.
 Config.Images = {
-	-- v0.12 backgrounds (Gemini art)
+	-- v0.19: sprites and zone scenes now come from Anim.luau (our own 3D art). The ids below are only
+	-- used when a name is not in there (wheel, font, glow, store) or as a fallback.
+	-- v0.12 backgrounds
 	bg_lobby = "rbxassetid://140337532716680",
 	spin_wheel = "rbxassetid://103963502954858",
 	-- v0.12 bosses (Gemini art)
@@ -458,15 +460,15 @@ Config.UpgradeCapZone = 14 -- upgrade caps: 25% of max at zone 1, growing to 100
 Config.Overdrive = { coins = 0.05, costMult = 2, growth = 1.45 }
 
 -- Minecarts: each one is upgraded on its own (tap a cart). Carts are indexed by
--- distance from the centre (0 = middle, 6 = corner). Corners are hard to reach,
+-- distance from the centre (0 = middle, 4 = corner). Corners are hard to reach,
 -- so they start a bit higher and gain more per level.
 Config.Carts = {
 	max = 100,
-	base = { 1, 1, 1.2, 1.5, 2, 2.5, 3 },
-	step = { 0.08, 0.1, 0.13, 0.18, 0.25, 0.35, 0.5 },
-	baseCost = 50,
+	base = { 1, 1.05, 1.3, 1.8, 2.7 },
+	step = { 0.1, 0.13, 0.2, 0.34, 0.56 },
+	baseCost = 120,
 	growth = 1.75,
-	costByEdge = { 1, 1.08, 1.18, 1.3, 1.45, 1.7, 2 },
+	costByEdge = { 1, 1.12, 1.3, 1.6, 2 },
 }
 
 -- Active skills: unlocked by reaching a zone (kept through rebirth). Upgrade with gems.
@@ -533,7 +535,7 @@ Config.Perks = {
 	{ id = "coins", name = "GREEDY GOBLIN", desc = "+15% COINS", icon = "icon_coin", baseCost = 2, growth = 1.6, max = 60 },
 	{ id = "power", name = "MEGA MUSCLES", desc = "+25% BOSS DAMAGE", icon = "pick_stone", baseCost = 2, growth = 1.6, max = 40 },
 	{ id = "gemboost", name = "GEM MAGNET", desc = "+15% GEMS", icon = "icon_gem", baseCost = 5, growth = 1.7, max = 20 },
-	{ id = "veinstart", name = "OLD VEINS", desc = "+3 STARTING ORE", icon = "ore_iron", baseCost = 3, growth = 1.8, max = 10 },
+	{ id = "veinstart", name = "OLD VEINS", desc = "+2 STARTING ORE", icon = "ore_iron", baseCost = 3, growth = 1.8, max = 10 },
 	{ id = "cartstart", name = "GREASY WHEELS", desc = "+10% CARTS", icon = "icon_carts", baseCost = 3, growth = 1.6, max = 30 },
 	{ id = "haste", name = "ZOOMIES", desc = "-6% COOLDOWNS", icon = "icon_skills", baseCost = 4, growth = 1.8, max = 8 },
 	{ id = "duration", name = "LONGER PARTY", desc = "+15% BOOST TIME", icon = "icon_daily", baseCost = 4, growth = 1.7, max = 10 },
@@ -1160,8 +1162,8 @@ function Config.calendarUnlocked(day)
 end
 
 -- what's new popup (shown once per version)
-Config.UpdateName = "UPDATE 2: HOLIDAY GIFTS"
-Config.UpdateNotes = "- HOLIDAY GIFT CALENDAR: a FREE present every day until 1 JAN (EVENT page). MISSED A DAY? OPEN IT LATER, UNTIL 7 JAN!\n- 1 JAN present: the exclusive CONFETTI PENGUIN pet\n- NEW SNOW EGG: costs 20 FLAKES, hatches 4 new winter pets (SNOWY SEAL, MITTEN MOUSE, COCOA OTTER, AURORA MOOSE)\n- FROSTFALL continues: catch snowflakes, open the FROST CRATE\n- NEW NAME: PICKAXE RAIN!\n- NEW ART for the winter pets, Snow Egg and gift calendar\n- JOIN THE ITSPEGZ STUDIO GROUP (FRIENDS tab): +10% COINS while in the group + a free gift"
+Config.UpdateName = "UPDATE 3: A WHOLE NEW LOOK"
+Config.UpdateNotes = "- THE GAME HAS A WHOLE NEW LOOK! Real rock, forged steel and cut gems, all moving 3D art made just for PICKAXE RAIN\n- A ROOMIER BOARD: wide lanes for your pickaxes and 9 BIG MINECARTS (your cart levels came with you)\n- 21 NEW BOSS BODIES with claws, fangs and armour. They flinch, wind up and SLAM\n- 21 WORLDS that fill the whole screen and move as you aim\n- A steel DROP RIG lets your pickaxes go\n- CLEANER MENUS and calmer effects, so you can see what you hit\n- HOLIDAY GIFT CALENDAR: a FREE present every day until 1 JAN. MISSED A DAY? OPEN IT LATER, UNTIL 7 JAN!"
 
 ---------------------------------------------------------------- v0.10 PLAYTIME GIFTS (per session)
 Config.PlaytimeGifts = {

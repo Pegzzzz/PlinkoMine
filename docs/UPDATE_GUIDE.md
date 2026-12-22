@@ -50,14 +50,21 @@ publish: a later publish from the repo would silently delete your update from th
 
 ## Art
 
-The Gemini key has no image quota, so new art goes through the user:
-- Write a new sheet prompt in `art/prompts/gemini_prompts.md` (same style block as the other sheets,
-  magenta background, grid, numbered items) and add the sheet + `sheetN_cols` to `art/prompts/sheets.json`.
-- Ship with stand-ins: reuse a similar existing image (`Config.Images[new] = Config.Images[new] or Config.Images[old]`)
-  or draw simple pixel art with PIL and upload it (`tools/dev/upload/up.sh file.png`, then poll the operation).
-- When the user sends the sheet: `python3 tools/dev/slice_sheet.py sheet.png sheetN outdir`, upload, put the
-  ids in Config.Images, republish.
-- If an image call to Gemini works (quota added), generate the sheet yourself with tools/dev/gemini_gen.py.
+Since v0.19 all game art is our own 3D, animated, made by scripts in `tools/art3d` (Blender as a Python module, no app needed):
+
+1. Setup: `python3 -m venv VENV && VENV/bin/pip install bpy` then `export ART_PY=VENV/bin/python ART_OUT=/some/dir`.
+2. Model: add a function in `board.py`, `pets.py`, `bosses.py`, `items.py` (kit: `toy.py`) or a zone in `worlds.py`.
+   Look: realistic and angular. Fractured rock, worn metal, faceted gems, no faces on objects, bosses on the shared `hulk()` frame with glowing eyes, warm key light, cool shadows. No toy shapes, no pink cheeks, no googly eyes. `post.py` `grade()` darkens the worlds so the board stays readable.
+   Frames: 8 (pets/critters: 0-6 loop, 7 blink; carts: 0-5 roll, 6-7 gulp; bosses 16: 0-6 idle, 7 blink, 8-9 hurt, 10-15 attack).
+3. Render: `./run.sh 'pet_newthing'`; look at it with `./sheet.sh out.png 110 8 all pet_newthing`. Worlds: `$ART_PY worlds.py zone_1`.
+4. Pack: `python3 pack.py $ART_OUT pack` (needs every render; keep the renders or re-render), `python3 upload.py` (only changed
+   sheets are uploaded), `python3 pack.py $ART_OUT luau` (writes `src/shared/Anim.luau`).
+   Adding one item to a full family shifts later sheets, so they re-upload; that is fine.
+5. In code just use the name: `Style.image(props, "pet_newthing")`. One-shot moves: `Style.play(image, "attack")`.
+   Timing per family is in `MOVES` in `Style.luau`.
+6. See it: `SHOT=scene.luau SHEETS=art/sheets:art OUT=x.png bash tools/dev/shot/shot.sh` draws the real game UI to a picture.
+
+Still the owner's Gemini art: the Roblox purchase-prompt icons, game icon and thumbnails.
 
 ## Rules (never break)
 
