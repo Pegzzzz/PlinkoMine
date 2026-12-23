@@ -86,7 +86,6 @@ function UI.new(app)
 	-- full-screen background (behind the Roblox top bar too)
 	local bgGui = make("ScreenGui", {
 		Name = "PlinkoMinerBackground",
-		IgnoreGuiInset = true,
 		ScreenInsets = Enum.ScreenInsets.None, -- all the way to the edges, under the phone's notch too
 		ResetOnSpawn = false,
 		DisplayOrder = -1,
