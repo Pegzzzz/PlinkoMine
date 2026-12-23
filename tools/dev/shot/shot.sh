@@ -25,4 +25,4 @@ open(W+'/shot.luau','w').write(src)
 cfg=open(root+'/src/shared/Config.luau').read(); json.dump({v:k for k,v in re.findall(r'(\w+) = "(rbxassetid://\d+)"',cfg)},open(W+'/ids.json','w'))
 PY
 cd $W && timeout 100 $TOOLS/luau shot.luau > dump.txt 2>&1; grep -v '^@' dump.txt | head -30
-NODE_PATH=${NODE_PATH:-/opt/node22/lib/node_modules} node "$T/draw.js" "$W" "$SHEETS" "$OUT"
+[ -n "$NODRAW" ] || NODE_PATH=${NODE_PATH:-/opt/node22/lib/node_modules} node "$T/draw.js" "$W" "$SHEETS" "$OUT"

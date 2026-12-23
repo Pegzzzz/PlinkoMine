@@ -1,7 +1,7 @@
 -- tweens jump straight to their end
 rawset(TS, "Create", function(_, o, _, goal) return { Play = function() for k, v in goal do o[k] = v end end, Cancel = function() end, Completed = { Connect = function() end, Once = function() end, Wait = function() end } } end)
 local KEEP = { "Name", "Position", "Size", "AnchorPoint", "Rotation", "BackgroundColor3", "BackgroundTransparency", "Visible", "ZIndex", "ClipsDescendants", "Image", "ImageColor3", "ImageTransparency", "ImageRectOffset", "ImageRectSize", "ScaleType", "Text", "TextColor3", "TextSize", "TextTransparency", "TextStrokeTransparency", "TextXAlignment", "TextYAlignment", "TextWrapped", "FontFace", "CornerRadius", "Thickness", "Color", "Transparency", "Scale", "Padding", "FillDirection", "HorizontalAlignment", "VerticalAlignment", "SortOrder", "LayoutOrder", "CellSize", "CellPadding", "PaddingLeft", "PaddingRight", "PaddingTop", "PaddingBottom", "Enabled", "DisplayOrder", "AutomaticSize", "MaxTextSize", "MinTextSize" }
-local function js(v)
+function js(v)
 	local t = type(v)
 	if t == "number" then return (v ~= v or v == math.huge or v == -math.huge) and "0" or string.format("%.5g", v) end
 	if t == "boolean" then return tostring(v) end
@@ -16,7 +16,7 @@ local function js(v)
 	end
 	return "null"
 end
-local function dump(o)
+function dump(o)
 	if rawget(o, "Visible") == false then return nil end
 	local p = { '"c":' .. js(o.ClassName) }
 	for _, k in KEEP do
@@ -31,7 +31,7 @@ local function dump(o)
 	table.insert(p, '"ch":[' .. table.concat(ch, ",") .. "]")
 	return "{" .. table.concat(p, ",") .. "}"
 end
-local guis = {}
+guis = {}
 do
 	local function top(o) while rawget(o, "__par") do o = o.__par end return o end
 	local a, b = top(app.ui.world.root), top(app.ui.root)
