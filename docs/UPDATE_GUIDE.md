@@ -64,7 +64,11 @@ Since v0.19 all game art is our own 3D, animated, made by scripts in `tools/art3
    Timing per family is in `MOVES` in `Style.luau`.
 6. See it: `SHOT=scene.luau SHEETS=art/sheets:art OUT=x.png bash tools/dev/shot/shot.sh` draws the real game UI to a picture.
 
-Still the owner's Gemini art: the Roblox purchase-prompt icons, game icon and thumbnails.
+Store art (icon + thumbnails) is staged from the same models: `tools/art3d/promo.py` (scenes `icon`, `rain`, `boss`, `tiers`; also needs
+`pip install shapely fonttools`). `$ART_PY promo.py rain 40 12` = quick preview, `100 64` = final (4-6 min each); `ONLY=text` redoes one layer.
+Then `python3 promo_post.py rain $ART_OUT/promo/rain out.png`. Finished files: `art/store/blender/`.
+
+Still the owner's Gemini art: the Roblox purchase-prompt icons.
 
 ## Rules (never break)
 
@@ -110,3 +114,9 @@ Monthly: a new world (theme, zone art, world mechanic, crate, exclusives, boss) 
   a FLAKES quest type ("catch 15 snowflakes") for Update 3.
 - Ideas: rebirth milestone cosmetics, weekly leaderboard prizes, daily login streak, boss rush mode,
   achievements page, more Miner Pass seasons (new season every month).
+
+## Menus since v0.20
+- Only one menu is open per side. Left: UPGRADES / CARTS / DIG buttons. Right: tabs; a tab lists its menus (`SECTIONS` in `src/client/UI.luau`).
+- Every automatic switch lives in the AUTO menu (`AUTO` table in `src/client/Extras7.luau`). Add new ones there, not on other pages.
+- "Relics" are called GEAR for players; code and save data still say `relics`.
+- Goals: `Config.Goals` + `Config.GoalBoost`. Steps are saved in `data.claimed` as `<stat>_<step>`: never reorder steps.

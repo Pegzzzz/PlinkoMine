@@ -33,28 +33,31 @@ UI.__index = UI
 -- Every foldable section. side = which column it lives in.
 local SECTIONS = {
 	{ id = "shop", name = "UPGRADES", icon = "icon_coin", side = "left", color = C(40, 214, 90) },
-	{ id = "carts", name = "MINECARTS", icon = "icon_carts", side = "left", color = C(255, 160, 40) },
-	{ id = "dig", name = "DIG DEEPER", icon = "icon_dig", side = "left", color = C(255, 90, 160) },
+	{ id = "carts", name = "MINECARTS", short = "CARTS", icon = "icon_carts", side = "left", color = C(255, 160, 40) },
+	{ id = "dig", name = "DIG DEEPER", short = "DIG", icon = "icon_dig", side = "left", color = C(255, 90, 160) },
 	-- right side: grouped into tabs
 	{ id = "rebirth", name = "REBIRTH", tab = "grow", icon = "icon_rebirth", side = "right", color = C(170, 80, 255) },
 	{ id = "skills", name = "SKILLS", tab = "grow", icon = "icon_skills", side = "right", color = C(40, 150, 255) },
 	{ id = "ascend", name = "ASCEND", tab = "grow", icon = "icon_ascend", side = "right", color = C(255, 240, 140) },
 	{ id = "pets", name = "PETS", tab = "loot", icon = "icon_pets", side = "right", color = C(120, 230, 140) },
-	{ id = "relics", name = "RELICS & CRATES", tab = "loot", icon = "crate_gem", side = "right", color = C(255, 120, 230) },
-	{ id = "index", name = "INDEX", tab = "loot", icon = "icon_dex", side = "right", color = C(120, 200, 255) },
-	{ id = "dex", name = "ORE-DEX", tab = "loot", icon = "icon_dex", side = "right", color = C(60, 160, 255) },
+	{ id = "crates", name = "CRATES", tab = "loot", icon = "crate_gem", side = "right", color = C(255, 120, 230) },
+	{ id = "relics", name = "GEAR", tab = "loot", icon = "relic_katana", side = "right", color = C(255, 170, 90) },
 	{ id = "trails", name = "TRAILS", tab = "loot", icon = "icon_trails", side = "right", color = C(110, 240, 255) },
 	{ id = "event", name = "FROSTFALL", tab = "free", icon = "icon_flake", side = "right", color = C(150, 220, 255) },
 	{ id = "spin", name = "DAILY WHEEL", tab = "free", icon = "icon_spin", side = "right", color = C(255, 90, 200) },
 	{ id = "gifts", name = "PLAYTIME GIFTS", tab = "free", icon = "icon_gift", side = "right", color = C(120, 255, 120) },
 	{ id = "quests", name = "DAILY QUESTS", tab = "free", icon = "icon_quest", side = "right", color = C(255, 200, 90) },
 	{ id = "daily", name = "DAILY GIFT", tab = "free", icon = "icon_daily", side = "right", color = C(255, 70, 220) },
-	{ id = "goals", name = "GOALS", tab = "free", icon = "icon_goals", side = "right", color = C(255, 222, 40) },
+	{ id = "goals", name = "GOALS", tab = "grow", icon = "icon_goals", side = "right", color = C(255, 222, 40) },
 	{ id = "friends", name = "FRIENDS", tab = "free", icon = "icon_invite", side = "right", color = C(120, 255, 160) },
 	{ id = "minerpass", name = "MINER PASS", tab = "pass", icon = "icon_pass", side = "right", color = C(255, 200, 60) },
 	{ id = "perm", name = "PERMANENT", tab = "shop", icon = "icon_x2", side = "right", color = C(90, 220, 255) },
 	{ id = "store", name = "STORE", tab = "shop", icon = "icon_store", side = "right", color = C(255, 140, 30) },
 	{ id = "leaders", name = "LEADERBOARDS", tab = "top", icon = "icon_trophy", side = "right", color = C(255, 210, 60) },
+	{ id = "index", name = "INDEX", tab = "top", icon = "icon_dex", side = "right", color = C(120, 200, 255) },
+	{ id = "dex", name = "ORE-DEX", tab = "top", icon = "icon_dex", side = "right", color = C(60, 160, 255) },
+	-- opened by the AUTO button next to the skills
+	{ id = "auto", name = "AUTO", tab = "auto", icon = "icon_auto", side = "right", color = C(120, 255, 120) },
 }
 local RIGHT_TABS = {
 	{ id = "grow", name = "GROW", icon = "icon_rebirth", color = C(170, 80, 255) },
@@ -62,7 +65,7 @@ local RIGHT_TABS = {
 	{ id = "free", name = "FREE", icon = "icon_gift", color = C(120, 255, 120) },
 	{ id = "pass", name = "PASS", icon = "icon_pass", color = C(255, 200, 60) },
 	{ id = "shop", name = "SHOP", icon = "icon_store", color = C(255, 140, 30) },
-	{ id = "top", name = "TOP", icon = "icon_trophy", color = C(255, 210, 60) },
+	{ id = "top", name = "MORE", icon = "icon_trophy", color = C(255, 210, 60) },
 }
 
 function UI.new(app)
@@ -79,7 +82,7 @@ function UI.new(app)
 		storeRows = {},
 		dexCells = {},
 		starRows = {},
-		openSet = { shop = true },
+		openSet = {},
 		bestCoins = 0,
 	}, UI)
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
@@ -149,9 +152,10 @@ function UI.new(app)
 		end
 		if self.leftCol then
 			self.hudBox.Position = UDim2.fromOffset(0, 10 + top)
-			self.leftCol.Position = UDim2.fromOffset(0, 126 + top)
-			self.leftCol.Size = UDim2.fromOffset(COL_W, h - 132 - top)
-			self.rightCol.Size = UDim2.fromOffset(COL_W, h - 260)
+			self.leftTabs.Position = UDim2.fromOffset(0, 126 + top)
+			self.leftCol.Position = UDim2.fromOffset(0, 176 + top)
+			self.leftCol.Size = UDim2.fromOffset(COL_W, h - 182 - top)
+			self.rightCol.Size = UDim2.fromOffset(COL_W, h - 244)
 		end
 	end
 	self.rescale = rescale
@@ -257,11 +261,6 @@ function UI:buildHud(root)
 	self.levelLabel = fit(label({ Size = UDim2.fromScale(1, 1), Text = "LV 1", TextSize = 9, ZIndex = 2, Parent = xpBack }), 13)
 end
 
-function UI:setMuteIcon(m)
-	self.muteBtn.Text = m and "MUTED" or "SOUND"
-	self.muteBtn.BackgroundColor3 = m and Colors.grey or Colors.blue
-end
-
 function UI:pulseCoins()
 	self.coinScale.Scale = 1.12
 	TweenService:Create(self.coinScale, TweenInfo.new(0.2, Enum.EasingStyle.Back), { Scale = 1 }):Play()
@@ -269,20 +268,15 @@ end
 
 ---------------------------------------------------------------- right top: zone + next goal
 function UI:buildRightTop(root)
-	local box = Style.panel({ Position = UDim2.fromOffset(0, 10), Size = UDim2.fromOffset(COL_W, 108), Parent = root })
+	local box = Style.panel({ Position = UDim2.fromOffset(0, 10), Size = UDim2.fromOffset(COL_W, 92), Parent = root })
 	self.zoneBox = box
-	self.zoneLabel = fit(label({ Position = UDim2.fromOffset(12, 8), Size = UDim2.new(1, -126, 0, 24), Text = "ZONE 1", TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, Parent = box }), 20)
-	-- sound on/off (also the M key)
-	self.muteBtn = Style.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 6), Size = UDim2.fromOffset(60, 28), Text = "SOUND", TextSize = 8, Color = Colors.blue, Parent = box }, function()
-		self.app:setMuted(not self.app.muted)
-	end)
-	local gear = Style.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -74, 0, 6), Size = UDim2.fromOffset(34, 28), Text = "", Color = Colors.blue, Parent = box }, function()
+	self.zoneLabel = fit(label({ Position = UDim2.fromOffset(12, 8), Size = UDim2.new(1, -62, 0, 24), Text = "ZONE 1", TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, Parent = box }), 20)
+	local gear = Style.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 6), Size = UDim2.fromOffset(34, 28), Text = "", Color = Colors.blue, Parent = box }, function()
 		self:openSettings()
 	end)
 	Style.image({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(18, 18), Parent = gear }, "icon_gear", Colors.text)
-	self.pickLabel = fit(label({ Position = UDim2.fromOffset(12, 32), Size = UDim2.new(1, -24, 0, 16), Text = "", TextSize = 9, TextColor3 = Colors.textDim, TextXAlignment = Enum.TextXAlignment.Left, Parent = box }), 13)
 	-- next goal pill (tap to open the section that finishes it)
-	local pill = make("TextButton", { Position = UDim2.fromOffset(10, 54), Size = UDim2.new(1, -20, 0, 44), Text = "", AutoButtonColor = false, BackgroundColor3 = Colors.slot, Parent = box })
+	local pill = make("TextButton", { Position = UDim2.fromOffset(10, 39), Size = UDim2.new(1, -20, 0, 44), Text = "", AutoButtonColor = false, BackgroundColor3 = Colors.slot, Parent = box })
 	Style.corner(pill, 8)
 	Style.stroke(pill, 2, Colors.gold)
 	self.goalIcon = Style.image({ Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(32, 32), Parent = pill }, "icon_goals", Colors.gold)
@@ -350,10 +344,15 @@ end
 
 ---------------------------------------------------------------- hotbar (right, under the goal)
 function UI:buildHotbar(root)
-	local bar = Style.panel({ Position = UDim2.fromOffset(0, 126), Size = UDim2.fromOffset(COL_W, 76), Edge = Colors.blue, Parent = root })
+	local bar = Style.panel({ Position = UDim2.fromOffset(0, 110), Size = UDim2.fromOffset(COL_W, 76), Edge = Colors.blue, Parent = root })
 	self.hotbarPanel = bar
-	self.autoBtn, self.autoRecolor = Style.button({ Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(56, 60), Text = "AUTO\nOFF", TextSize = 9, Color = Colors.grey, Parent = bar }, function()
-		self.app:toggleAuto()
+	self.autoBtn, self.autoRecolor = Style.button({ Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(56, 60), Text = "AUTO", TextSize = 9, Color = Colors.grey, Parent = bar }, function()
+		-- one menu for every automatic switch
+		if self:isOpen("auto") then
+			self:close("right")
+		else
+			self:show("auto")
+		end
 	end)
 	self:buildHotbarSlots()
 end
@@ -394,8 +393,9 @@ end
 function UI:refreshHotbar()
 	local app = self.app
 	local st = app.state
-	self.autoBtn.Text = app.stats.autoDrop and (app.auto and "AUTO\nON" or "AUTO\nOFF") or "AUTO\nZONE 2"
-	self.autoRecolor(app.auto and Colors.green or Colors.grey)
+	local on = self:autoCount()
+	self.autoBtn.Text = "AUTO\n" .. (on > 0 and (on .. " ON") or "OFF")
+	self.autoRecolor(on > 0 and Colors.green or Colors.grey)
 	for i, h in self.hotbarSlots or {} do
 		local id = (st.loadout or {})[i]
 		local sk = id and id ~= "" and Stats.skillById[id]
@@ -445,8 +445,8 @@ function UI:buildColumns(root)
 		make("UIPadding", { PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), Parent = s })
 		return s
 	end
-	self.leftCol = column(self.leftSide, 126, DESIGN_H - 126 - 6)
-	self.rightCol = column(self.rightSide, 254, DESIGN_H - 254 - 6)
+	self.leftCol = column(self.leftSide, 176, DESIGN_H - 176 - 6)
+	self.rightCol = column(self.rightSide, 238, DESIGN_H - 238 - 6)
 	self:buildTabs(self.rightSide)
 	self:buildEquipped()
 	for i, sec in SECTIONS do
@@ -464,7 +464,9 @@ function UI:buildColumns(root)
 	self:buildDaily()
 	self:buildStore()
 	self:buildPets()
-	self:buildRelics()
+	self:buildCrates()
+	self:buildGear()
+	self:buildAuto()
 	self:buildQuests()
 	self:buildBoards()
 	self:buildGifts()
@@ -478,52 +480,130 @@ function UI:buildColumns(root)
 	for id in self.sections do
 		self:paintSection(id)
 	end
-	self:setTab("grow", true) -- starts folded: the board and the world get the space
+	-- everything starts closed so the game gets the space; brand new players see the upgrades
+	local st = self.app.state
+	if (st.bestZone or 1) <= 2 and (st.rebirths or 0) == 0 then
+		self.openSet.shop = true
+		self:paintSection("shop")
+	end
+	self:layoutSections()
 end
 
--- tab bar above the right column: only that tab's sections are shown
-function UI:buildTabs(root)
-	self.tabs = {}
-	local bar = make("Frame", { Position = UDim2.fromOffset(0, 208), Size = UDim2.fromOffset(COL_W, 42), BackgroundTransparency = 1, Parent = root })
-	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 4), Parent = bar })
-	for _, t in RIGHT_TABS do
-		local btn = make("TextButton", { Size = UDim2.new(1 / #RIGHT_TABS, -4, 1, 0), Text = "", AutoButtonColor = false, BackgroundColor3 = Colors.panel, Parent = bar })
-		Style.corner(btn, 8)
-		local stroke = Style.stroke(btn, 1.5, t.color:Lerp(Colors.panelLight, 0.5))
+-- one tab: picture + name + red dot. returns { btn, stroke, dot, def }
+local function tabButton(parent, t, w, side, onClick)
+	local btn = make("TextButton", { Size = UDim2.new(w, -4, 1, 0), Text = "", AutoButtonColor = false, BackgroundColor3 = Colors.panel, Parent = parent })
+	Style.corner(btn, 8)
+	local stroke = Style.stroke(btn, 1.5, t.color:Lerp(Colors.panelLight, 0.5))
+	if side then -- picture left, name right
+		Style.image({ AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 5, 0.5, 0), Size = UDim2.fromOffset(28, 28), Parent = btn }, t.icon, t.color)
+		fit(label({ AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 35, 0.5, 0), Size = UDim2.new(1, -38, 0, 24), Text = t.short or t.name, TextSize = 9, TextColor3 = Style.lighten(t.color, 0.3), Parent = btn }), 12)
+	else
 		Style.image({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 2), Size = UDim2.fromOffset(22, 22), Parent = btn }, t.icon, t.color)
 		label({ Position = UDim2.fromOffset(0, 24), Size = UDim2.new(1, 0, 0, 16), Text = t.name, TextSize = 8, TextColor3 = t.color, Parent = btn })
-		local dot = make("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 3, 0, -3), Size = UDim2.fromOffset(14, 14), BackgroundColor3 = Colors.red, Visible = false, ZIndex = 3, Parent = btn })
-		Style.corner(dot, 7)
-		Style.stroke(dot, 1.5)
-		btn.Activated:Connect(function()
+	end
+	local dot = make("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 3, 0, -3), Size = UDim2.fromOffset(14, 14), BackgroundColor3 = Colors.red, Visible = false, ZIndex = 3, Parent = btn })
+	Style.corner(dot, 7)
+	Style.stroke(dot, 1.5)
+	btn.Activated:Connect(onClick)
+	return { btn = btn, stroke = stroke, dot = dot, def = t }
+end
+
+-- LEFT: one button per menu (UPGRADES, CARTS, DIG). RIGHT: tabs; a tab lists its menus, tap one to open it.
+-- Only one menu is open per side, and tapping the button again closes it, so the game stays in view.
+function UI:buildTabs(root)
+	local function strip(parent, y, h)
+		local bar = make("Frame", { Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(COL_W, h), BackgroundTransparency = 1, Parent = parent })
+		make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 4), Parent = bar })
+		return bar
+	end
+	self.tabs = {}
+	local bar = strip(root, 192, 42)
+	for _, t in RIGHT_TABS do
+		self.tabs[t.id] = tabButton(bar, t, 1 / #RIGHT_TABS, false, function()
 			self:setTab(t.id)
 		end)
-		self.tabs[t.id] = { btn = btn, stroke = stroke, dot = dot, def = t }
+	end
+	self.leftTabs = strip(self.leftSide, 126, 44)
+	self.leftBtns = {}
+	for _, sec in SECTIONS do
+		if sec.side == "left" then
+			self.leftBtns[sec.id] = tabButton(self.leftTabs, sec, 1 / 3, true, function()
+				self:toggle(sec.id)
+			end)
+		end
 	end
 end
 
-function UI:setTab(id, noAuto)
-	self.tab = id
-	local anyOpen = false
-	local first
-	for _, sec in SECTIONS do
-		if sec.side == "right" then
-			local on = sec.tab == id
-			self.sections[sec.id].holder.Visible = on
-			if on then
-				first = first or sec.id
-				anyOpen = anyOpen or self.openSet[sec.id] == true
-			end
+-- which headers and pages are on screen right now
+function UI:layoutSections()
+	local leftOpen, rightOpen = nil, nil
+	for id in self.openSet do
+		if self.sections[id].def.side == "left" then
+			leftOpen = id
+		else
+			rightOpen = id
 		end
 	end
-	for tid, t in self.tabs do
-		t.btn.BackgroundColor3 = tid == id and Style.darken(t.def.color, 0.45) or Colors.panel
-		t.stroke.Thickness = tid == id and 2.5 or 1.5
+	self.leftOpen = leftOpen
+	local st = self.app.state
+	for id, sec in self.sections do
+		if sec.def.side == "left" then
+			sec.header.Visible = false
+			sec.holder.Visible = id == leftOpen
+		else
+			local on = sec.def.tab == self.tab and (rightOpen == nil or rightOpen == id)
+			if id == "ascend" and not ((st.bestZone or 1) >= 8 or (st.ascensions or 0) > 0) then
+				on = false -- the ascend menu appears when it starts to matter
+			end
+			sec.holder.Visible = on
+		end
+	end
+	for id, t in self.leftBtns do
+		t.btn.BackgroundColor3 = id == leftOpen and Style.darken(t.def.color, 0.45) or Colors.panel
+		t.stroke.Thickness = id == leftOpen and 2.5 or 1.5
+	end
+	for id, t in self.tabs do
+		t.btn.BackgroundColor3 = id == self.tab and Style.darken(t.def.color, 0.45) or Colors.panel
+		t.stroke.Thickness = id == self.tab and 2.5 or 1.5
+	end
+	if self.eqBox then
+		self.eqBox.Visible = self.eqHas == true and leftOpen == nil
+	end
+end
+
+local function tabSize(id)
+	local n, first = 0, nil
+	for _, sec in SECTIONS do
+		if sec.tab == id then
+			n += 1
+			first = first or sec.id
+		end
+	end
+	return n, first
+end
+
+-- tap a tab: show its list. Tap it again: back to the list, then closed.
+function UI:setTab(id)
+	local n, first = tabSize(id)
+	local open = false
+	for sid in self.openSet do
+		if self.sections[sid].def.side == "right" then
+			open = true
+			self.openSet[sid] = nil
+			self:paintSection(sid)
+		end
+	end
+	if self.tab == id and (n == 1 or not open) then
+		self.tab = nil
+	else
+		self.tab = id
 	end
 	self.rightCol.CanvasPosition = Vector2.new(0, 0)
-	if not anyOpen and first and not noAuto then
+	if self.tab and n == 1 then
 		self:show(first)
 	else
+		self.app:sound("click", 0.1)
+		self:layoutSections()
 		self:refresh()
 	end
 end
@@ -571,39 +651,47 @@ function UI:paintSection(id)
 	local sec = self.sections[id]
 	local open = self.openSet[id] == true
 	sec.body.Visible = open
-	sec.arrow.Text = open and "-" or "+"
+	sec.arrow.Text = open and "X" or "+"
 	sec.header.BackgroundColor3 = open and Colors.panelLight or Colors.panel
 end
 
--- open (unfold) a section and scroll its column to it
+-- open a menu (and close the other one on that side)
 function UI:show(id)
 	local sec = self.sections[id]
 	if not sec then
 		return
 	end
-	if sec.def.tab and self.tab ~= sec.def.tab then
-		self:setTab(sec.def.tab, true)
-	end
 	local was = self.openSet[id]
+	for other in self.openSet do
+		if other ~= id and self.sections[other].def.side == sec.def.side then
+			self.openSet[other] = nil
+			self:paintSection(other)
+		end
+	end
+	if sec.def.side == "right" then
+		self.tab = sec.def.tab
+	end
 	self.openSet[id] = true
 	self:paintSection(id)
+	self:layoutSections()
 	self:refresh()
-	if was then
-		return
+	if not was then
+		self.app:sound("whoosh", 0.1)
+		sec.column.CanvasPosition = Vector2.new(0, 0)
 	end
-	self.app:sound("whoosh", 0.1)
-	task.defer(function()
-		local col = sec.column
-		local y = sec.holder.AbsolutePosition.Y - col.AbsolutePosition.Y + col.CanvasPosition.Y
-		-- (both numbers are screen pixels, so no UIScale correction)
-		col.CanvasPosition = Vector2.new(0, math.max(0, y - 3))
-	end)
 end
 
+-- close a menu; a tab with several menus goes back to its list
 function UI:fold(id)
 	if self.openSet[id] then
 		self.openSet[id] = nil
 		self:paintSection(id)
+		local tab = self.sections[id].def.tab
+		if tab and tab == self.tab and tabSize(tab) == 1 then
+			self.tab = nil
+		end
+		self:layoutSections()
+		self:refresh()
 	end
 end
 
@@ -615,12 +703,19 @@ function UI:toggle(id)
 	end
 end
 
--- fold everything
-function UI:close()
-	for id in self.openSet do
-		self.openSet[id] = nil
-		self:paintSection(id)
+-- close everything (or only one side)
+function UI:close(side)
+	for id in table.clone(self.openSet) do
+		if not side or self.sections[id].def.side == side then
+			self.openSet[id] = nil
+			self:paintSection(id)
+		end
 	end
+	if side ~= "left" then
+		self.tab = nil
+	end
+	self:layoutSections()
+	self:refresh()
 end
 
 ---------------------------------------------------------------- shop
@@ -632,25 +727,23 @@ function UI:buildShop()
 		self.app.buyMode = self.app.buyMode == "max" and "one" or "max"
 		self:refresh()
 	end)
-	self.autoBuyBtn, self.autoBuyRecolor = Style.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.58, -3, 1, 0), Text = "AUTO BUY", TextSize = 9, Color = Colors.grey, Parent = top }, function()
-		self.app:toggleAutoBuy()
-	end)
+	self.autoBuyBtn, self.autoBuyRecolor = self:autoLink({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.58, -3, 1, 0), Parent = top })
 	-- pickaxe tier card
-	local card = rowFrame(p, 112, 1)
+	local card = rowFrame(p, 70, 1)
 	card:FindFirstChildOfClass("UIStroke").Color = Colors.gold
 	self.pickNow = Style.image({ Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(52, 52), Parent = card }, "pick_wooden", Colors.gold)
 	self.pickName = fit(label({ Position = UDim2.fromOffset(66, 6), Size = UDim2.new(1, -170, 0, 20), Text = "", TextSize = 11, TextColor3 = Colors.gold, TextXAlignment = Enum.TextXAlignment.Left, Parent = card }), 15)
 	self.pickDesc = fit(label({ Position = UDim2.fromOffset(66, 28), Size = UDim2.new(1, -170, 0, 36), Text = "", TextSize = 8, TextColor3 = Colors.textDim, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Parent = card }), 11)
-	self.pickPowers = fit(label({ Position = UDim2.fromOffset(10, 68), Size = UDim2.new(1, -20, 0, 38), Text = "", TextSize = 8, TextColor3 = Colors.neon, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Parent = card }), 11)
 	self.pickBtn, self.pickRecolor = Style.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.fromOffset(96, 54), Text = "", TextSize = 9, Parent = card }, function()
 		self.app:buyPick()
 	end)
 	for i, u in Config.Upgrades do
 		self.rows[u.id] = buyRow(p, 1 + i, u.icon, Colors.gold, u.name, function()
 			self.app:buyUpgrade(u.id)
-		end, 80)
-		effectLine(self.rows[u.id], 60)
-		self.rows[u.id].desc.Text = u.desc
+		end, 62)
+		local r = self.rows[u.id]
+		r.val.Position = UDim2.fromOffset(50, 24)
+		r.desc.Position = UDim2.fromOffset(50, 43)
 	end
 end
 
@@ -658,8 +751,7 @@ function UI:refreshShop()
 	local st = self.app.state
 	local coins = st.coins
 	self.modeBtn.Text = self.app.buyMode == "max" and "BUY MAX" or "BUY x1"
-	self.autoBuyBtn.Text = self.app.stats.autoBuy and (self.app.autoBuy and "AUTO BUY: ON" or "AUTO BUY: OFF") or "AUTO BUY (PERK)"
-	self.autoBuyRecolor(self.app.autoBuy and Colors.green or Colors.grey)
+	self:paintAutoLink(self.autoBuyBtn, self.autoBuyRecolor, self.app.autoBuy)
 	local tier = st.pick or 0
 	Style.setImage(self.pickNow, Stats.pickaxeImage(tier), Colors.gold)
 	local cost = Stats.nextPickaxeCost(tier)
@@ -674,14 +766,6 @@ function UI:refreshShop()
 		self.pickBtn.Text = "MAX"
 		self.pickRecolor(Colors.grey)
 	end
-	local powers = {}
-	for t = 1, tier do
-		local pk = Stats.pickaxe(t)
-		if pk.traitName then
-			table.insert(powers, pk.traitName)
-		end
-	end
-	self.pickPowers.Text = table.concat(powers, "  \u{2022}  ")
 	local hidden = 0
 	for _, u in Config.Upgrades do
 		local r = self.rows[u.id]
@@ -692,7 +776,13 @@ function UI:refreshShop()
 		end
 		local cap = Stats.upgradeCap(u.id, st.zone)
 		r.val.Text = cap == math.huge and ("LV " .. lvl) or ("LV " .. lvl .. " / " .. cap)
-		r.fx.Text = Stats.describeUpgrade(u.id, lvl, cap)
+		-- one short line: what it does, and what the next level changes
+		local fx = Stats.describeUpgrade(u.id, lvl, cap)
+		if lvl > u.max then
+			r.desc.Text = string.match(fx, "OVERDRIVE.*") or fx
+		else
+			r.desc.Text = u.desc .. ((lvl == 0 or string.find(fx, "^LV")) and "" or ("   " .. fx))
+		end
 		r.val.TextColor3 = lvl > u.max and Color3.fromRGB(255, 120, 255) or Colors.xp
 		if lvl > u.max and not r.odBadge then
 			r.odBadge = Style.image({ Position = UDim2.fromOffset(22, -4), Size = UDim2.fromOffset(20, 20), ZIndex = 3, Parent = r.img }, "icon_overdrive", Colors.gold)
@@ -730,10 +820,7 @@ function UI:buildCarts()
 	self.allCartsBtn, self.allCartsRecolor = Style.button({ Size = UDim2.new(0.62, -3, 1, 0), Text = "UPGRADE ALL", TextSize = 10, Color = Colors.green, Parent = top }, function()
 		self.app:buyAllCarts()
 	end)
-	self.autoCartsBtn, self.autoCartsRecolor = Style.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.38, -3, 1, 0), Text = "AUTO: OFF", TextSize = 9, Color = Colors.grey, Parent = top }, function()
-		self.app:setToggle("autoCarts", not self.app.autoCarts)
-		self:refresh()
-	end)
+	self.autoCartsBtn, self.autoCartsRecolor = self:autoLink({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.38, -3, 1, 0), Parent = top })
 	-- corners first: they are the exciting ones
 	local order = {}
 	for k = 1, Config.Board.Carts do
@@ -758,8 +845,7 @@ end
 
 function UI:refreshCarts()
 	local st = self.app.state
-	self.autoCartsBtn.Text = self.app.autoCarts and "AUTO: ON" or "AUTO: OFF"
-	self.autoCartsRecolor(self.app.autoCarts and Colors.green or Colors.grey)
+	self:paintAutoLink(self.autoCartsBtn, self.autoCartsRecolor, self.app.autoCarts)
 	local cheapest
 	for k = 1, Config.Board.Carts do
 		local lvl = st.carts[k] or 0
@@ -804,16 +890,10 @@ function UI:buildDig()
 	self.digBtn, self.digRecolor = Style.button({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.new(1, -24, 0, 56), Text = "", TextSize = 11, Parent = box }, function()
 		self.app:dig()
 	end)
-	self.autoDigBtn, self.autoDigRecolor = Style.button({ Size = UDim2.new(1, -4, 0, 34), Text = "AUTO DIG: ON", TextSize = 9, Color = Colors.green, LayoutOrder = 1, Parent = p }, function()
-		self.app:setToggle("autoDig", not self.app.autoDig)
-		self:refresh()
-	end)
 end
 
 function UI:refreshDig()
 	local st = self.app.state
-	self.autoDigBtn.Text = self.app.autoDig and "AUTO DIG: ON" or "AUTO DIG: OFF"
-	self.autoDigRecolor(self.app.autoDig and Colors.green or Colors.grey)
 	-- v0.16: the boss at the end of THIS zone guards the way down
 	local here = Config.Zones[st.zone]
 	local nxt = Config.gate(st.zone, st.finalKills)
@@ -907,9 +987,6 @@ end
 ---------------------------------------------------------------- skills
 function UI:buildSkills()
 	local p = self:page("skills")
-	self.autoSkillBtn, self.autoSkillRecolor = Style.button({ Size = UDim2.new(1, -4, 0, 34), Text = "AUTO SKILLS", TextSize = 9, Color = Colors.grey, LayoutOrder = -1, Parent = p }, function()
-		self.app:toggleAutoSkills()
-	end)
 	self.slotInfo = fit(label({ Size = UDim2.new(1, -4, 0, 18), Text = "", TextSize = 8, TextColor3 = Colors.textDim, LayoutOrder = 0, Parent = p }), 11)
 	for i, sk in Config.Skills do
 		local r = buyRow(p, i, "skill_" .. sk.id, sk.color, sk.name, function()
@@ -933,20 +1010,13 @@ end
 
 function UI:refreshSkills()
 	local st = self.app.state
-	if self.app.stats.autoSkills then
-		self.autoSkillBtn.Text = self.app.autoSkills and "AUTO SKILLS: ON" or "AUTO SKILLS: OFF"
-		self.autoSkillRecolor(self.app.autoSkills and Colors.green or Colors.grey)
-	else
-		self.autoSkillBtn.Text = "AUTO SKILLS (LOCKED)"
-		self.autoSkillRecolor(Colors.grey)
-	end
 	local used = 0
 	for i, v in st.loadout or {} do
 		if i <= self.app.stats.skillSlots and v ~= "" then
 			used += 1
 		end
 	end
-	self.slotInfo.Text = "SKILL SLOTS " .. used .. "/" .. self.app.stats.skillSlots .. "  -  EQUIP ANY SKILLS YOU LIKE!"
+	self.slotInfo.Text = "SKILL SLOTS " .. used .. "/" .. self.app.stats.skillSlots
 	for _, sk in Config.Skills do
 		local r = self.skillRows[sk.id]
 		local lvl = (st.skillLevels or {})[sk.id] or 0
@@ -1100,28 +1170,35 @@ function UI:refreshTrails()
 end
 
 ---------------------------------------------------------------- goals
+-- one row per goal (always the next step). Every step gives a permanent boost.
 function UI:buildGoals()
 	local p = self:page("goals")
-	for i, g in Stats.goals do
-		local row = rowFrame(p, 50, i)
-		fit(label({ Position = UDim2.fromOffset(10, 5), Size = UDim2.new(1, -120, 0, 16), Text = g.name, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left, Parent = row }), 13)
-		fit(label({ Position = UDim2.fromOffset(10, 21), Size = UDim2.new(1, -120, 0, 12), Text = g.desc, TextSize = 7, TextColor3 = Colors.textDim, TextXAlignment = Enum.TextXAlignment.Left, Parent = row }), 10)
-		local back = make("Frame", { Position = UDim2.fromOffset(10, 37), Size = UDim2.new(1, -120, 0, 7), BackgroundColor3 = C(10, 10, 14), Parent = row })
-		Style.corner(back, 4)
+	local info = rowFrame(p, 58, 0)
+	info:FindFirstChildOfClass("UIStroke").Color = Colors.gold
+	fit(label({ Position = UDim2.fromOffset(10, 5), Size = UDim2.new(1, -20, 0, 18), Text = "YOUR GOAL BOOSTS (FOREVER)", TextSize = 10, TextColor3 = Colors.gold, Parent = info }), 13)
+	self.goalSum = fit(label({ Position = UDim2.fromOffset(10, 24), Size = UDim2.new(1, -20, 0, 30), Text = "", TextSize = 10, TextWrapped = true, Parent = info }), 13)
+	for i, g in Config.Goals do
+		local row = rowFrame(p, 58, i)
+		Style.image({ Position = UDim2.fromOffset(8, 12), Size = UDim2.fromOffset(34, 34), Parent = row }, g.icon, Colors.gold)
+		local desc = fit(label({ Position = UDim2.fromOffset(50, 6), Size = UDim2.new(1, -158, 0, 18), Text = "", TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left, Parent = row }), 13)
+		local back = make("Frame", { Position = UDim2.fromOffset(50, 30), Size = UDim2.new(1, -158, 0, 18), BackgroundColor3 = C(10, 10, 14), Parent = row })
+		Style.corner(back, 5)
 		local fill = make("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = Colors.gold, Parent = back })
-		Style.corner(fill, 4)
-		local btn, recolor = Style.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(98, 36), Text = "", TextSize = 9, Parent = row }, function()
-			self.app:claimGoal(g.key)
+		Style.corner(fill, 5)
+		local prog = fit(label({ Size = UDim2.fromScale(1, 1), Text = "", TextSize = 9, ZIndex = 2, Parent = back }), 12)
+		local btn, recolor = Style.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(92, 42), Text = "", TextSize = 9, Parent = row }, function()
+			self.app:claimGoal(g.stat)
 		end)
-		self.goalRows[g.key] = { row = row, fill = fill, btn = btn, recolor = recolor, goal = g }
+		self.goalRows[g.stat] = { row = row, desc = desc, fill = fill, prog = prog, btn = btn, recolor = recolor, goal = g, order = i }
 	end
 end
 
 function UI:claimableGoals()
 	local st = self.app.state
 	local n = 0
-	for _, g in Stats.goals do
-		if not st.claimed[g.key] and Stats.statValue(st, g.stat) >= g.goal then
+	for _, g in Config.Goals do
+		local _, target = Stats.goalNext(st, g)
+		if target and Stats.statValue(st, g.stat) >= target then
 			n += 1
 		end
 	end
@@ -1130,25 +1207,40 @@ end
 
 function UI:refreshGoals()
 	local st = self.app.state
-	for key, r in self.goalRows do
+	local t = Stats.goalTotals(st)
+	local parts = {}
+	for _, k in { "coins", "golem", "gems", "luck", "xp" } do
+		if t[k] > 0 then
+			table.insert(parts, "+" .. math.floor(t[k] * 100 + 0.5) .. "% " .. Config.RelicStatName[k])
+		end
+	end
+	self.goalSum.Text = #parts > 0 and table.concat(parts, "   ") or "FINISH A GOAL FOR YOUR FIRST ONE!"
+	for stat, r in self.goalRows do
 		local g = r.goal
-		local v = Stats.statValue(st, g.stat)
-		local done = v >= g.goal
-		local claimed = st.claimed[key]
-		r.fill.Size = UDim2.fromScale(math.clamp(v / g.goal, 0, 1), 1)
-		r.fill.BackgroundColor3 = done and Colors.xp or Colors.gold
-		if claimed then
+		local _, target = Stats.goalNext(st, g)
+		local v = Stats.statValue(st, stat)
+		local per = "+" .. math.floor(Config.GoalBoost[g.boost] * 100 + 0.5) .. "%\n" .. Config.RelicStatName[g.boost]
+		if not target then
+			r.desc.Text = g.name
+			r.prog.Text = "ALL DONE!"
+			r.fill.Size = UDim2.fromScale(1, 1)
+			r.fill.BackgroundColor3 = Colors.xp
 			r.btn.Text = "DONE"
 			r.recolor(Colors.grey)
-			r.row.LayoutOrder = 10000 + g.tier
-		elseif done then
-			r.btn.Text = "+" .. Format.num(g.reward) .. " GEMS"
-			r.recolor(Colors.gem)
-			r.row.LayoutOrder = g.tier
+			r.row.LayoutOrder = 1000 + r.order
 		else
-			r.btn.Text = Format.num(v) .. "/" .. Format.num(g.goal)
-			r.recolor(Colors.panel)
-			r.row.LayoutOrder = 1000 + g.tier
+			local done = v >= target
+			local text = string.format(g.desc, Format.num(target))
+			if target == 1 then -- "1 BOSS", not "1 BOSSES"
+				text = string.gsub(string.gsub(string.gsub(text, "BOSSES", "BOSS"), "PETS", "PET"), "1 TIMES", "ONCE")
+			end
+			r.desc.Text = text
+			r.prog.Text = Format.num(math.min(v, target)) .. " / " .. Format.num(target)
+			r.fill.Size = UDim2.fromScale(math.clamp(v / target, 0, 1), 1)
+			r.fill.BackgroundColor3 = done and Colors.xp or Colors.gold
+			r.btn.Text = done and "CLAIM!" or per
+			r.recolor(done and Colors.green or Colors.panel)
+			r.row.LayoutOrder = (done and 0 or 100) + r.order
 		end
 	end
 end
@@ -1427,7 +1519,9 @@ local REFRESH = {
 	goals = "refreshGoals",
 	daily = "refreshDaily",
 	store = "refreshStore",
-	relics = "refreshRelics",
+	crates = "refreshCrates",
+	relics = "refreshGear",
+	auto = "refreshAuto",
 	pets = "refreshPets",
 	quests = "refreshQuests",
 	leaders = "refreshBoards",
@@ -1450,14 +1544,13 @@ function UI:refresh()
 	local showGems = (st.gems or 0) > 0 or (st.rebirths or 0) > 0
 	self.gemIcon.Visible = showGems
 	self.gemsLabel.Visible = showGems
-	self.levelLabel.Text = "LEVEL " .. st.level .. "   " .. Format.num(st.xp) .. " / " .. Format.num(st.xpNeed) .. " XP"
+	self.levelLabel.Text = "LEVEL " .. st.level
 	local showDust = (st.stardust or 0) > 0 or (st.ascensions or 0) > 0
 	self.dustIcon.Visible = showDust
 	self.dustLabel.Visible = showDust
 	self.dustLabel.Text = Format.num(st.stardust or 0)
 	self:refreshEquipped()
-	-- the ascend menu appears when it starts to matter
-	self.sections.ascend.holder.Visible = self.tab == "grow" and ((st.bestZone or 1) >= 8 or (st.ascensions or 0) > 0)
+	self:layoutSections()
 	if self.slotCount ~= app.stats.skillSlots then
 		self:buildHotbarSlots()
 	end
@@ -1476,7 +1569,6 @@ function UI:refresh()
 			self.world:preload({ nz.bg or ("bg_zone_" .. st.zone + 1) })
 		end
 	end
-	self.pickLabel.Text = "PICKAXE: " .. Stats.pickaxeTitle(st.pick)
 	self.hint.Visible = not app.stats.autoDrop
 	self:tutorialStep()
 
@@ -1525,7 +1617,7 @@ function UI:refresh()
 	badges.rebirth = st.zone >= math.max(Config.Rebirth.minZone, Stats.rebirthStartZone(st.ascensions) + 1)
 	badges.goals = self:claimableGoals() > 0
 	badges.daily = st.dailyReady == true
-	badges.relics = (st.keys or 0) > 0
+	badges.crates = (st.keys or 0) > 0
 	badges.quests = self:claimableQuests() > 0
 	badges.gifts = self:claimableGifts() > 0
 	badges.spin = self:freeSpins() + (st.spins or 0) > 0
@@ -1555,6 +1647,9 @@ function UI:refresh()
 	end
 	for id, sec in self.sections do
 		sec.badge.Visible = badges[id] == true and not self.openSet[id]
+	end
+	for id, t in self.leftBtns do
+		t.dot.Visible = badges[id] == true and not self.openSet[id]
 	end
 	if self.tabs then
 		for tid, t in self.tabs do
@@ -1633,6 +1728,7 @@ require(script.Parent.Extras3)(UI)
 require(script.Parent.Extras4)(UI)
 require(script.Parent.Extras5)(UI)
 require(script.Parent.Extras6)(UI)
+require(script.Parent.Extras7)(UI)
 do
 	local orig = UI.refreshAscend
 	UI.refreshAscend = function(self)

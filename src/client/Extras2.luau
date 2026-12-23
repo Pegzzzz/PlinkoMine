@@ -288,10 +288,10 @@ return function(UI)
 			hand.Position = UDim2.new(0.5, 0, 0.32, 0)
 			hand.Visible = true
 		else
-			local sec = self.sections[s.target]
-			hand.Rotation = 90
-			hand.Parent = sec and sec.header or nil
-			hand.Position = UDim2.new(1, -70, 0.5, 0)
+			local sec = self.leftBtns[s.target]
+			hand.Rotation = 0
+			hand.Parent = sec and sec.btn or nil
+			hand.Position = UDim2.new(0.5, 0, 1, 12)
 			hand.Visible = true
 		end
 	end

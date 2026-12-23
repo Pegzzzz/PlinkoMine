@@ -937,9 +937,10 @@ BuyAllCarts.OnServerInvoke = function(player)
 	return true, bought
 end
 
--- v0.11 AUTO BUY: one call spends everything on the cheapest upgrades / carts / pickaxe
+-- v0.11 AUTO BUY: one call spends everything on the cheapest upgrades + pickaxe.
+-- v0.20: minecarts only when their own switch is on too (withCarts)
 -- (the old client loop bought one thing per 0.4s, which felt slow)
-AutoBuyFn.OnServerInvoke = function(player)
+AutoBuyFn.OnServerInvoke = function(player, withCarts)
 	local s = sessions[player]
 	if not s then
 		return false, "Not ready"
@@ -960,7 +961,7 @@ AutoBuyFn.OnServerInvoke = function(player)
 				end
 			end
 		end
-		for k = 1, NCARTS do
+		for k = 1, withCarts == true and NCARTS or 0 do
 			local lvl = d.carts[k] or 0
 			if lvl < Config.Carts.max then
 				local c = Stats.cartCost(k, lvl)
@@ -1181,28 +1182,34 @@ SkinFn.OnServerInvoke = function(player, id)
 	return true
 end
 
-ClaimGoal.OnServerInvoke = function(player, goalKey)
+-- collects every finished step of one goal at once (stat = "mined", "zone", ...)
+ClaimGoal.OnServerInvoke = function(player, stat)
 	local s = sessions[player]
-	if not s or type(goalKey) ~= "string" then
+	if not s or type(stat) ~= "string" then
 		return false, "Not ready"
 	end
+	local g = Stats.goalByStat[stat]
+	if not g then
+		return false, "UNKNOWN GOAL"
+	end
 	local d = s.data
-	if d.claimed[goalKey] then
-		return false, "ALREADY CLAIMED"
-	end
-	for _, g in Stats.goals do
-		if g.key == goalKey then
-			if Stats.statValue(d, g.stat) < g.goal then
-				return false, "NOT DONE YET"
-			end
-			d.claimed[goalKey] = true
-			local gems = addGems(s, g.reward)
-			refreshSkins(s, true)
-			push(s)
-			return true, gems
+	local have = Stats.statValue(d, stat)
+	local steps, gems = 0, 0
+	for _ = 1, 60 do
+		local tier, target = Stats.goalNext(d, g)
+		if not target or have < target then
+			break
 		end
+		gems += addGems(s, Stats.goalGems(d, tier))
+		d.claimed[stat .. "_" .. tier] = true
+		steps += 1
 	end
-	return false, "UNKNOWN GOAL"
+	if steps == 0 then
+		return false, "NOT DONE YET"
+	end
+	refreshSkins(s, true)
+	push(s)
+	return true, { gems = gems, steps = steps }
 end
 
 ClaimDaily.OnServerInvoke = function(player)

@@ -8,7 +8,7 @@ local C = Color3.fromRGB
 
 local Config = {}
 
-Config.Version = "0.19.1"
+Config.Version = "0.20.0"
 Config.DataStoreName = "PlinkoMine_v3"
 
 -- Board geometry (design pixels; the UI scales it to the screen).
@@ -601,21 +601,24 @@ Config.Skins = {
 }
 Config.SkinCollectionBonus = 0.03
 
--- Goals (achievements). Rewards are gems.
+-- Goals (achievements). v0.20: every goal gives a PERMANENT boost (so they never stop mattering) plus gems that
+-- grow with the player. After the listed steps a goal goes on for ever: each step is `grow` times the last one.
 Config.Goals = {
-	{ stat = "mined", name = "MINER", desc = "MINE %s NUGGETS", goals = { 200, 2000, 20000, 200000, 2000000 } },
-	{ stat = "zone", name = "DEEP DIVER", desc = "REACH ZONE %s", goals = { 2, 4, 7, 10, 14 } },
-	{ stat = "rebirths", name = "REBORN", desc = "REBIRTH %s TIMES", goals = { 1, 3, 5, 10, 25 } },
-	{ stat = "chests", name = "TREASURE HUNTER", desc = "OPEN %s CHESTS", goals = { 5, 25, 100, 400 } },
-	{ stat = "golems", name = "GOLEM SMASHER", desc = "BEAT %s BOSSES", goals = { 1, 3, 10, 30 } },
-	{ stat = "hauls", name = "SURVIVOR", desc = "LAND %s IN CARTS", goals = { 10, 100, 1000, 10000 } },
-	{ stat = "skills", name = "SKILLFUL", desc = "USE %s SKILLS", goals = { 10, 50, 250, 1000 } },
-	{ stat = "level", name = "VETERAN", desc = "REACH LEVEL %s", goals = { 10, 25, 50, 75, 100 } },
-	{ stat = "fevers", name = "FEVER DREAM", desc = "%s FEVERS", goals = { 5, 50, 250, 1000 } },
-	{ stat = "stars", name = "COLLECTOR", desc = "%s DEX STARS", goals = { 5, 15, 30, 50, 85 } },
-	{ stat = "ascensions", name = "STARGAZER", desc = "ASCEND %s TIMES", goals = { 1, 3, 10 } },
-	{ stat = "hatched", name = "PET PARENT", desc = "HATCH %s PETS", goals = { 1, 10, 50, 250, 1000 } },
+	{ stat = "mined", name = "MINER", desc = "MINE %s NUGGETS", icon = "icon_dex", boost = "coins", grow = 10, goals = { 200, 2000, 20000, 200000, 2000000 } },
+	{ stat = "zone", name = "DEEP DIVER", desc = "REACH ZONE %s", icon = "icon_dig", boost = "coins", goals = { 2, 4, 7, 10, 14, 18, 21 } },
+	{ stat = "golems", name = "BOSS SMASHER", desc = "BEAT %s BOSSES", icon = "golem", boost = "golem", grow = 3, goals = { 1, 3, 10, 30 } },
+	{ stat = "level", name = "VETERAN", desc = "REACH LEVEL %s", icon = "icon_trophy", boost = "coins", grow = 1.5, goals = { 10, 25, 50, 75, 100 } },
+	{ stat = "hauls", name = "SURVIVOR", desc = "LAND %s IN CARTS", icon = "icon_carts", boost = "coins", grow = 10, goals = { 10, 100, 1000, 10000 } },
+	{ stat = "chests", name = "TREASURE HUNTER", desc = "OPEN %s CHESTS", icon = "crate_gem", boost = "luck", grow = 3, goals = { 5, 25, 100, 400 } },
+	{ stat = "hatched", name = "PET PARENT", desc = "HATCH %s PETS", icon = "icon_pets", boost = "golem", grow = 3, goals = { 1, 10, 50, 250, 1000 } },
+	{ stat = "skills", name = "SKILLFUL", desc = "USE %s SKILLS", icon = "icon_skills", boost = "xp", grow = 3, goals = { 10, 50, 250, 1000 } },
+	{ stat = "fevers", name = "FEVER DREAM", desc = "GET %s FEVERS", icon = "icon_fever", boost = "coins", grow = 3, goals = { 5, 50, 250, 1000 } },
+	{ stat = "rebirths", name = "REBORN", desc = "REBIRTH %s TIMES", icon = "icon_rebirth", boost = "gems", grow = 2, goals = { 1, 3, 5, 10, 25 } },
+	{ stat = "stars", name = "COLLECTOR", desc = "GET %s ORE-DEX STARS", icon = "icon_dex", boost = "luck", goals = { 5, 15, 30, 50, 85 } },
+	{ stat = "ascensions", name = "STARGAZER", desc = "ASCEND %s TIMES", icon = "icon_ascend", boost = "gems", grow = 2, goals = { 1, 3, 10 } },
 }
+-- permanent boost per finished step
+Config.GoalBoost = { coins = 0.05, golem = 0.1, luck = 0.03, xp = 0.1, gems = 0.03 }
 function Config.goalReward(tier)
 	return 2 + tier * 3
 end
@@ -634,8 +637,8 @@ Config.GamePasses = {
 	{ key = "autobuy", id = 2118266664, price = 49, icon = "icon_auto", name = "AUTO BUY", desc = "auto upgrades" },
 	{ key = "autoskills", id = 2117450587, price = 49, icon = "icon_skills", name = "AUTO SKILLS", desc = "auto skills" },
 	{ key = "tripleopen", id = 2118200700, price = 69, icon = "crate_gem", name = "BONUS CRATE", desc = "+1 item per 3+ crates" },
-	{ key = "relicslots", id = 2118032543, price = 99, icon = "relic_galaxy", name = "+2 RELIC SLOTS", desc = "+2 relic slots" },
-	{ key = "autoopen", id = 2118356544, price = 59, icon = "crate_miner", name = "AUTO OPEN", desc = "auto crates" },
+	{ key = "relicslots", id = 2118032543, price = 99, icon = "relic_galaxy", name = "+2 GEAR SLOTS", desc = "+2 gear slots" },
+	{ key = "autoopen", id = 2118356544, price = 59, icon = "crate_miner", name = "AUTO OPEN", desc = "auto crates + auto eggs" },
 }
 Config.Products = {
 	{ key = "starter", id = 3743356931, price = 29, icon = "icon_gift", name = "STARTER PACK", desc = "3 cosmic crates + gems + x2 coins" },
@@ -744,7 +747,7 @@ Config.PassPremiumPerks = { coins = 0.25, gems = 0.25, points = 0.5 }
 Config.AscendMilestones = {
 	{ asc = 1, text = "Rebirths start at ZONE 2. Auto skills unlocked. Stardust crate unlocked." },
 	{ asc = 2, text = "Rebirths start at ZONE 4 and every minecart starts at level 5." },
-	{ asc = 3, text = "+1 relic slot." },
+	{ asc = 3, text = "+1 gear slot." },
 	{ asc = 4, text = "Rebirths KEEP your pickaxe." },
 	{ asc = 5, text = "Rebirths start at ZONE 7." },
 	{ asc = 7, text = "Golems drop DOUBLE gems." },
@@ -883,7 +886,7 @@ Config.Relics = {
 }
 -- how strong each stat is per point of rarity power
 Config.RelicStatScale = { coins = 1, golem = 1.5, gems = 0.4, luck = 0.3, xp = 1 }
-Config.RelicStatName = { coins = "COINS", golem = "GOLEM DMG", gems = "GEMS", luck = "LUCK", xp = "XP" }
+Config.RelicStatName = { coins = "COINS", golem = "BOSS DMG", gems = "GEMS", luck = "LUCK", xp = "XP" }
 Config.RelicSlots = 3
 Config.RelicMaxStars = 5
 -- a duplicate of a maxed relic turns into gems instead: this many x 2^(rarity-1), scaled like gem prices
@@ -1161,8 +1164,8 @@ function Config.calendarUnlocked(day)
 end
 
 -- what's new popup (shown once per version)
-Config.UpdateName = "UPDATE 3.1: SOUND + PHONES"
-Config.UpdateNotes = "- ALL NEW SOUND: real rock hits, chests and roars, and a new music track for every world\n- PHONES: bigger board, bigger text, and every LEVEL is easy to read\n- YOUR AUTO BUTTONS AND MUTE are remembered when you come back\n- REBIRTH and ASCEND now ask first, with a NOT NOW button\n- HOLIDAY GIFT CALENDAR: a FREE present every day until 1 JAN. MISSED A DAY? OPEN IT LATER, UNTIL 7 JAN!"
+Config.UpdateName = "UPDATE 4: CLEANER MENUS"
+Config.UpdateNotes = "- MORE ROOM TO SEE THE GAME: one menu at a time, tap it again to close it\n- ONE AUTO MENU: every automatic switch is behind the AUTO button\n- AUTO UPGRADES leaves your MINECARTS alone unless you switch them on\n- AUTO HATCH: a STOP button, and it no longer covers the screen\n- GOALS never end and give a boost you keep FOREVER (goals you already finished count!)\n- RELICS are now called GEAR, with their own menu next to CRATES"
 
 ---------------------------------------------------------------- v0.10 PLAYTIME GIFTS (per session)
 Config.PlaytimeGifts = {

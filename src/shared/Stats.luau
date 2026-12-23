@@ -376,19 +376,45 @@ function Stats.statValue(data, stat)
 	return (data.stats and data.stats[stat]) or 0
 end
 
-Stats.goals = {}
-for _, g in Config.Goals do
-	for tier, goal in g.goals do
-		table.insert(Stats.goals, {
-			key = g.stat .. "_" .. tier,
-			name = g.name .. " " .. tier,
-			desc = string.format(g.desc, Format.num(goal)),
-			stat = g.stat,
-			goal = goal,
-			tier = tier,
-			reward = Config.goalReward(tier),
-		})
+-- how much step `tier` of a goal asks for (nil = the goal is finished)
+function Stats.goalTarget(g, tier)
+	local n = #g.goals
+	if tier <= n then
+		return g.goals[tier]
 	end
+	return g.grow and math.floor(g.goals[n] * g.grow ^ (tier - n)) or nil
+end
+
+-- first step that is not collected yet: tier, target (target nil = all done)
+function Stats.goalNext(data, g)
+	local claimed = data.claimed or {}
+	local tier = 1
+	while claimed[g.stat .. "_" .. tier] do
+		tier += 1
+	end
+	return tier, Stats.goalTarget(g, tier)
+end
+
+Stats.goalByStat = {}
+for _, g in Config.Goals do
+	Stats.goalByStat[g.stat] = g
+end
+
+-- permanent boosts from every collected step
+function Stats.goalTotals(data)
+	local t = { coins = 0, golem = 0, luck = 0, xp = 0, gems = 0 }
+	for key in data.claimed or {} do
+		local g = Stats.goalByStat[string.match(key, "^(%a+)_") or ""]
+		if g then
+			t[g.boost] += Config.GoalBoost[g.boost]
+		end
+	end
+	return t
+end
+
+-- gems for a step (before gem boosts): never less than the old fixed amount, and a slice of a rebirth later on
+function Stats.goalGems(data, tier)
+	return math.max(Config.goalReward(tier), math.floor(0.1 * Config.rebirthGems(data.zone or 1, data.runCoins)))
 end
 
 -- v0.16 Miner Pass premium for the current season
@@ -401,7 +427,7 @@ function Stats.gemMult(data, passes)
 	passes = passes or {}
 	local pk = data.perks or {}
 	local cs = data.constellations or {}
-	return (1 + 0.15 * (pk.gemboost or 0)) * (1 + 0.5 * (cs.comet or 0)) * (passes.x2gems and 2 or 1) * (1 + Stats.relicTotals(data, passes).gems) * Stats.permValue(data, "gems") * (1 + Stats.petTotals(data).gems) * (Stats.passPremium(data) and (1 + Config.PassPremiumPerks.gems) or 1)
+	return (1 + 0.15 * (pk.gemboost or 0)) * (1 + 0.5 * (cs.comet or 0)) * (passes.x2gems and 2 or 1) * (1 + Stats.relicTotals(data, passes).gems) * (1 + Stats.goalTotals(data).gems) * Stats.permValue(data, "gems") * (1 + Stats.petTotals(data).gems) * (Stats.passPremium(data) and (1 + Config.PassPremiumPerks.gems) or 1)
 end
 
 function Stats.dailyGems(streak)
@@ -833,7 +859,8 @@ function Stats.derive(data, passes)
 	s.relics = rel
 	local pet = Stats.petTotals(data)
 	s.pets = pet
-	s.golemDamage = Stats.pickaxe(s.pickTier).power * (1 + 0.25 * (pk.power or 0)) * 1.6 ^ (cs.hercules or 0) * Stats.upgradeValue("grinder", up.grinder) * (1 + rel.golem) * Stats.permValue(data, "power") * (1 + pet.golem)
+	local goal = Stats.goalTotals(data)
+	s.golemDamage = Stats.pickaxe(s.pickTier).power * (1 + 0.25 * (pk.power or 0)) * 1.6 ^ (cs.hercules or 0) * Stats.upgradeValue("grinder", up.grinder) * (1 + rel.golem) * Stats.permValue(data, "power") * (1 + pet.golem) * (1 + goal.golem)
 	s.durability = Stats.upgradeValue("durability", up.durability) + (Stats.hasTrait(s.pickTier, "sturdy") and 2 * Stats.traitPower(s.pickTier) or 0)
 	s.veins = Mine.veinCount(up.veins, pk.veinstart)
 	s.prospect = up.prospect or 0
@@ -845,7 +872,7 @@ function Stats.derive(data, passes)
 	s.blastChance = Stats.upgradeValue("blast", up.blast) / 100
 	s.chestRate = Stats.upgradeValue("treasure", up.treasure)
 	s.crit = Stats.upgradeValue("crit", up.crit) / 100
-	s.luck = Stats.upgradeValue("luck", up.luck) * (passes.lucky and 2 or 1) * (1 + rel.luck)
+	s.luck = Stats.upgradeValue("luck", up.luck) * (passes.lucky and 2 or 1) * (1 + rel.luck) * (1 + goal.luck)
 	s.starRate = Stats.upgradeValue("stars", up.stars) * (passes.lucky and 2 or 1)
 	s.cartPerk = pk.cartstart or 0
 	s.cartStar = 1 + 0.25 * (cs.bigcarts or 0)
@@ -861,13 +888,14 @@ function Stats.derive(data, passes)
 		* 1.5 ^ (cs.dipper or 0)
 		* (Stats.hasTrait(s.pickTier, "infinity") and 2 or 1)
 		* (1 + rel.coins)
+		* (1 + goal.coins)
 		* (1 + Config.RelicCollectionBonus * Stats.relicUnique(data))
 		* (1 + pet.coins)
 		* (Stats.passPremium(data) and (1 + Config.PassPremiumPerks.coins) or 1)
 		* (1 + Config.Overdrive.coins * s.overdrive)
 	s.cooldownMult = 0.94 ^ (pk.haste or 0) * 0.95 ^ (cs.skillstar or 0)
 	s.durationMult = 1 + 0.15 * (pk.duration or 0)
-	s.xpMult = (1 + 0.25 * (pk.wisdom or 0)) * (1 + rel.xp)
+	s.xpMult = (1 + 0.25 * (pk.wisdom or 0)) * (1 + rel.xp) * (1 + goal.xp)
 	s.autoDrop = (passes.autodrop == true) or ((data.bestZone or 1) >= 2) or ((data.rebirths or 0) >= 1)
 	s.autoBuy = (pk.autobuy or 0) >= 1 or passes.autobuy == true
 	s.autoSkills = passes.autoskills == true or (data.ascensions or 0) >= 1

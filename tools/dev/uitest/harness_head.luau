@@ -28,8 +28,8 @@ InstMeta.__index = function(t, k)
 	if k == "AbsoluteSize" then return vec(360,640) end
 	return Signal
 end
-function InstMeta.IsA() return true end
-function InstMeta.GetChildren(self) return self.__children end
+function InstMeta.IsA(self, c) if c == "GuiObject" then local n = rawget(self, "ClassName"); return not (type(n) == "string" and string.sub(n, 1, 2) == "UI") end return true end
+function InstMeta.GetChildren(self) return table.clone(self.__children) end
 function InstMeta.FindFirstChildOfClass(self, cls) for _, c in self.__children do if c.ClassName == cls then return c end end return nil end
 function InstMeta.Destroy() end
 function InstMeta.FindFirstChild(self, n) for _, c in self.__children do if rawget(c, 'Name') == n then return c end end return nil end

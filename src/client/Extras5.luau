@@ -117,9 +117,7 @@ return function(UI)
 		Style.button({ Size = UDim2.new(1 / 3, -3, 1, 0), Text = "EQUIP BEST", TextSize = 9, Color = Colors.green, Parent = btnRow }, function()
 			self.app:petAction("best")
 		end)
-		self.petAutoBest, self.petAutoBestRc = Style.button({ Position = UDim2.new(1 / 3, 1, 0, 0), Size = UDim2.new(1 / 3, -3, 1, 0), Text = "AUTO BEST: ON", TextSize = 8, Color = Colors.green, Parent = btnRow }, function()
-			self.app:petAction("autobest", self.app.state.autoBest == false)
-		end)
+		self.petAutoLink, self.petAutoLinkRc = self:autoLink({ Position = UDim2.new(1 / 3, 1, 0, 0), Size = UDim2.new(1 / 3, -3, 1, 0), Parent = btnRow })
 		local trashBtn
 		trashBtn = Style.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(1 / 3, -3, 1, 0), Text = "TRASH JUNK", TextSize = 9, Color = Colors.red, Parent = btnRow }, function()
 			-- tap twice to confirm: deletes unequipped plain COMMON + RARE pets
@@ -136,66 +134,13 @@ return function(UI)
 			end
 		end)
 
-		-- auto hatch (AUTO OPEN pass): pick the egg from a drop-down list
-		local ahWrap = make("Frame", { Size = UDim2.new(1, -4, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = 0, Parent = p })
-		make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, Parent = ahWrap })
-		local ahDrop = Style.slot({ Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Visible = false, LayoutOrder = 2, Parent = ahWrap })
-		make("UIListLayout", { Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder, Parent = ahDrop })
-		make("UIPadding", { PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4), PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4), Parent = ahDrop })
-		local function pickEgg(id)
-			self.app.autoHatch = id
-			ahDrop.Visible = false
-			self:toast(id and ("AUTO HATCHING " .. Config.EggById[id].name) or "AUTO HATCH OFF", id and Colors.green or Colors.orange)
-			self:refreshPets()
-		end
-		local function fillEggs()
-			for _, ch in ahDrop:GetChildren() do
-				if ch:IsA("GuiObject") then
-					ch:Destroy()
-				end
-			end
-			local st = self.app.state
-			local function item(order, text, img, color, id)
-				local b = Style.button({ Size = UDim2.new(1, 0, 0, 34), Text = "", Color = color, LayoutOrder = order, Parent = ahDrop }, function()
-					pickEgg(id)
-				end)
-				if img then
-					Style.image({ AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 6, 0.5, 0), Size = UDim2.fromOffset(28, 28), ZIndex = 4, Parent = b }, img)
-				end
-				fit(label({ Position = UDim2.fromOffset(img and 40 or 10, 0), Size = UDim2.new(1, -50, 1, 0), Text = text, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 4, Parent = b }), 13)
-				if id == self.app.autoHatch then
-					Style.stroke(b, 3, Colors.gold)
-				end
-			end
-			item(0, "OFF", nil, self.app.autoHatch and Colors.red or Colors.grey, nil)
-			for i, egg in Config.Eggs do
-				if Stats.eggOpen(egg, st) then
-					local cost, cur = Stats.eggCost(egg, st)
-					item(i, egg.name .. "  (" .. Format.num(cost) .. " " .. string.upper(cur == "stardust" and "dust" or cur) .. ")", egg.img, egg.id == self.app.autoHatch and Colors.green or Colors.panelLight, egg.id)
-				end
-			end
-		end
-		self.fillAutoHatch = fillEggs
-		self.autoHatchBtn, self.autoHatchRc = Style.button({ Size = UDim2.new(1, 0, 0, 32), Text = "AUTO HATCH: OFF  v", TextSize = 9, Color = Colors.grey, LayoutOrder = 1, Parent = ahWrap }, function()
-			local st = self.app.state
-			if not (st.passes or {}).autoopen then
-				self:show("store")
-				self:toast("AUTO HATCH COMES WITH AUTO OPEN", Colors.orange)
-				return
-			end
-			if not ahDrop.Visible then
-				fillEggs()
-			end
-			ahDrop.Visible = not ahDrop.Visible
-		end)
-
 		-- eggs
 		self.eggRows = {}
 		for i, egg in Config.Eggs do
-			local row = rowFrame(p, 92, i)
+			local row = rowFrame(p, 98, i)
 			local img = Style.image({ Position = UDim2.fromOffset(6, 4), Size = UDim2.fromOffset(50, 50), Parent = row }, egg.img, egg.color)
 			fit(label({ Position = UDim2.fromOffset(60, 8), Size = UDim2.new(1, -228, 0, 40), TextWrapped = true, Text = egg.name, TextSize = 11, TextColor3 = egg.color, TextXAlignment = Enum.TextXAlignment.Left, Parent = row }), 14)
-			local odds = fit(label({ Position = UDim2.fromOffset(8, 56), Size = UDim2.new(1, -16, 0, 32), Text = "", TextSize = 8, TextColor3 = Colors.textDim, TextXAlignment = Enum.TextXAlignment.Left, RichText = true, TextWrapped = true, Parent = row }), 11)
+			local odds = fit(label({ Position = UDim2.fromOffset(8, 54), Size = UDim2.new(1, -16, 0, 40), Text = "", TextSize = 8, TextColor3 = Colors.textDim, TextXAlignment = Enum.TextXAlignment.Left, RichText = true, TextWrapped = true, Parent = row }), 11)
 			local b1, rc1 = Style.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -86, 0, 6), Size = UDim2.fromOffset(78, 44), Text = "", TextSize = 8, Parent = row }, function()
 				self.app:hatchEgg(egg.id, 1)
 			end)
@@ -267,20 +212,6 @@ return function(UI)
 			fit(label({ Position = UDim2.fromOffset(2, 78), Size = UDim2.new(1, -4, 0, 22), Text = src, TextSize = 7, TextColor3 = Colors.textDim, TextWrapped = true, Parent = cell }), 9)
 			self.exCells[pd.id] = { cell = cell, im = im, rar = rar }
 		end
-	end
-
-	local function oddsText(luck)
-		local odds = Stats.rarityOdds(luck)
-		-- show the two rarest tiers that are at least 0.01%
-		local parts = {}
-		for i = #odds, 1, -1 do
-			if odds[i] >= 0.0001 and #parts < 2 then
-				local rar = Config.Rarities[i]
-				local pc = odds[i] * 100
-				table.insert(parts, 1, string.format('<font color="#%s">%s %s%%</font>', rar.color:ToHex(), rar.name, pc >= 1 and string.format("%.0f", pc) or string.format("%.2f", pc)))
-			end
-		end
-		return table.concat(parts, "  ")
 	end
 
 	function UI:petSignature(st)
@@ -372,18 +303,7 @@ return function(UI)
 		local eq = Stats.petEquipped(st)
 		local t = app.stats.pets or Stats.petTotals(st)
 		self.petInfo.Text = "PETS " .. #eq .. "/" .. slots .. "   BAG " .. #(st.pets or {}) .. "/" .. Config.PetBag
-		local ah = app.autoHatch and Config.EggById[app.autoHatch]
-		local waiting = false
-		if ah then
-			local cost, cur = Stats.eggCost(ah, app.state)
-			waiting = (app.state[cur] or 0) < cost
-		end
-		local ab = app.state.autoBest ~= false
-		self.petAutoBest.Text = ab and "AUTO BEST: ON" or "AUTO BEST: OFF"
-		self.petAutoBestRc(ab and Colors.green or Colors.grey)
-		local hasAuto = (st.passes or {}).autoopen == true
-		self.autoHatchBtn.Text = not hasAuto and "AUTO HATCH (LOCKED)" or (ah and ("AUTO: " .. ah.name .. (waiting and " (SAVING UP)" or "")) or "AUTO HATCH: OFF") .. "  v"
-		self.autoHatchRc(ah and Colors.green or Colors.grey)
+		self:paintAutoLink(self.petAutoLink, self.petAutoLinkRc, app.autoHatch ~= nil)
 		self.petBonus.Text = string.format("x%s COINS   x%s BOSS   x%s GEMS   +%d PICKAXES", Format.num(1 + t.coins), Format.num(1 + t.golem), Format.num(1 + t.gems), #t.miners)
 		for _, egg in Config.Eggs do
 			local r = self.eggRows[egg.id]
@@ -391,7 +311,7 @@ return function(UI)
 			if okOpen then
 				local cost, cur = Stats.eggCost(egg, st)
 				local have = st[cur] or 0
-				r.odds.Text = egg.pool and self:poolOddsText(egg, true) or oddsText(Stats.eggLuck(egg, st, st.passes))
+				r.odds.Text = egg.pool and self:poolOddsText(egg, true) or Stats.oddsLine(Stats.eggLuck(egg, st, st.passes), true) -- every chance, exactly as the server rolls it
 				r.b1.Text = "x1\n" .. Format.num(cost)
 				r.b3.Text = "x3\n" .. Format.num(cost * 3)
 				local col = cur == "gems" and Colors.gem or (cur == "stardust" and C(255, 240, 150) or (cur == "flakes" and Colors.blue or Colors.green))
@@ -467,14 +387,31 @@ return function(UI)
 				owned[e.id] = (owned[e.id] or 0) + 1
 			end
 		end
-		local shade = make("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C(0, 0, 0), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, ZIndex = 70, Parent = self.gui })
-		tween(shade, 0.25, { BackgroundTransparency = 0.4 })
+		-- AUTO HATCH: small eggs over the board, no dark screen, every button keeps working, and a STOP button
+		local auto = app.autoHatch ~= nil and type(eggId) == "string"
+		local shade = make(auto and "Frame" or "TextButton", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C(0, 0, 0), BackgroundTransparency = 1, ZIndex = 70, Parent = self.gui })
+		if auto then
+			shade.Active = false
+			quick = true
+			local stop
+			stop = Style.button({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.03), Size = UDim2.fromOffset(190, 40), Text = "STOP AUTO HATCH", TextSize = 11, Color = Colors.red, ZIndex = 80, Parent = shade }, function()
+				app.autoHatch = nil
+				stop.Visible = false
+				self:toast("AUTO HATCH OFF", Colors.orange)
+				self:refresh()
+			end)
+		else
+			shade.Text = ""
+			shade.AutoButtonColor = false
+			tween(shade, 0.25, { BackgroundTransparency = 0.4 })
+		end
 		local layer = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 70, Parent = shade })
+		local eggY, eggPx = auto and 0.24 or 0.45, auto and 96 or 160
 		local n = #results
 		local eggs = {}
 		for i = 1, n do
-			local x = 0.5 + (i - (n + 1) / 2) * 0.22
-			local holder = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, 0.45), Size = UDim2.fromOffset(160, 160), BackgroundTransparency = 1, ZIndex = 74, Parent = layer })
+			local x = 0.5 + (i - (n + 1) / 2) * (auto and 0.13 or 0.22)
+			local holder = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, eggY), Size = UDim2.fromOffset(eggPx, eggPx), BackgroundTransparency = 1, ZIndex = 74, Parent = layer })
 			local glow = Style.glow({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1.8, 1.8), ImageTransparency = 0.5, ZIndex = 74, Parent = holder }, egg.color)
 			local im = Style.image({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.8, 0.8), ZIndex = 75, Parent = holder }, egg.img, egg.color)
 			local sc = make("UIScale", { Scale = 0, Parent = holder })
@@ -500,11 +437,13 @@ return function(UI)
 			end)
 			done()
 		end
-		shade.Activated:Connect(function()
-			if finished then
-				close()
-			end
-		end)
+		if not auto then
+			shade.Activated:Connect(function()
+				if finished then
+					close()
+				end
+			end)
+		end
 		task.spawn(function()
 			task.wait(quick and 0.15 or 0.45)
 			-- wobbles: 2 for commons up to 6 for the rarest, glow climbing the rarity colours
@@ -538,8 +477,10 @@ return function(UI)
 			app:sound("crack", 0.05)
 			for _, e in eggs do
 				local rar = Config.Rarities[e.r.rarity]
-				local pos = UDim2.fromScale(e.x, 0.45)
-				fxFlash(layer, C(255, 255, 255), 0.35, 0.3)
+				local pos = UDim2.fromScale(e.x, eggY)
+				if not auto then
+					fxFlash(layer, C(255, 255, 255), 0.35, 0.3)
+				end
 				fxRing(layer, pos, rar.color, 260 + e.r.rarity * 40, 0.6)
 				fxBurst(layer, pos, rar.color, 12 + e.r.rarity * 4, 90 + e.r.rarity * 15, rar.rainbow)
 				tween(e.im, 0.18, { ImageTransparency = 1, Size = UDim2.fromScale(1.3, 1.3) })
@@ -607,7 +548,7 @@ return function(UI)
 				end
 			end
 			finished = true
-			task.wait(quick and 0.9 or (best >= 5 and 3.2 or 2.2))
+			task.wait(quick and (auto and best >= 5 and 2 or 0.9) or (best >= 5 and 3.2 or 2.2))
 			close()
 		end)
 	end
@@ -729,7 +670,8 @@ return function(UI)
 		self.eqSig = sig
 		-- new players: keep the left column clean until there's something to show
 		local hasGear = #(st.relicEquip or {}) > 0 or #(st.petEquip or {}) > 0 or st.nuggetSkin ~= nil
-		self.eqBox.Visible = hasGear
+		self.eqHas = hasGear
+		self.eqBox.Visible = hasGear and self.leftOpen == nil
 		if not hasGear then
 			return
 		end

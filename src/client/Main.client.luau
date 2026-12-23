@@ -431,9 +431,6 @@ function App:setMuted(m)
 	self.muted = m
 	self:setSetting("muted", m)
 	self.ui:toast(m and "SOUND OFF (M)" or "SOUND ON (M)", Style.Colors.text)
-	if self.ui.setMuteIcon then
-		self.ui:setMuteIcon(m)
-	end
 end
 
 function App:remaining(id)
@@ -600,7 +597,7 @@ function App:ascend()
 		return
 	end
 	local dust = Config.stardustFor(self.state.ascCoins)
-	self.ui:showPopup("ASCEND?", "+" .. dust .. " STARDUST\n\nRESETS COINS, UPGRADES, ZONE, REBIRTHS, GEMS AND PERKS\nKEEPS PETS, RELICS AND SKILLS", "ASCEND!", function()
+	self.ui:showPopup("ASCEND?", "+" .. dust .. " STARDUST\n\nRESETS COINS, UPGRADES, ZONE, REBIRTHS, GEMS AND PERKS\nKEEPS PETS, GEAR AND SKILLS", "ASCEND!", function()
 		local ok, res = self:call("Ascend")
 		if ok then
 			self.ui:showBanner("ASCENDED! +" .. tostring(res) .. " STARDUST", Colors.gold)
@@ -658,9 +655,6 @@ end
 -- tapping a cart on the board upgrades it
 function App:onCartTap(k)
 	self:buyCart(k)
-	if not self.ui:isOpen("carts") then
-		self.ui:show("carts")
-	end
 end
 
 function App:dig()
@@ -692,12 +686,14 @@ function App:chooseSkin(id)
 	end
 end
 
-function App:claimGoal(key)
-	local ok, res = self:call("ClaimGoal", key)
+function App:claimGoal(stat)
+	local ok, res = self:call("ClaimGoal", stat)
 	if ok then
-		self:sound("buy", 0)
-		self.ui:showBanner("+" .. tostring(res) .. " GEMS!", Colors.gem)
-		self.board:celebrate(Colors.gem)
+		local boost = Stats.goalByStat[stat].boost
+		self:sound("levelup", 0)
+		self.ui:showBanner("+" .. math.floor(res.steps * Config.GoalBoost[boost] * 100 + 0.5) .. "% " .. Config.RelicStatName[boost] .. " FOREVER!", Colors.gold)
+		self.ui:toast("+" .. Format.num(res.gems) .. " GEMS", Colors.gem)
+		self.board:celebrate(Colors.gold)
 	else
 		fail(res)
 	end
@@ -729,7 +725,7 @@ end
 function App:toggleAutoSkills()
 	if not self.stats.autoSkills then
 		fail("AUTO SKILLS: LOCKED")
-		self.ui:show("store")
+		self.ui:show("auto")
 		return
 	end
 	self:setToggle("autoSkills", not self.autoSkills)
@@ -800,15 +796,16 @@ end
 function App:toggleAutoBuy()
 	if not self.stats.autoBuy then
 		fail("AUTO BUY: LOCKED")
+		self.ui:show("auto")
 		return
 	end
 	self:setToggle("autoBuy", not self.autoBuy)
 	self.ui:refresh()
 end
 
--- buys everything affordable in one server call (cheapest first)
+-- buys everything affordable in one server call (cheapest first); minecarts only if their own switch is on
 function App:autoBuyStep()
-	local ok, n = self:call("AutoBuy")
+	local ok, n = self:call("AutoBuy", self.autoCarts == true)
 	if ok and n and n > 0 then
 		self:sound("buy", 0.05)
 	else
@@ -833,7 +830,7 @@ function App:rebirth()
 		return
 	end
 	local gems = Config.rebirthGems(self.state.zone, self.state.runCoins)
-	self.ui:showPopup("REBIRTH?", "+" .. Format.num(gems) .. " GEMS\n\nRESETS COINS, UPGRADES, CARTS, PICKAXE AND ZONE\nKEEPS GEMS, PERKS, PETS AND RELICS", "REBIRTH!", function()
+	self.ui:showPopup("REBIRTH?", "+" .. Format.num(gems) .. " GEMS\n\nRESETS COINS, UPGRADES, CARTS, PICKAXE AND ZONE\nKEEPS GEMS, PERKS, PETS AND GEAR", "REBIRTH!", function()
 		local ok, res = self:call("Rebirth")
 		if ok then
 			self.ui:showBanner("REBIRTH! +" .. tostring(res) .. " GEMS", Colors.gem)
@@ -886,6 +883,25 @@ function App:manualDrop()
 	end
 end
 
+-- every automatic switch at once (the AUTO menu). Locked ones stay as they are.
+function App:setAllAuto(on)
+	if self.stats.autoDrop then
+		self:setToggle("autoDrop", on)
+	end
+	if self.stats.autoBuy then
+		self:setToggle("autoBuy", on)
+	end
+	if self.stats.autoSkills then
+		self:setToggle("autoSkills", on)
+	end
+	self:setToggle("autoCarts", on)
+	self:setToggle("autoDig", on)
+	if not on then
+		self.autoHatch, self.autoOpen = nil, nil
+	end
+	self.ui:refresh()
+end
+
 function App:toggleAuto()
 	if not self.stats.autoDrop then
 		fail("AUTO DROP UNLOCKS IN ZONE 2")
@@ -901,7 +917,6 @@ Style.onClick = function()
 	App:sound("click", 0.08)
 end
 App.board = Board.new(App.ui.boardFrame, App)
-App.ui:setMuteIcon(App.muted)
 App:applyState(init.state)
 task.delay(4, function()
 	App.ui:whatsNew()
@@ -1055,7 +1070,7 @@ task.spawn(function()
 			-- not enough yet: keep waiting (the button says SAVING UP)
 		end
 		-- auto carts
-		if App.autoCarts and os.clock() >= (App.nextAutoCarts or 0) then
+		if App.autoCarts and not App.autoBuy and os.clock() >= (App.nextAutoCarts or 0) then
 			App.nextAutoCarts = os.clock() + 1.5
 			pcall(App.buyAllCarts, App, true)
 		end
