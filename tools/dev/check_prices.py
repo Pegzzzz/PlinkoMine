@@ -43,7 +43,7 @@ for is_pass, key, pid, price, retired in items:
         flag.append(f"PRICE roblox={live} config={price}")
     if (is_pass and not d.get("isForSale")) or (not is_pass and d.get("isForSale") is False):
         flag.append("NOT FOR SALE")
-    icon = d.get("iconImageAssetId")
+    icon = d.get("iconImageAssetId") or d.get("iconAssetId")
     if not icon or icon in icons:
         flag.append("NO ICON" if not icon else "SAME ICON AS " + icons[icon])
     icons[icon] = key
