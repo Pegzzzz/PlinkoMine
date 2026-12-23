@@ -17,7 +17,7 @@ local Colors = Style.Colors
 local C = Color3.fromRGB
 
 local function fit(lbl, maxSize)
-	return Style.fitText(lbl, maxSize or lbl.TextSize, 7)
+	return Style.fitText(lbl, maxSize or lbl.TextSize)
 end
 
 local function rowFrame(parent, h, order)
@@ -109,11 +109,11 @@ return function(UI)
 		info.LayoutOrder = -1
 
 		for i, cr in Config.Crates do
-			local row = rowFrame(p, 70, i)
+			local row = rowFrame(p, 98, i)
 			Style.image({ Position = UDim2.fromOffset(6, 4), Size = UDim2.fromOffset(48, 48), Parent = row }, cr.icon, Colors.gold)
-			fit(label({ Position = UDim2.fromOffset(60, 8), Size = UDim2.new(1, -164, 0, 18), Text = cr.name, TextSize = 11, TextColor3 = cr.currency == "robux" and Colors.gem or (cr.world and Config.WorldById[cr.world].tint or Colors.text), TextXAlignment = Enum.TextXAlignment.Left, Parent = row }), 14)
-			local odds = fit(label({ Position = UDim2.fromOffset(60, 28), Size = UDim2.new(1, -164, 0, 36), TextWrapped = true, Text = "", TextSize = 8, TextColor3 = Colors.textDim, TextXAlignment = Enum.TextXAlignment.Left, RichText = true, Parent = row }), 10)
-			local btn, recolor = Style.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -6, 0.5, 0), Size = UDim2.fromOffset(96, 44), Text = "OPEN", TextSize = 9, Parent = row }, function()
+			fit(label({ Position = UDim2.fromOffset(60, 16), Size = UDim2.new(1, -164, 0, 22), Text = cr.name, TextSize = 11, TextColor3 = cr.currency == "robux" and Colors.gem or (cr.world and Config.WorldById[cr.world].tint or Colors.text), TextXAlignment = Enum.TextXAlignment.Left, Parent = row }), 14)
+			local odds = fit(label({ Position = UDim2.fromOffset(8, 55), Size = UDim2.new(1, -16, 0, 40), TextWrapped = true, Text = "", TextSize = 8, TextColor3 = Colors.textDim, TextXAlignment = Enum.TextXAlignment.Left, RichText = true, Parent = row }), 11)
+			local btn, recolor = Style.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 6), Size = UDim2.fromOffset(96, 44), Text = "OPEN", TextSize = 9, Parent = row }, function()
 				self.app:openCrate(cr.id)
 			end)
 			self.crateRows[cr.id] = { row = row, odds = odds, btn = btn, recolor = recolor }
@@ -960,6 +960,11 @@ return function(UI)
 		Style.button({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.fromOffset(200, 42), Text = "DONE", TextSize = 12, ZIndex = 37, Parent = box }, function()
 			shade.Visible = false
 		end)
+		-- tapping outside the window closes it too
+		shade.Activated:Connect(function()
+			shade.Visible = false
+		end)
+		box.Active = true
 		self.settingsShade = shade
 		self.settingsScale = sc
 	end
@@ -980,8 +985,10 @@ return function(UI)
 	function UI:openSettings()
 		self:refreshSettings()
 		self.settingsShade.Visible = true
-		self.settingsScale.Scale = 0.6
-		TweenService:Create(self.settingsScale, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+		-- never taller than the screen (on phones DONE was below the edge)
+		local fit = math.min(1, workspace.CurrentCamera.ViewportSize.Y * 0.92 / 504)
+		self.settingsScale.Scale = fit * 0.6
+		TweenService:Create(self.settingsScale, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = fit }):Play()
 	end
 
 end

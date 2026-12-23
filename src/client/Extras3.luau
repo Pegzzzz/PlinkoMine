@@ -14,7 +14,7 @@ local Colors = Style.Colors
 local C = Color3.fromRGB
 
 local function fit(lbl, maxSize)
-	return Style.fitText(lbl, maxSize or lbl.TextSize, 7)
+	return Style.fitText(lbl, maxSize or lbl.TextSize)
 end
 
 local function rowFrame(parent, h, order)
@@ -182,7 +182,7 @@ return function(UI)
 		end
 		self.passRows = {}
 		for t = 1, P.tiers do
-			local row = rowFrame(p, 56, 1 + t)
+			local row = rowFrame(p, 62, 1 + t)
 			fit(label({ Position = UDim2.fromOffset(4, 0), Size = UDim2.new(0, 34, 1, 0), Text = tostring(t), TextSize = 14, TextColor3 = Colors.gold, Parent = row }), 16)
 			local cells = {}
 			for k, premium in { false, true } do
@@ -191,8 +191,8 @@ return function(UI)
 				Style.corner(cell, 6)
 				local stroke = Style.stroke(cell, 2, premium and Colors.gold or Colors.blue)
 				Style.image({ Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(40, 40), Parent = cell }, r.icon, Colors.gold)
-				local txt = fit(left({ Position = UDim2.fromOffset(48, 2), Size = UDim2.new(1, -52, 0, 26), Text = ((r.kind == "relic" or r.kind == "pet" or r.kind == "skin" or r.kind == "petslot") and "EXCLUSIVE: " or "") .. r.text, TextSize = 8, TextWrapped = true, TextColor3 = (r.kind == "relic" or r.kind == "pet" or r.kind == "skin" or r.kind == "petslot") and Colors.gold or Colors.text, Parent = cell }), 10)
-				local status = fit(left({ Position = UDim2.fromOffset(48, 28), Size = UDim2.new(1, -52, 0, 14), Text = "", TextSize = 8, Parent = cell }), 9)
+				local txt = fit(left({ Position = UDim2.fromOffset(46, 2), Size = UDim2.new(1, -48, 0, 32), Text = ((r.kind == "relic" or r.kind == "pet" or r.kind == "skin" or r.kind == "petslot") and "EXCLUSIVE: " or "") .. r.text, TextSize = 8, TextWrapped = true, TextColor3 = (r.kind == "relic" or r.kind == "pet" or r.kind == "skin" or r.kind == "petslot") and Colors.gold or Colors.text, Parent = cell }), 10)
+				local status = fit(left({ Position = UDim2.fromOffset(46, 35), Size = UDim2.new(1, -48, 0, 16), Text = "", TextSize = 8, Parent = cell }), 9)
 				cell.Activated:Connect(function()
 					self.app:claimPass(t, premium)
 				end)

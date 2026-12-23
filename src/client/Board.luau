@@ -497,17 +497,19 @@ function Board:buildGolem()
 	-- v0.12: the boss art has its own outline, so no box stroke; drawn a bit bigger than the hit area
 	local im = Style.image({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromScale(1.85, 1.85), ZIndex = 2, Parent = holder }, "golem", C(110, 100, 120))
 	local back = make("Frame", {
+		-- in the text layer: ores and chests must never cover the boss's name and health
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, -0.44, -4),
-		Size = UDim2.new(1.6, 0, 0, 8),
+		Position = UDim2.fromOffset(g.x, g.y - GS * 0.94 - 4),
+		Size = UDim2.fromOffset(GS * 1.6, 8),
 		BackgroundColor3 = C(20, 10, 20),
-		ZIndex = 3,
-		Parent = holder,
+		Visible = false,
+		ZIndex = 1,
+		Parent = self.textLayer,
 	})
 	Style.stroke(back, 2)
 	local fill = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C(255, 60, 140), ZIndex = 4, Parent = back })
 	local hpText = Style.label({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -2), Size = UDim2.fromOffset(260, 16), Text = "", TextSize = 13, ZIndex = 5, Parent = back })
-	self.golemV = { holder = holder, scale = scale, fill = fill, hpText = hpText, im = im }
+	self.golemV = { holder = holder, scale = scale, fill = fill, hpText = hpText, im = im, bar = back }
 end
 
 -- server state -> golem display. Local hp prediction is reset to the server value.
@@ -533,7 +535,7 @@ function Board:setGolem(alive, hp, max)
 		self.bossNext = 4
 		local z = Config.Zones[zi]
 		if z and z.golem then
-			self:floatText(CX, Mine.golemPos.y - 80, "BOSS: " .. z.golem .. "!", C(255, 90, 90), 20)
+			self:floatText(CX, Mine.golemPos.y + 100, "BOSS: " .. z.golem .. "!", C(255, 90, 90), 20)
 		end
 		self.golemV.scale.Scale = 0.2
 		self.shake = math.max(self.shake, 8)
@@ -547,6 +549,7 @@ end
 
 function Board:paintGolem()
 	local g = self.golem
+	self.golemV.bar.Visible = g.alive == true
 	if g.alive then
 		self.golemV.fill.Size = UDim2.fromScale(math.clamp(g.hp / g.max, 0, 1), 1)
 		local z = Config.Zones[self.app.state.zone or 1]
@@ -1754,6 +1757,7 @@ function Board:showRewards(list)
 			self:floatText(g.x, g.y, "+" .. Format.num(gems) .. " GEMS", Style.Colors.gem, 18)
 			self.golem.alive = false
 			self.golemV.holder.Visible = false
+			self.golemV.bar.Visible = false
 			self.app:onGolemSmashed(zone, gems, res[4], res[5])
 		end
 	end

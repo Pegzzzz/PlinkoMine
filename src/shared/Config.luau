@@ -8,7 +8,7 @@ local C = Color3.fromRGB
 
 local Config = {}
 
-Config.Version = "0.19.0"
+Config.Version = "0.19.1"
 Config.DataStoreName = "PlinkoMine_v3"
 
 -- Board geometry (design pixels; the UI scales it to the screen).
@@ -943,6 +943,13 @@ Config.DefaultSettings = {
 	lowFx = false,
 	quickCrate = false, -- v0.12 (replaces skipCrate so everyone sees the new animations again)
 	tutorial = false, -- v0.12: finished the 4-step tutorial
+	-- v0.19.1: the automatic switches and mute are remembered between visits
+	autoDrop = true,
+	autoBuy = false,
+	autoDig = true,
+	autoCarts = false,
+	autoSkills = false,
+	muted = false,
 }
 
 -- LUCKY STARS fly across the board every so often. Click one for a random event.
@@ -958,58 +965,50 @@ Config.Events = {
 	{ id = "crate", name = "FREE CRATE!", desc = "A free gem crate!", weight = 2 },
 }
 
--- Optional sound asset ids, e.g. "rbxassetid://12345". Empty = silent.
+-- FREE LIBRARY SOUNDS (Roblox Creator Store: Pro Sound Effects, APM Music and Roblox's own UI sounds,
+-- licensed for every Roblox game). ids = takes, vol = volume, len = fade out after this many seconds,
+-- old = our own uploaded sound, used only if the library one fails to load. See docs/AUDIO.md.
 Config.Sounds = {
-	drop = "rbxassetid://115453624058521",
-	hit = "rbxassetid://139001411877589",
-	zone = "rbxassetid://129013504988891",
-	golem = "rbxassetid://131523415293856",
-	jackpot = "rbxassetid://137812645976271",
-	buy = "rbxassetid://118500551393563",
-	shatter = "rbxassetid://116425585951086",
-	levelup = "rbxassetid://87510076415454",
-	rainbow = "rbxassetid://123742373701875",
-	nugget = "rbxassetid://134970652550748",
-	fever = "rbxassetid://116231075158977",
-	chest = "rbxassetid://121446535534170",
-	skill = "rbxassetid://73404155582185",
-	boom = "rbxassetid://139528595193826",
-	-- v0.15
-	wobble = "rbxassetid://80563309151724",
-	crack = "rbxassetid://99570915523889",
-	petpop = "rbxassetid://123742476888066",
-	fuse = "rbxassetid://84182045388495",
-	drumroll = "rbxassetid://75430230282321",
-	click = "rbxassetid://114732380059484",
-	whoosh = "rbxassetid://93429532664915",
-	bonk = "rbxassetid://73238111274115",
+	drop = { ids = { 9126283592 }, vol = 0.18, old = 115453624058521 },
+	hit = { ids = { 9118628772, 9118629282, 9118622391 }, vol = 0.16, old = 139001411877589 },
+	zone = { ids = { 9114630316 }, vol = 0.35, len = 3.5, old = 129013504988891 },
+	golem = { ids = { 9113980319 }, vol = 0.35, len = 2.6, old = 131523415293856 },
+	jackpot = { ids = { 1844692556 }, vol = 0.35, len = 2.4, old = 137812645976271 },
+	buy = { ids = { 10066947742 }, vol = 0.3, old = 118500551393563 },
+	shatter = { ids = { 9125869504 }, vol = 0.2, len = 1, old = 116425585951086 },
+	levelup = { ids = { 9119447936 }, vol = 0.35, len = 2.2, old = 87510076415454 },
+	rainbow = { ids = { 9116395089 }, vol = 0.4, len = 2.5, old = 123742373701875 },
+	nugget = { ids = { 9113849910, 9113849827 }, vol = 0.1, len = 0.5, old = 134970652550748 },
+	fever = { ids = { 1839901345 }, vol = 0.35, len = 2.6, old = 116231075158977 },
+	chest = { ids = { 9120873624 }, vol = 0.4, len = 1.8, old = 121446535534170 },
+	skill = { ids = { 9116384485 }, vol = 0.35, len = 2, old = 73404155582185 },
+	boom = { ids = { 9125577419 }, vol = 0.3, len = 1.8, old = 139528595193826 },
+	wobble = { ids = { 9119529711 }, vol = 0.3, old = 80563309151724 },
+	crack = { ids = { 9113959343 }, vol = 0.45, old = 99570915523889 },
+	petpop = { ids = { 9119669074 }, vol = 0.45, old = 123742476888066 },
+	fuse = { ids = { 9117886786 }, vol = 0.35, len = 1.8, old = 84182045388495 },
+	drumroll = { ids = { 1846267750 }, vol = 0.35, old = 75430230282321 },
+	click = { ids = { 15675032796 }, vol = 0.3, old = 114732380059484 },
+	whoosh = { ids = { 15675037413 }, vol = 0.25, old = 93429532664915 },
+	bonk = { ids = { 9118617342 }, vol = 0.35, len = 0.9, old = 73238111274115 },
 }
 
--- Background music, one original chiptune loop per zone (tools/make_music.py)
--- calm, relaxing loops (tools/make_ambient.py): one per zone + one per world
-Config.Music = {
-	"rbxassetid://102983802510365",
-	"rbxassetid://82149542031552",
-	"rbxassetid://79006166144697",
-	"rbxassetid://95778301521880",
-	"rbxassetid://97731846176308",
-	"rbxassetid://95604119096644",
-	"rbxassetid://77889762638643",
-	"rbxassetid://133094995292366",
-	"rbxassetid://129894904236403",
-	"rbxassetid://135213750580012",
-	"rbxassetid://138580393592610",
-	"rbxassetid://82415418682242",
-	"rbxassetid://114303116832442",
-	"rbxassetid://96537532845573",
-	"rbxassetid://116874523379471",
-}
-Config.Music.world_backrooms = "rbxassetid://97337738688672"
-Config.Music.world_brainrot = "rbxassetid://81968860628808"
-Config.Music.world_obby = "rbxassetid://75539992875152"
-Config.Music.world_orbit = "rbxassetid://97552832413122"
-Config.Music.world_pixel = "rbxassetid://70921195866839"
-Config.Music.world_blocklands = "rbxassetid://76852279790270"
+-- Background music: one free APM Music library track per zone / special world (see docs/AUDIO.md)
+Config.Music = { 9043990074, 9044793992, 1837101327, 9039618534, 9044794763, 1840033883, 1841821367, 1842842210, 1842960025, 1846818203, 9038209092, 1841609664, 9047785119, 9039497222, 9045934037 }
+Config.Music.world_blocklands = 9038622066
+Config.Music.world_backrooms = 1841647093
+Config.Music.world_pixel = 9039445224
+Config.Music.world_brainrot = 1837465295
+Config.Music.world_orbit = 9043992047
+Config.Music.world_obby = 9045437523
+-- our own older loops (tools/make_ambient.py): only used if a library track fails to load
+Config.MusicOld = { 102983802510365, 82149542031552, 79006166144697, 95778301521880, 97731846176308, 95604119096644, 77889762638643, 133094995292366, 129894904236403, 135213750580012, 138580393592610, 82415418682242, 114303116832442, 96537532845573, 116874523379471 }
+Config.MusicOld.world_backrooms = 97337738688672
+Config.MusicOld.world_brainrot = 81968860628808
+Config.MusicOld.world_obby = 75539992875152
+Config.MusicOld.world_orbit = 97552832413122
+Config.MusicOld.world_pixel = 70921195866839
+Config.MusicOld.world_blocklands = 76852279790270
 
 -- Testing helpers (only apply inside Roblox Studio)
 Config.Studio = { GrantAllPasses = false, StartCoins = 0 }
@@ -1162,8 +1161,8 @@ function Config.calendarUnlocked(day)
 end
 
 -- what's new popup (shown once per version)
-Config.UpdateName = "UPDATE 3: A WHOLE NEW LOOK"
-Config.UpdateNotes = "- THE GAME HAS A WHOLE NEW LOOK! Real rock, forged steel and cut gems, all moving 3D art made just for PICKAXE RAIN\n- A ROOMIER BOARD: wide lanes for your pickaxes and 9 BIG MINECARTS (your cart levels came with you)\n- 21 NEW BOSS BODIES with claws, fangs and armour. They flinch, wind up and SLAM\n- 21 WORLDS that fill the whole screen and move as you aim\n- A steel DROP RIG lets your pickaxes go\n- CLEANER MENUS and calmer effects, so you can see what you hit\n- HOLIDAY GIFT CALENDAR: a FREE present every day until 1 JAN. MISSED A DAY? OPEN IT LATER, UNTIL 7 JAN!"
+Config.UpdateName = "UPDATE 3.1: SOUND + PHONES"
+Config.UpdateNotes = "- ALL NEW SOUND: real rock hits, chests and roars, and a new music track for every world\n- PHONES: bigger board, bigger text, and every LEVEL is easy to read\n- YOUR AUTO BUTTONS AND MUTE are remembered when you come back\n- REBIRTH and ASCEND now ask first, with a NOT NOW button\n- HOLIDAY GIFT CALENDAR: a FREE present every day until 1 JAN. MISSED A DAY? OPEN IT LATER, UNTIL 7 JAN!"
 
 ---------------------------------------------------------------- v0.10 PLAYTIME GIFTS (per session)
 Config.PlaytimeGifts = {

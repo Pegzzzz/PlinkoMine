@@ -21,15 +21,11 @@ local Colors = Style.Colors
 local C = Color3.fromRGB
 
 local function fit(lbl, maxSize)
-	return Style.fitText(lbl, maxSize or lbl.TextSize, 7)
+	return Style.fitText(lbl, maxSize or lbl.TextSize)
 end
 
 local function rowFrame(parent, h, order)
 	return Style.slot({ Size = UDim2.new(1, -4, 0, h), LayoutOrder = order, Parent = parent })
-end
-
-local function remote(name)
-	return ReplicatedStorage:WaitForChild("Remotes"):WaitForChild(name)
 end
 
 local function timeLeft(sec)
@@ -72,7 +68,7 @@ return function(UI)
 			end
 			self.app:hatchEgg("snow", 1)
 		end)
-		self.eventEggOdds = fit(label({ Size = UDim2.new(1, -4, 0, 16), Text = self:poolOddsText(snow), RichText = true, TextSize = 8, TextColor3 = Colors.textDim, LayoutOrder = 4, Parent = p }), 10)
+		self.eventEggOdds = fit(label({ Size = UDim2.new(1, -4, 0, 34), Text = self:poolOddsText(snow), RichText = true, TextWrapped = true, TextSize = 8, TextColor3 = Colors.textDim, LayoutOrder = 4, Parent = p }), 11)
 
 		-- UPDATE 2: HOLIDAY GIFT CALENDAR
 		self:buildCalendar(p, 10)
@@ -232,7 +228,7 @@ return function(UI)
 			self:toast("OPENS ON " .. gc.months[i] .. "!", Colors.orange)
 			return
 		end
-		local ok, msg, bits = remote("ClaimCalendar"):InvokeServer(i)
+		local ok, msg, bits = self.app:call("ClaimCalendar", i)
 		if ok then
 			st.giftCal = bits or ((st.giftCal or 0) + 2 ^ (i - 1))
 			self.app:sound("levelup", 0)
@@ -305,7 +301,7 @@ return function(UI)
 		fit(label({ Position = UDim2.fromOffset(10, 4), Size = UDim2.new(1, -20, 0, 18), Text = "JOIN THE " .. (Config.GroupName or "GAME") .. " GROUP", TextSize = 10, TextColor3 = Colors.gold, Parent = self.groupRow }), 12)
 		fit(label({ Position = UDim2.fromOffset(10, 22), Size = UDim2.new(1, -20, 0, 14), Text = "+" .. math.floor(Config.GroupReward.coinBonus * 100) .. "% COINS WHILE IN THE GROUP + GEMS + " .. Config.GroupReward.keys .. " GEM CRATES", TextSize = 8, TextColor3 = Colors.textDim, Parent = self.groupRow }), 10)
 		self.groupBtn, self.groupRc = Style.button({ Position = UDim2.fromOffset(10, 38), Size = UDim2.new(1, -20, 0, 28), Text = "CLAIM", TextSize = 10, Color = Colors.gold, Parent = self.groupRow }, function()
-			local ok, res = remote("ClaimGroup"):InvokeServer("claim")
+			local ok, res = self.app:call("ClaimGroup", "claim")
 			local rejoin = not ok and type(res) == "string" and string.sub(res, 1, 6) == "REJOIN"
 			if not ok and (res == "JOIN THE GROUP FIRST!" or rejoin) then
 				-- Roblox's own join pop-up, then try again
@@ -318,7 +314,7 @@ return function(UI)
 				end
 				if status == Enum.GroupMembershipStatus.Joined or status == Enum.GroupMembershipStatus.AlreadyMember then
 					if rejoin then
-						local okC, inG = remote("ClaimGroup"):InvokeServer("check")
+						local okC, inG = self.app:call("ClaimGroup", "check")
 						if okC and inG then
 							self.app.state.inGroup = true
 							self:showBanner("GROUP BONUS ON: +" .. math.floor(Config.GroupReward.coinBonus * 100) .. "% COINS", Colors.gold)
@@ -326,7 +322,7 @@ return function(UI)
 						self:refreshFriends()
 						return
 					end
-					ok, res = remote("ClaimGroup"):InvokeServer("claim")
+					ok, res = self.app:call("ClaimGroup", "claim")
 				elseif status == Enum.GroupMembershipStatus.JoinRequestPending then
 					self:toast("JOIN REQUEST SENT! CLAIM WHEN ACCEPTED", Colors.gold)
 					return
@@ -393,7 +389,7 @@ return function(UI)
 		local veteran = (st.rebirths or 0) > 0 or (st.bestZone or 1) > 2 or (st.ascensions or 0) > 0
 		task.spawn(function()
 			pcall(function()
-				remote("ClaimGroup"):InvokeServer("seen")
+				self.app:call("ClaimGroup", "seen")
 			end)
 		end)
 		st.seenUpdate = Config.Version

@@ -8,9 +8,6 @@ rawset(TS, "Create", function() return { Play = function() end, Cancel = functio
 local lp = Instance.new("Player")
 lp.WaitForChild = function(self, n) local f = Instance.new("Folder"); return f end
 rawset(Players, "LocalPlayer", lp)
-workspace = Instance.new("Workspace")
-rawset(workspace, "GetServerTimeNow", function() return os.time() end)
-local cam = Instance.new("Camera"); rawset(cam, "ViewportSize", { X = 1280, Y = 720 }); rawset(workspace, "CurrentCamera", cam)
 local st = STATE
 st.passes = st.passes or {}
 local app = setmetatable({ state = st, settings = table.clone(Config.DefaultSettings), expiry = {}, cooldownEnd = {}, skillTotal = {}, buyMode = "one", auto = false, autoBuy = false, autoDig = true, autoCarts = false, autoSkills = false, hitQueue = {}, collectQueue = {}, landQueue = {}, golemHits = 0, drillHits = 0, stateClock = os.clock(), crateCount = 1, muted = false, hatching = false }, { __index = function(t, k)

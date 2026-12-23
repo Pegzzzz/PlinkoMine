@@ -1,11 +1,11 @@
 -- tweens jump straight to their end
 rawset(TS, "Create", function(_, o, _, goal) return { Play = function() for k, v in goal do o[k] = v end end, Cancel = function() end, Completed = { Connect = function() end, Once = function() end, Wait = function() end } } end)
-local KEEP = { "Name", "Position", "Size", "AnchorPoint", "Rotation", "BackgroundColor3", "BackgroundTransparency", "Visible", "ZIndex", "ClipsDescendants", "Image", "ImageColor3", "ImageTransparency", "ImageRectOffset", "ImageRectSize", "ScaleType", "Text", "TextColor3", "TextSize", "TextTransparency", "TextStrokeTransparency", "TextXAlignment", "TextYAlignment", "TextWrapped", "FontFace", "CornerRadius", "Thickness", "Color", "Transparency", "Scale", "Padding", "FillDirection", "HorizontalAlignment", "VerticalAlignment", "SortOrder", "LayoutOrder", "CellSize", "CellPadding", "PaddingLeft", "PaddingRight", "PaddingTop", "PaddingBottom", "Enabled", "DisplayOrder", "AutomaticSize", "MaxTextSize" }
+local KEEP = { "Name", "Position", "Size", "AnchorPoint", "Rotation", "BackgroundColor3", "BackgroundTransparency", "Visible", "ZIndex", "ClipsDescendants", "Image", "ImageColor3", "ImageTransparency", "ImageRectOffset", "ImageRectSize", "ScaleType", "Text", "TextColor3", "TextSize", "TextTransparency", "TextStrokeTransparency", "TextXAlignment", "TextYAlignment", "TextWrapped", "FontFace", "CornerRadius", "Thickness", "Color", "Transparency", "Scale", "Padding", "FillDirection", "HorizontalAlignment", "VerticalAlignment", "SortOrder", "LayoutOrder", "CellSize", "CellPadding", "PaddingLeft", "PaddingRight", "PaddingTop", "PaddingBottom", "Enabled", "DisplayOrder", "AutomaticSize", "MaxTextSize", "MinTextSize" }
 local function js(v)
 	local t = type(v)
 	if t == "number" then return (v ~= v or v == math.huge or v == -math.huge) and "0" or string.format("%.5g", v) end
 	if t == "boolean" then return tostring(v) end
-	if t == "string" then return '"' .. string.gsub(string.gsub(string.gsub(v, "\\", "\\\\"), '"', '\\"'), "%c", " ") .. '"' end
+	if t == "string" then return '"' .. string.gsub(string.gsub(string.gsub(string.gsub(v, "\\", "\\\\"), '"', '\\"'), "\n", "\\n"), "%c", " ") .. '"' end
 	if t == "table" then
 		if rawget(v, "Name") and not rawget(v, "__children") then return js(v.Name) end
 		if rawget(v, "R") then return string.format("[%.4g,%.4g,%.4g]", v.R, v.G, v.B) end

@@ -6,6 +6,7 @@ local UserInputService = game:GetService("UserInputService")
 local StarterGui = game:GetService("StarterGui")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
+local ContentProvider = game:GetService("ContentProvider")
 local TextChatService = game:GetService("TextChatService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -63,21 +64,46 @@ TextChatService.OnIncomingMessage = function(message)
 end
 
 ---------------------------------------------------------------- sounds
+-- Config.Sounds: free library sounds. ids = takes to pick from (so repeated hits never sound the same),
+-- vol = volume, len = fade out after this many seconds, old = our own sound if the library one won't load.
 local sounds = {}
-for name, id in Config.Sounds do
-	if id ~= "" then
-		local s = Instance.new("Sound")
-		s.SoundId = id
-		s.Volume = ({ hit = 0.12, nugget = 0.08, drop = 0.12, shatter = 0.14, boom = 0.25, golem = 0.3 })[name] or 0.35
-		s.Parent = SoundService
-		sounds[name] = s
+local soundNames = {}
+local loadList = {}
+for name, def in Config.Sounds do
+	local takes = {}
+	for _, id in def.ids do
+		-- two players per take, so a quick repeat doesn't cut the first one off
+		for _ = 1, (#def.ids > 1) and 2 or 1 do
+			local s = Instance.new("Sound")
+			s.Name = name
+			s.SoundId = "rbxassetid://" .. id
+			s.Volume = def.vol
+			s.Parent = SoundService
+			soundNames[s] = name
+			table.insert(takes, s)
+			table.insert(loadList, s)
+		end
 	end
+	sounds[name] = { def = def, takes = takes, i = 0 }
 end
+-- load them ahead of time; anything that fails goes back to our own version
+task.spawn(function()
+	for _, s in loadList do
+		pcall(function()
+			ContentProvider:PreloadAsync({ s }, function(_, status)
+				local old = sounds[soundNames[s]].def.old
+				if status == Enum.AssetFetchStatus.Failure and old then
+					s.SoundId = "rbxassetid://" .. old
+				end
+			end)
+		end)
+	end
+end)
 local lastSound = {}
-local soundGap = { hit = 0.11, nugget = 0.12, boom = 0.2, shatter = 0.15 }
+local soundGap = { hit = 0.11, nugget = 0.12, boom = 0.2, shatter = 0.15, jackpot = 0.4, levelup = 0.4 }
 
--- background music: one loop per zone, crossfaded
-local MUSIC_BASE = 0.53
+-- background music: one track per zone, crossfaded
+local MUSIC_BASE = 0.42
 local music = Instance.new("Sound")
 music.Name = "ZoneMusic"
 music.Looped = true
@@ -88,7 +114,9 @@ local musicZone = nil
 ---------------------------------------------------------------- app
 local init
 repeat
-	init = Remotes.GetInit:InvokeServer()
+	pcall(function()
+		init = Remotes.GetInit:InvokeServer()
+	end)
 	if not init then
 		task.wait(2)
 	end
@@ -121,9 +149,24 @@ for k, v in (init.state.settings or {}) do
 end
 
 local SOUND_GROUP = { hit = "pegSounds", boom = "pegSounds", shatter = "pegSounds", drop = "dropSounds", nugget = "coinSounds" }
-local baseVolume = {}
-for name, s in sounds do
-	baseVolume[name] = s.Volume
+
+-- these switches are remembered between visits
+App.auto = App.settings.autoDrop and App.stats.autoDrop
+App.autoBuy = App.settings.autoBuy
+App.autoDig = App.settings.autoDig
+App.autoCarts = App.settings.autoCarts
+App.autoSkills = App.settings.autoSkills
+App.muted = App.settings.muted
+
+-- ask the server something. A lost connection answers "no" instead of breaking the button for good.
+function App:call(name, ...)
+	local r = table.pack(pcall(function(...)
+		return Remotes[name]:InvokeServer(...)
+	end, ...))
+	if not r[1] then
+		return false, "TRY AGAIN IN A MOMENT"
+	end
+	return table.unpack(r, 2, r.n)
 end
 
 function App:sound(name, pitchVar, speed)
@@ -139,14 +182,34 @@ function App:sound(name, pitchVar, speed)
 	if set.sfx <= 0 then
 		return
 	end
-	s.Volume = baseVolume[name] * set.sfx / 0.7
 	local now = os.clock()
 	if now - (lastSound[name] or 0) < (soundGap[name] or 0.06) then
 		return
 	end
 	lastSound[name] = now
-	s.PlaybackSpeed = speed or (1 + (math.random() - 0.5) * 2 * (pitchVar or 0))
-	SoundService:PlayLocalSound(s)
+	-- next take (a random step keeps the order from repeating)
+	local n = #s.takes
+	s.i = (s.i + (n > 2 and math.random(1, n - 1) or 1) - 1) % n + 1
+	local snd = s.takes[s.i]
+	local vol = s.def.vol * set.sfx / 0.7
+	s.token = (s.token or 0) + 1
+	local token = s.token
+	snd.Volume = vol
+	snd.PlaybackSpeed = speed or (1 + (math.random() - 0.5) * 2 * (pitchVar or 0))
+	snd.TimePosition = 0
+	snd:Play()
+	if s.def.len then
+		task.delay(s.def.len, function()
+			for i = 5, 0, -1 do
+				if s.token ~= token then
+					return -- playing again already
+				end
+				snd.Volume = vol * i / 6
+				task.wait(0.06)
+			end
+			snd:Stop()
+		end)
+	end
 end
 
 function App:onZoneLook(zone)
@@ -163,10 +226,17 @@ function App:onZoneLook(zone)
 		if musicZone ~= zone then
 			return
 		end
-		music.SoundId = id
+		music.SoundId = "rbxassetid://" .. id
 		music.TimePosition = 0
 		music:Play()
 		TweenService:Create(music, TweenInfo.new(1.5), { Volume = self:musicVolume() }):Play()
+		-- library track didn't load? play our own one instead
+		task.wait(12)
+		local old = (Config.MusicOld or {})[zone]
+		if musicZone == zone and old and not music.IsLoaded then
+			music.SoundId = "rbxassetid://" .. old
+			music:Play()
+		end
 	end)
 end
 
@@ -185,6 +255,12 @@ function App:setSetting(k, v)
 			Remotes.SaveSettings:FireServer(self.settings)
 		end
 	end)
+end
+
+-- an on/off switch that is remembered (autoDrop is called "auto" in the app)
+function App:setToggle(key, on)
+	self[key == "autoDrop" and "auto" or key] = on
+	self:setSetting(key, on)
 end
 
 -- image of the first equipped relic, when the player wants pickaxes to look like it
@@ -226,7 +302,7 @@ function App:openCrate(id, quiet)
 		end
 		return
 	end
-	local ok, res = Remotes.OpenCrate:InvokeServer(id, self.crateCount or 1)
+	local ok, res = self:call("OpenCrate", id, self.crateCount or 1)
 	if not ok and not quiet then
 		fail(res)
 	end
@@ -252,7 +328,7 @@ function App:buyProduct(key)
 end
 
 function App:claimPass(tier, premium)
-	local ok, res = Remotes.ClaimPass:InvokeServer(tier, premium)
+	local ok, res = self:call("ClaimPass", tier, premium)
 	if ok then
 		self:sound("levelup", 0)
 		self.board:celebrate(Colors.gold, 30)
@@ -263,7 +339,7 @@ function App:claimPass(tier, premium)
 end
 
 function App:spinWheel(count)
-	local ok, res = Remotes.Spin:InvokeServer(count)
+	local ok, res = self:call("Spin", count)
 	if not ok then
 		fail(res)
 		return false
@@ -272,7 +348,7 @@ function App:spinWheel(count)
 end
 
 function App:claimGift(i)
-	local ok, res = Remotes.ClaimGift:InvokeServer(i)
+	local ok, res = self:call("ClaimGift", i)
 	if ok then
 		self:sound("levelup", 0)
 		self.board:celebrate(Colors.gold, 30)
@@ -283,7 +359,7 @@ function App:claimGift(i)
 end
 
 function App:equipRelic(id)
-	local ok, res = Remotes.EquipRelic:InvokeServer(id)
+	local ok, res = self:call("EquipRelic", id)
 	if ok then
 		self:sound("buy", 0.05)
 		self:handPicked()
@@ -298,7 +374,7 @@ function App:hatchEgg(id, count)
 		return
 	end
 	self.hatching = true
-	local ok, res = Remotes.HatchEgg:InvokeServer(id, count or 1)
+	local ok, res = self:call("HatchEgg", id, count or 1)
 	if ok then
 		self.ui:showHatch(id, res, function()
 			self.hatching = false
@@ -318,7 +394,7 @@ function App:handPicked()
 end
 
 function App:petAction(action, arg)
-	local ok, res = Remotes.PetAction:InvokeServer(action, arg)
+	local ok, res = self:call("PetAction", action, arg)
 	if ok then
 		if action == "fuse" then
 			self.ui:showFuse(res)
@@ -341,7 +417,7 @@ function App:petAction(action, arg)
 end
 
 function App:claimQuest(i)
-	local ok, res = Remotes.ClaimQuest:InvokeServer(i)
+	local ok, res = self:call("ClaimQuest", i)
 	if ok then
 		self:sound("levelup", 0)
 		self.board:celebrate(Colors.gold, 30)
@@ -353,7 +429,7 @@ end
 
 function App:setMuted(m)
 	self.muted = m
-	music.Volume = self:musicVolume()
+	self:setSetting("muted", m)
 	self.ui:toast(m and "SOUND OFF (M)" or "SOUND ON (M)", Style.Colors.text)
 	if self.ui.setMuteIcon then
 		self.ui:setMuteIcon(m)
@@ -390,17 +466,17 @@ function App:applyState(st)
 	end
 	if not self.stats.autoDrop then
 		self.auto = false
-	elseif old and not Stats.derive(old, old.passes).autoDrop then
+	elseif self.auto ~= self.settings.autoDrop then
+		self.auto = self.settings.autoDrop
+	end
+	if self.stats.autoDrop and old and not Stats.derive(old, old.passes).autoDrop then
 		-- just unlocked: switch it on so the player notices
-		self.auto = true
+		self:setToggle("autoDrop", true)
 		self.ui:showBanner("AUTO DROP UNLOCKED!", Colors.xp)
 	end
-	if not self.stats.autoBuy then
-		self.autoBuy = false
-	end
-	if not self.stats.autoSkills then
-		self.autoSkills = false
-	end
+	-- off while locked, back to the player's own choice once unlocked
+	self.autoBuy = self.stats.autoBuy and self.settings.autoBuy or false
+	self.autoSkills = self.stats.autoSkills and self.settings.autoSkills or false
 	if not (st.passes or {}).autoopen then
 		self.autoOpen = nil
 		self.autoHatch = nil
@@ -500,7 +576,7 @@ function App:onFever(dur)
 end
 
 function App:equipSkill(id)
-	local ok, res = Remotes.EquipSkill:InvokeServer(id)
+	local ok, res = self:call("EquipSkill", id)
 	if ok then
 		self:sound("buy", 0.05)
 	else
@@ -509,7 +585,7 @@ function App:equipSkill(id)
 end
 
 function App:buyConstellation(id)
-	local ok, res = Remotes.BuyConstellation:InvokeServer(id)
+	local ok, res = self:call("BuyConstellation", id)
 	if ok then
 		self:sound("buy", 0.05)
 		self.board:celebrate(Colors.gold, 30)
@@ -524,8 +600,8 @@ function App:ascend()
 		return
 	end
 	local dust = Config.stardustFor(self.state.ascCoins)
-	self.ui:showPopup("ASCEND?", "+" .. dust .. " STARDUST\n\nRESETS GEMS AND PERKS TOO", "ASCEND!", function()
-		local ok, res = Remotes.Ascend:InvokeServer()
+	self.ui:showPopup("ASCEND?", "+" .. dust .. " STARDUST\n\nRESETS COINS, UPGRADES, ZONE, REBIRTHS, GEMS AND PERKS\nKEEPS PETS, RELICS AND SKILLS", "ASCEND!", function()
+		local ok, res = self:call("Ascend")
 		if ok then
 			self.ui:showBanner("ASCENDED! +" .. tostring(res) .. " STARDUST", Colors.gold)
 			self.board:celebrate(Colors.gold, 150)
@@ -533,7 +609,7 @@ function App:ascend()
 		else
 			fail(res)
 		end
-	end)
+	end, true)
 end
 
 function App:onPowerup(id)
@@ -550,7 +626,7 @@ function fail(res)
 end
 
 function App:buyUpgrade(id)
-	local ok, res = Remotes.BuyUpgrade:InvokeServer(id, self.buyMode == "max" and "max" or "one")
+	local ok, res = self:call("BuyUpgrade", id, self.buyMode == "max" and "max" or "one")
 	if ok then
 		self:sound("buy", 0.05)
 		if res and res > 1 then
@@ -562,7 +638,7 @@ function App:buyUpgrade(id)
 end
 
 function App:buyPick()
-	local ok, res = Remotes.BuyPick:InvokeServer()
+	local ok, res = self:call("BuyPick")
 	if ok then
 		self:sound("buy", 0)
 	else
@@ -571,7 +647,7 @@ function App:buyPick()
 end
 
 function App:buyCart(k)
-	local ok, res = Remotes.BuyCart:InvokeServer(k, self.buyMode == "max" and "max" or "one")
+	local ok, res = self:call("BuyCart", k, self.buyMode == "max" and "max" or "one")
 	if ok then
 		self:sound("buy", 0.05)
 	else
@@ -588,7 +664,7 @@ function App:onCartTap(k)
 end
 
 function App:dig()
-	local ok, res = Remotes.Dig:InvokeServer()
+	local ok, res = self:call("Dig")
 	if ok then
 		self:sound("golem", 0)
 		local z = Config.Zones[self.state.zone or 1]
@@ -599,7 +675,7 @@ function App:dig()
 end
 
 function App:upgradeSkill(id)
-	local ok, res = Remotes.UpgradeSkill:InvokeServer(id)
+	local ok, res = self:call("UpgradeSkill", id)
 	if ok then
 		self:sound("buy", 0.05)
 	else
@@ -608,7 +684,7 @@ function App:upgradeSkill(id)
 end
 
 function App:chooseSkin(id)
-	local ok, res = Remotes.Skin:InvokeServer(id)
+	local ok, res = self:call("Skin", id)
 	if ok then
 		self:sound("buy", 0.05)
 	else
@@ -617,7 +693,7 @@ function App:chooseSkin(id)
 end
 
 function App:claimGoal(key)
-	local ok, res = Remotes.ClaimGoal:InvokeServer(key)
+	local ok, res = self:call("ClaimGoal", key)
 	if ok then
 		self:sound("buy", 0)
 		self.ui:showBanner("+" .. tostring(res) .. " GEMS!", Colors.gem)
@@ -628,7 +704,7 @@ function App:claimGoal(key)
 end
 
 function App:claimDaily()
-	local ok, res = Remotes.ClaimDaily:InvokeServer()
+	local ok, res = self:call("ClaimDaily")
 	if ok then
 		self:sound("levelup", 0)
 		self.board:celebrate(Colors.gem)
@@ -639,7 +715,7 @@ function App:claimDaily()
 end
 
 function App:buyAllCarts(quiet)
-	local ok, res = Remotes.BuyAllCarts:InvokeServer()
+	local ok, res = self:call("BuyAllCarts")
 	if ok then
 		self:sound("buy", 0.05)
 		if not quiet then
@@ -656,13 +732,13 @@ function App:toggleAutoSkills()
 		self.ui:show("store")
 		return
 	end
-	self.autoSkills = not self.autoSkills
+	self:setToggle("autoSkills", not self.autoSkills)
 	self.ui:refresh()
 end
 
 -- lucky star clicked: the server picks a random event
 function App:clickStar(n)
-	local res = Remotes.ClickStar:InvokeServer(n)
+	local res = self:call("ClickStar", n)
 	if not res then
 		return
 	end
@@ -696,7 +772,7 @@ function App:clickStar(n)
 end
 
 function App:eventClick(n)
-	local res = Remotes.EventClick:InvokeServer(n)
+	local res = self:call("EventClick", n)
 	if not res then
 		return nil
 	end
@@ -726,13 +802,13 @@ function App:toggleAutoBuy()
 		fail("AUTO BUY: LOCKED")
 		return
 	end
-	self.autoBuy = not self.autoBuy
+	self:setToggle("autoBuy", not self.autoBuy)
 	self.ui:refresh()
 end
 
 -- buys everything affordable in one server call (cheapest first)
 function App:autoBuyStep()
-	local ok, n = Remotes.AutoBuy:InvokeServer()
+	local ok, n = self:call("AutoBuy")
 	if ok and n and n > 0 then
 		self:sound("buy", 0.05)
 	else
@@ -742,7 +818,7 @@ function App:autoBuyStep()
 end
 
 function App:buyPerk(id)
-	local ok, res = Remotes.BuyPerk:InvokeServer(id)
+	local ok, res = self:call("BuyPerk", id)
 	if ok then
 		self:sound("buy", 0.05)
 	else
@@ -757,15 +833,15 @@ function App:rebirth()
 		return
 	end
 	local gems = Config.rebirthGems(self.state.zone, self.state.runCoins)
-	self.ui:showPopup("REBIRTH?", "+" .. Format.num(gems) .. " GEMS\n\nRESETS COINS, UPGRADES AND ZONE", "REBIRTH!", function()
-		local ok, res = Remotes.Rebirth:InvokeServer()
+	self.ui:showPopup("REBIRTH?", "+" .. Format.num(gems) .. " GEMS\n\nRESETS COINS, UPGRADES, CARTS, PICKAXE AND ZONE\nKEEPS GEMS, PERKS, PETS AND RELICS", "REBIRTH!", function()
+		local ok, res = self:call("Rebirth")
 		if ok then
 			self.ui:showBanner("REBIRTH! +" .. tostring(res) .. " GEMS", Colors.gem)
 			self.board:celebrate(Colors.gem)
 		else
 			fail(res)
 		end
-	end)
+	end, true)
 end
 
 function App:useSkill(id)
@@ -785,7 +861,7 @@ function App:useSkill(id)
 		return
 	end
 	self.cooldownEnd[id] = os.clock() + 999
-	local ok, res = Remotes.UseSkill:InvokeServer(id)
+	local ok, res = self:call("UseSkill", id)
 	if ok then
 		self.cooldownEnd[id] = os.clock() + res
 		self.skillTotal[id] = res
@@ -815,7 +891,7 @@ function App:toggleAuto()
 		fail("AUTO DROP UNLOCKS IN ZONE 2")
 		return
 	end
-	self.auto = not self.auto
+	self:setToggle("autoDrop", not self.auto)
 	self.ui:refresh()
 end
 
@@ -825,6 +901,7 @@ Style.onClick = function()
 	App:sound("click", 0.08)
 end
 App.board = Board.new(App.ui.boardFrame, App)
+App.ui:setMuteIcon(App.muted)
 App:applyState(init.state)
 task.delay(4, function()
 	App.ui:whatsNew()
@@ -928,7 +1005,7 @@ end)
 -- UPDATE 2: remind about an unopened holiday present (never auto-claim)
 task.delay(8, function()
 	if App.ui:calendarReady() > 0 then
-		App.ui:showBanner("A HOLIDAY PRESENT IS WAITING! (EVENT)", Colors.gold)
+		App.ui:showBanner("A HOLIDAY PRESENT IS WAITING! (FREE TAB)", Colors.gold)
 	end
 end)
 
@@ -1051,7 +1128,9 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	elseif input.KeyCode == Enum.KeyCode.M then
 		App:setMuted(not App.muted)
 	elseif input.KeyCode == Enum.KeyCode.Escape or input.KeyCode == Enum.KeyCode.Q then
-		App.ui:close()
+		if not App.ui.popupCancel() then
+			App.ui:close()
+		end
 	end
 end)
 

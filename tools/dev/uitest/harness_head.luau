@@ -68,3 +68,7 @@ function require(m)
 	return cache[n]
 end
 Font = { new = function(...) return { ... } end, fromEnum = function(e) return { e } end }
+workspace = Instance.new("Workspace")
+rawset(workspace, "GetServerTimeNow", function() return os.time() end)
+local cam = Instance.new("Camera"); rawset(cam, "ViewportSize", { X = 1280, Y = 720 }); rawset(workspace, "CurrentCamera", cam)
+services.GuiService = Instance.new("Frame"); rawset(services.GuiService, "GetGuiInset", function() return { X = 0, Y = 58 }, { X = 0, Y = 0 } end)

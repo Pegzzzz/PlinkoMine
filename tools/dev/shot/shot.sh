@@ -19,6 +19,7 @@ for f in have:
     if f.startswith('w_') and f.endswith('_far.png'): k=f[2:-8]; an+=f'Anim.Worlds["bg_{k}"] = {{ '+', '.join(f'{p} = "rbxassetid://@w_{k}_{p}"' for p in('far','midl','midr','near'))+' }\n'
 an+='Anim.Sprites.skill_tnt = Anim.Sprites.peg_tnt; Anim.Sprites.golem = Anim.Sprites.boss_2\nreturn Anim\n'
 src=re.sub(r'(modules\["Anim"\] = function\(script\)\n).*?(\nend\n\nmodules)',lambda m:m[1]+an+m[2],src,flags=re.S)
+src=src.replace('{ X = 1280, Y = 720 }','{ X = %s, Y = %s }'%(os.environ['SW'],os.environ['SH']))
 src+=drv+open(T+'/dump.luau').read()+'\napp.ui:refresh()\n'+open(os.environ['SHOT']).read()
 open(W+'/shot.luau','w').write(src)
 cfg=open(root+'/src/shared/Config.luau').read(); json.dump({v:k for k,v in re.findall(r'(\w+) = "(rbxassetid://\d+)"',cfg)},open(W+'/ids.json','w'))

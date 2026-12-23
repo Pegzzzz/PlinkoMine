@@ -16,7 +16,7 @@ local Colors = Style.Colors
 local C = Color3.fromRGB
 
 local function fit(lbl, maxSize)
-	return Style.fitText(lbl, maxSize or lbl.TextSize, 7)
+	return Style.fitText(lbl, maxSize or lbl.TextSize)
 end
 
 local function tween(obj, t, props, style, dir)
@@ -192,14 +192,14 @@ return function(UI)
 		-- eggs
 		self.eggRows = {}
 		for i, egg in Config.Eggs do
-			local row = rowFrame(p, 58, i)
+			local row = rowFrame(p, 92, i)
 			local img = Style.image({ Position = UDim2.fromOffset(6, 4), Size = UDim2.fromOffset(50, 50), Parent = row }, egg.img, egg.color)
-			fit(label({ Position = UDim2.fromOffset(62, 6), Size = UDim2.new(1, -230, 0, 18), Text = egg.name, TextSize = 11, TextColor3 = egg.color, TextXAlignment = Enum.TextXAlignment.Left, Parent = row }), 14)
-			local odds = fit(label({ Position = UDim2.fromOffset(62, 28), Size = UDim2.new(1, -230, 0, 22), Text = "", TextSize = 8, TextColor3 = Colors.textDim, TextXAlignment = Enum.TextXAlignment.Left, RichText = true, TextWrapped = true, Parent = row }), 10)
-			local b1, rc1 = Style.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -86, 0.5, 0), Size = UDim2.fromOffset(78, 44), Text = "", TextSize = 8, Parent = row }, function()
+			fit(label({ Position = UDim2.fromOffset(60, 8), Size = UDim2.new(1, -228, 0, 40), TextWrapped = true, Text = egg.name, TextSize = 11, TextColor3 = egg.color, TextXAlignment = Enum.TextXAlignment.Left, Parent = row }), 14)
+			local odds = fit(label({ Position = UDim2.fromOffset(8, 56), Size = UDim2.new(1, -16, 0, 32), Text = "", TextSize = 8, TextColor3 = Colors.textDim, TextXAlignment = Enum.TextXAlignment.Left, RichText = true, TextWrapped = true, Parent = row }), 11)
+			local b1, rc1 = Style.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -86, 0, 6), Size = UDim2.fromOffset(78, 44), Text = "", TextSize = 8, Parent = row }, function()
 				self.app:hatchEgg(egg.id, 1)
 			end)
-			local b3, rc3 = Style.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -4, 0.5, 0), Size = UDim2.fromOffset(78, 44), Text = "", TextSize = 8, Parent = row }, function()
+			local b3, rc3 = Style.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 6), Size = UDim2.fromOffset(78, 44), Text = "", TextSize = 8, Parent = row }, function()
 				self.app:hatchEgg(egg.id, 3)
 			end)
 			self.eggRows[egg.id] = { row = row, img = img, odds = odds, b1 = b1, rc1 = rc1, b3 = b3, rc3 = rc3 }

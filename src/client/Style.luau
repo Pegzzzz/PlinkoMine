@@ -16,6 +16,9 @@ Style.Font = Enum.Font.FredokaOne -- legacy fallback
 Style.TitleFont = Font.fromEnum(Enum.Font.Arcade)
 Style.BodyFont = Font.fromEnum(Enum.Font.Arcade)
 Style.TitleMin = 15 -- base TextSize at/above which labels use the display face
+-- PHONES: everything is drawn at about half size there, so small text may grow to fill its box
+local cam = workspace.CurrentCamera
+Style.Boost = (cam and cam.ViewportSize.Y > 0 and cam.ViewportSize.Y < 520) and 1.45 or 1
 Style.TextScale = 1.3 -- sizes in the code were picked for the old pixel font
 -- old tiny pixel sprites that should stay crisp; everything else is high-res painted art
 Style.PixelArt = {}
@@ -149,11 +152,13 @@ function Style.label(props)
 end
 
 -- shrink-to-fit with a max (and min) text size; reuses the label's constraint if it has one
-function Style.fitText(lbl, maxSize, minSize)
+-- The minimum must stay 1: Roblox does NOT shrink it with UIScale, so a bigger minimum on a phone means
+-- the text no longer fits, wraps, and its last words (the levels!) disappear.
+function Style.fitText(lbl, maxSize)
 	lbl.TextScaled = true
 	local c = lbl:FindFirstChildOfClass("UITextSizeConstraint") or make("UITextSizeConstraint", { Parent = lbl })
-	c.MaxTextSize = math.max(1, math.floor(maxSize or lbl.TextSize))
-	c.MinTextSize = math.min(c.MaxTextSize, minSize or 6)
+	c.MaxTextSize = math.max(1, math.floor((maxSize or lbl.TextSize) * Style.Boost))
+	c.MinTextSize = 1
 	return lbl
 end
 
@@ -172,7 +177,7 @@ function Style.button(props, onClick)
 	-- display face is wide: shrink to fit narrow buttons instead of overflowing
 	if not b.TextScaled then
 		b.TextScaled = true
-		make("UITextSizeConstraint", { MaxTextSize = props.TextSize, Parent = b })
+		make("UITextSizeConstraint", { MaxTextSize = math.floor(props.TextSize * Style.Boost), Parent = b })
 	end
 	Style.corner(b, 5)
 	Style.stroke(b, 1.5)

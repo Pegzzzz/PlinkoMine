@@ -2459,7 +2459,7 @@ SaveSettings.OnServerEvent:Connect(function(player, t)
 	end
 	for k, def in Config.DefaultSettings do
 		local v = t[k]
-		if type(v) == type(def) then
+		if type(v) == type(def) and v == v then -- (v ~= v: not a number)
 			if SETTING_RANGE[k] then
 				v = math.clamp(v, 0, 1)
 			end

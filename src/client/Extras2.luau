@@ -15,7 +15,7 @@ local Colors = Style.Colors
 local C = Color3.fromRGB
 
 local function fit(lbl, maxSize)
-	return Style.fitText(lbl, maxSize or lbl.TextSize, 7)
+	return Style.fitText(lbl, maxSize or lbl.TextSize)
 end
 
 local function serverTime()

@@ -1,6 +1,7 @@
 -- Screens. The board sits in the middle, big. Both sides hold foldable menus:
 -- tap a header to open or close it. Several can be open at once.
 local Players = game:GetService("Players")
+local GuiService = game:GetService("GuiService")
 local TweenService = game:GetService("TweenService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -43,7 +44,7 @@ local SECTIONS = {
 	{ id = "index", name = "INDEX", tab = "loot", icon = "icon_dex", side = "right", color = C(120, 200, 255) },
 	{ id = "dex", name = "ORE-DEX", tab = "loot", icon = "icon_dex", side = "right", color = C(60, 160, 255) },
 	{ id = "trails", name = "TRAILS", tab = "loot", icon = "icon_trails", side = "right", color = C(110, 240, 255) },
-	{ id = "event", name = "FROSTFALL EVENT", tab = "free", icon = "icon_flake", side = "right", color = C(150, 220, 255) },
+	{ id = "event", name = "FROSTFALL", tab = "free", icon = "icon_flake", side = "right", color = C(150, 220, 255) },
 	{ id = "spin", name = "DAILY WHEEL", tab = "free", icon = "icon_spin", side = "right", color = C(255, 90, 200) },
 	{ id = "gifts", name = "PLAYTIME GIFTS", tab = "free", icon = "icon_gift", side = "right", color = C(120, 255, 120) },
 	{ id = "quests", name = "DAILY QUESTS", tab = "free", icon = "icon_quest", side = "right", color = C(255, 200, 90) },
@@ -86,6 +87,7 @@ function UI.new(app)
 	local bgGui = make("ScreenGui", {
 		Name = "PlinkoMinerBackground",
 		IgnoreGuiInset = true,
+		ScreenInsets = Enum.ScreenInsets.None, -- all the way to the edges, under the phone's notch too
 		ResetOnSpawn = false,
 		DisplayOrder = -1,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
@@ -117,21 +119,51 @@ function UI.new(app)
 	})
 	self.root = root
 	local scale = make("UIScale", { Parent = root })
+	-- the two side columns; on phones they grow into the unused space left and right of the board
+	local function side(name, x, ax)
+		local f = make("Frame", { Name = name, AnchorPoint = Vector2.new(ax, 0), Position = UDim2.fromOffset(x, 0), Size = UDim2.fromOffset(COL_W, DESIGN_H), BackgroundTransparency = 1, Parent = root })
+		return f, make("UIScale", { Parent = f })
+	end
+	local leftSide, leftScale = side("LeftSide", LEFT_X + COL_W, 1)
+	local rightSide, rightScale = side("RightSide", RIGHT_X, 0)
+	self.leftSide, self.rightSide = leftSide, rightSide
 	local function rescale()
+		local screen = workspace.CurrentCamera.ViewportSize
+		-- PHONES: use the whole height. The Roblox buttons are top left, so only the left column moves down.
+		local phone = screen.Y > 0 and screen.Y < 520 and screen.X > screen.Y * 1.5
+		if gui.IgnoreGuiInset ~= phone then
+			gui.IgnoreGuiInset = phone
+		end
 		local v = gui.AbsoluteSize
 		if v.X <= 0 then
-			v = workspace.CurrentCamera.ViewportSize
+			v = screen
 		end
-		scale.Scale = math.min(v.X / DESIGN_W, v.Y / DESIGN_H)
+		local s = math.max(0.05, math.min(v.X / DESIGN_W, v.Y / DESIGN_H))
+		scale.Scale = s
+		local grow = phone and math.clamp((v.X / s - DESIGN_W) / 2 / COL_W + 1, 1, 1.22) or 1
+		leftScale.Scale, rightScale.Scale = grow, grow
+		local h = DESIGN_H / grow
+		local top = 0
+		if phone then
+			local inset = GuiService:GetGuiInset()
+			top = math.clamp(inset.Y / s / grow - 6, 0, 130)
+		end
+		if self.leftCol then
+			self.hudBox.Position = UDim2.fromOffset(0, 10 + top)
+			self.leftCol.Position = UDim2.fromOffset(0, 126 + top)
+			self.leftCol.Size = UDim2.fromOffset(COL_W, h - 132 - top)
+			self.rightCol.Size = UDim2.fromOffset(COL_W, h - 260)
+		end
 	end
+	self.rescale = rescale
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(rescale)
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
 	rescale()
 
 	self:buildBoard(root)
-	self:buildHud(root)
-	self:buildRightTop(root)
-	self:buildHotbar(root)
+	self:buildHud(leftSide)
+	self:buildRightTop(rightSide)
+	self:buildHotbar(rightSide)
 	self:buildColumns(root)
 	self:buildBanner(root)
 	self:buildToast(root)
@@ -139,12 +171,13 @@ function UI.new(app)
 	self:buildCrateReveal()
 	self:buildLootFeed()
 	self:buildSettings()
+	rescale()
 	return self
 end
 
 ---------------------------------------------------------------- helpers
 local function fit(lbl, maxSize)
-	return Style.fitText(lbl, maxSize or lbl.TextSize, 8)
+	return Style.fitText(lbl, maxSize or lbl.TextSize)
 end
 
 local function rowFrame(parent, h, order)
@@ -157,14 +190,19 @@ end
 
 -- standard row: icon, name, description, value line, buy button on the right
 local function buyRow(parent, order, icon, iconColor, name, onClick, h)
-	h = h or 60
+	h = h or 66
 	local row = rowFrame(parent, h, order)
 	local img = Style.image({ Position = UDim2.fromOffset(8, h / 2 - 17), Size = UDim2.fromOffset(34, 34), Parent = row }, icon, iconColor)
-	local nameL = fit(label({ Position = UDim2.fromOffset(50, 5), Size = UDim2.new(1, -150, 0, 18), Text = name, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, Parent = row }), 15)
-	local desc = fit(label({ Position = UDim2.fromOffset(50, 23), Size = UDim2.new(1, -150, 0, 14), Text = "", TextSize = 8, TextColor3 = Colors.textDim, TextXAlignment = Enum.TextXAlignment.Left, Parent = row }), 11)
-	local val = fit(label({ Position = UDim2.fromOffset(50, 39), Size = UDim2.new(1, -150, 0, 14), Text = "", TextSize = 8, TextColor3 = Colors.xp, TextXAlignment = Enum.TextXAlignment.Left, Parent = row }), 11)
+	local nameL = fit(label({ Position = UDim2.fromOffset(50, 5), Size = UDim2.new(1, -152, 0, 20), Text = name, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, Parent = row }), 16)
+	local desc = fit(label({ Position = UDim2.fromOffset(50, 25), Size = UDim2.new(1, -152, 0, 15), Text = "", TextSize = 8, TextColor3 = Colors.textDim, TextXAlignment = Enum.TextXAlignment.Left, Parent = row }), 11)
+	local val = fit(label({ Position = UDim2.fromOffset(50, 42), Size = UDim2.new(1, -152, 0, 19), Text = "", TextSize = 11, TextColor3 = Colors.xp, TextXAlignment = Enum.TextXAlignment.Left, Parent = row }), 15)
 	local btn, recolor = Style.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(92, 40), Text = "", TextSize = 10, Parent = row }, onClick)
 	return { row = row, img = img, name = nameL, desc = desc, val = val, btn = btn, recolor = recolor }
+end
+
+-- a fourth line under the level: what the next level does ("26 HITS > 27 HITS")
+local function effectLine(r, y)
+	r.fx = fit(label({ Position = UDim2.fromOffset(50, y), Size = UDim2.new(1, -152, 0, 16), Text = "", TextSize = 9, TextColor3 = Colors.neon, TextXAlignment = Enum.TextXAlignment.Left, Parent = r.row }), 12)
 end
 
 ---------------------------------------------------------------- board
@@ -200,12 +238,13 @@ end
 
 ---------------------------------------------------------------- left top: money
 function UI:buildHud(root)
-	local box = Style.panel({ Position = UDim2.fromOffset(LEFT_X, 10), Size = UDim2.fromOffset(COL_W, 108), Edge = Colors.gold, Parent = root })
+	local box = Style.panel({ Position = UDim2.fromOffset(0, 10), Size = UDim2.fromOffset(COL_W, 108), Edge = Colors.gold, Parent = root })
+	self.hudBox = box
 	Style.coin({ Position = UDim2.fromOffset(12, 10), Size = UDim2.fromOffset(40, 40), Parent = box })
 	self.coinsLabel = fit(label({ Position = UDim2.fromOffset(60, 8), Size = UDim2.fromOffset(170, 44), Text = "0", TextSize = 26, TextColor3 = Colors.gold, TextXAlignment = Enum.TextXAlignment.Left, Parent = box }), 36)
 	Glyph.attach(self.coinsLabel, 1.85)
 	self.coinScale = make("UIScale", { Parent = self.coinsLabel })
-	self.rateLabel = fit(label({ Position = UDim2.fromOffset(200, 14), Size = UDim2.fromOffset(112, 18), Text = "", TextSize = 9, TextColor3 = Colors.textDim, TextXAlignment = Enum.TextXAlignment.Right, Parent = box }), 13)
+	self.rateLabel = fit(label({ Position = UDim2.fromOffset(238, 12), Size = UDim2.fromOffset(76, 36), Text = "", TextSize = 9, TextColor3 = Colors.textDim, TextXAlignment = Enum.TextXAlignment.Right, Parent = box }), 13)
 	self.gemIcon = Style.gem({ Position = UDim2.fromOffset(14, 58), Size = UDim2.fromOffset(26, 26), Parent = box })
 	self.gemsLabel = fit(label({ Position = UDim2.fromOffset(48, 56), Size = UDim2.fromOffset(110, 30), Text = "0", TextSize = 16, TextColor3 = Colors.gem, TextXAlignment = Enum.TextXAlignment.Left, Parent = box }), 22)
 	Glyph.attach(self.gemsLabel, 1.8)
@@ -231,14 +270,14 @@ end
 
 ---------------------------------------------------------------- right top: zone + next goal
 function UI:buildRightTop(root)
-	local box = Style.panel({ Position = UDim2.fromOffset(RIGHT_X, 10), Size = UDim2.fromOffset(COL_W, 108), Parent = root })
+	local box = Style.panel({ Position = UDim2.fromOffset(0, 10), Size = UDim2.fromOffset(COL_W, 108), Parent = root })
 	self.zoneBox = box
-	self.zoneLabel = fit(label({ Position = UDim2.fromOffset(12, 8), Size = UDim2.new(1, -112, 0, 24), Text = "ZONE 1", TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, Parent = box }), 20)
+	self.zoneLabel = fit(label({ Position = UDim2.fromOffset(12, 8), Size = UDim2.new(1, -126, 0, 24), Text = "ZONE 1", TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, Parent = box }), 20)
 	-- sound on/off (also the M key)
-	self.muteBtn = Style.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.fromOffset(56, 24), Text = "SOUND", TextSize = 7, Color = Colors.blue, Parent = box }, function()
+	self.muteBtn = Style.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 6), Size = UDim2.fromOffset(60, 28), Text = "SOUND", TextSize = 8, Color = Colors.blue, Parent = box }, function()
 		self.app:setMuted(not self.app.muted)
 	end)
-	local gear = Style.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -70, 0, 8), Size = UDim2.fromOffset(28, 24), Text = "", Color = Colors.blue, Parent = box }, function()
+	local gear = Style.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -74, 0, 6), Size = UDim2.fromOffset(34, 28), Text = "", Color = Colors.blue, Parent = box }, function()
 		self:openSettings()
 	end)
 	Style.image({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(18, 18), Parent = gear }, "icon_gear", Colors.text)
@@ -312,7 +351,7 @@ end
 
 ---------------------------------------------------------------- hotbar (right, under the goal)
 function UI:buildHotbar(root)
-	local bar = Style.panel({ Position = UDim2.fromOffset(RIGHT_X, 126), Size = UDim2.fromOffset(COL_W, 76), Edge = Colors.blue, Parent = root })
+	local bar = Style.panel({ Position = UDim2.fromOffset(0, 126), Size = UDim2.fromOffset(COL_W, 76), Edge = Colors.blue, Parent = root })
 	self.hotbarPanel = bar
 	self.autoBtn, self.autoRecolor = Style.button({ Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(56, 60), Text = "AUTO\nOFF", TextSize = 9, Color = Colors.grey, Parent = bar }, function()
 		self.app:toggleAuto()
@@ -391,9 +430,9 @@ end
 
 ---------------------------------------------------------------- foldable columns
 function UI:buildColumns(root)
-	local function column(x, y, h)
+	local function column(parent, y, h)
 		local s = make("ScrollingFrame", {
-			Position = UDim2.fromOffset(x, y),
+			Position = UDim2.fromOffset(0, y),
 			Size = UDim2.fromOffset(COL_W, h),
 			BackgroundTransparency = 1,
 			ScrollBarThickness = 6,
@@ -401,15 +440,15 @@ function UI:buildColumns(root)
 			CanvasSize = UDim2.new(),
 			AutomaticCanvasSize = Enum.AutomaticSize.Y,
 			ScrollingDirection = Enum.ScrollingDirection.Y,
-			Parent = root,
+			Parent = parent,
 		})
 		list(s, 6)
 		make("UIPadding", { PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), Parent = s })
 		return s
 	end
-	self.leftCol = column(LEFT_X, 126, DESIGN_H - 126 - 6)
-	self.rightCol = column(RIGHT_X, 254, DESIGN_H - 254 - 6)
-	self:buildTabs(root)
+	self.leftCol = column(self.leftSide, 126, DESIGN_H - 126 - 6)
+	self.rightCol = column(self.rightSide, 254, DESIGN_H - 254 - 6)
+	self:buildTabs(self.rightSide)
 	self:buildEquipped()
 	for i, sec in SECTIONS do
 		self:buildSection(sec, i)
@@ -446,7 +485,7 @@ end
 -- tab bar above the right column: only that tab's sections are shown
 function UI:buildTabs(root)
 	self.tabs = {}
-	local bar = make("Frame", { Position = UDim2.fromOffset(RIGHT_X, 208), Size = UDim2.fromOffset(COL_W, 42), BackgroundTransparency = 1, Parent = root })
+	local bar = make("Frame", { Position = UDim2.fromOffset(0, 208), Size = UDim2.fromOffset(COL_W, 42), BackgroundTransparency = 1, Parent = root })
 	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 4), Parent = bar })
 	for _, t in RIGHT_TABS do
 		local btn = make("TextButton", { Size = UDim2.new(1 / #RIGHT_TABS, -4, 1, 0), Text = "", AutoButtonColor = false, BackgroundColor3 = Colors.panel, Parent = bar })
@@ -499,7 +538,7 @@ function UI:buildSection(sec, order)
 	local stroke = make("UIStroke", { Thickness = 1.5, Color = sec.color:Lerp(Colors.panelLight, 0.45), Transparency = 0.2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = header })
 	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(C(255, 255, 255), C(176, 176, 184)), Parent = header })
 	Style.image({ Position = UDim2.fromOffset(8, 5), Size = UDim2.fromOffset(30, 30), Parent = header }, sec.icon, sec.color)
-	Glyph.attach(label({ AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 46, 0.5, 0), Size = UDim2.new(1, -100, 0, 22), Text = sec.name, TextSize = 13, TextColor3 = Style.lighten(sec.color, 0.4), TextXAlignment = Enum.TextXAlignment.Left, Parent = header }), 2.1)
+	Glyph.attach(label({ AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 46, 0.5, 0), Size = UDim2.new(1, -118, 0, 22), Text = sec.name, TextSize = 13, TextColor3 = Style.lighten(sec.color, 0.4), TextXAlignment = Enum.TextXAlignment.Left, Parent = header }), 2.1)
 	local arrow = label({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(24, 24), Text = "+", TextSize = 18, Parent = header })
 	local badge = make("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -42, 0.5, 0), Size = UDim2.fromOffset(24, 24), BackgroundColor3 = Colors.red, Visible = false, Parent = header })
 	Style.corner(badge, 12)
@@ -557,9 +596,8 @@ function UI:show(id)
 	task.defer(function()
 		local col = sec.column
 		local y = sec.holder.AbsolutePosition.Y - col.AbsolutePosition.Y + col.CanvasPosition.Y
-		local s = self.root:FindFirstChildOfClass("UIScale")
-		local k = s and s.Scale or 1
-		col.CanvasPosition = Vector2.new(0, math.max(0, y / k - 4))
+		-- (both numbers are screen pixels, so no UIScale correction)
+		col.CanvasPosition = Vector2.new(0, math.max(0, y - 3))
 	end)
 end
 
@@ -611,7 +649,8 @@ function UI:buildShop()
 	for i, u in Config.Upgrades do
 		self.rows[u.id] = buyRow(p, 1 + i, u.icon, Colors.gold, u.name, function()
 			self.app:buyUpgrade(u.id)
-		end)
+		end, 80)
+		effectLine(self.rows[u.id], 60)
 		self.rows[u.id].desc.Text = u.desc
 	end
 end
@@ -653,7 +692,8 @@ function UI:refreshShop()
 			hidden += 1
 		end
 		local cap = Stats.upgradeCap(u.id, st.zone)
-		r.val.Text = (cap == math.huge and ("LV " .. lvl) or ("LV " .. lvl .. "/" .. cap)) .. "   " .. Stats.describeUpgrade(u.id, lvl, cap)
+		r.val.Text = cap == math.huge and ("LV " .. lvl) or ("LV " .. lvl .. " / " .. cap)
+		r.fx.Text = Stats.describeUpgrade(u.id, lvl, cap)
 		r.val.TextColor3 = lvl > u.max and Color3.fromRGB(255, 120, 255) or Colors.xp
 		if lvl > u.max and not r.odBadge then
 			r.odBadge = Style.image({ Position = UDim2.fromOffset(22, -4), Size = UDim2.fromOffset(20, 20), ZIndex = 3, Parent = r.img }, "icon_overdrive", Colors.gold)
@@ -663,7 +703,7 @@ function UI:refreshShop()
 		end
 		if lvl >= cap then
 			local nz = Stats.upgradeCapNextZone(u.id, st.zone)
-			r.btn.Text = nz and ("ZONE " .. nz) or "MAX"
+			r.btn.Text = nz and ("MORE AT\nZONE " .. nz) or "MAX"
 			r.recolor(Colors.grey)
 		else
 			local c = Stats.upgradeCost(u.id, lvl)
@@ -692,7 +732,7 @@ function UI:buildCarts()
 		self.app:buyAllCarts()
 	end)
 	self.autoCartsBtn, self.autoCartsRecolor = Style.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.38, -3, 1, 0), Text = "AUTO: OFF", TextSize = 9, Color = Colors.grey, Parent = top }, function()
-		self.app.autoCarts = not self.app.autoCarts
+		self.app:setToggle("autoCarts", not self.app.autoCarts)
 		self:refresh()
 	end)
 	-- corners first: they are the exciting ones
@@ -712,7 +752,7 @@ function UI:buildCarts()
 			self.app:buyCart(k)
 		end, 54)
 		r.desc.Visible = false
-		r.val.Position = UDim2.fromOffset(50, 28)
+		r.val.Position = UDim2.fromOffset(50, 29)
 		self.cartRows[k] = r
 	end
 end
@@ -766,7 +806,7 @@ function UI:buildDig()
 		self.app:dig()
 	end)
 	self.autoDigBtn, self.autoDigRecolor = Style.button({ Size = UDim2.new(1, -4, 0, 34), Text = "AUTO DIG: ON", TextSize = 9, Color = Colors.green, LayoutOrder = 1, Parent = p }, function()
-		self.app.autoDig = not self.app.autoDig
+		self.app:setToggle("autoDig", not self.app.autoDig)
 		self:refresh()
 	end)
 end
@@ -830,9 +870,7 @@ function UI:buildRebirth()
 	for i, pk in Config.Perks do
 		local r = buyRow(p, 1 + i, pk.icon, Colors.gem, pk.name, function()
 			self.app:buyPerk(pk.id)
-		end, 54)
-		r.val.Visible = false
-		r.desc.Position = UDim2.fromOffset(50, 28)
+		end)
 		self.perkRows[pk.id] = r
 	end
 end
@@ -857,10 +895,12 @@ function UI:refreshRebirth()
 			r.recolor(Colors.grey)
 		else
 			local c = Stats.perkCost(pk.id, lvl)
-			r.btn.Text = Format.num(c) .. " GEMS"
+			r.btn.Text = Format.num(c) .. "\nGEMS"
 			r.recolor(st.gems >= c and Colors.gem or Colors.grey)
 		end
-		r.name.Text = pk.name .. "  LV " .. lvl .. "/" .. pk.max
+		r.name.Text = pk.name
+		r.val.Text = "LV " .. lvl .. " / " .. pk.max
+		r.val.TextColor3 = lvl >= pk.max and Colors.gold or Colors.xp
 		r.desc.Text = pk.desc
 	end
 end
@@ -875,16 +915,17 @@ function UI:buildSkills()
 	for i, sk in Config.Skills do
 		local r = buyRow(p, i, "skill_" .. sk.id, sk.color, sk.name, function()
 			self.app:upgradeSkill(sk.id)
-		end, 76)
+		end, 90)
+		effectLine(r, 70)
 		r.name.TextColor3 = sk.color
 		r.desc.Text = sk.desc
-		r.desc.Size = UDim2.new(1, -150, 0, 28)
+		r.desc.Size = UDim2.new(1, -152, 0, 25)
 		r.desc.TextWrapped = true
-		r.val.Position = UDim2.fromOffset(50, 54)
+		r.val.Position = UDim2.fromOffset(50, 51)
 		r.btn.AnchorPoint = Vector2.new(1, 0)
-		r.btn.Position = UDim2.new(1, -8, 0, 6)
-		r.btn.Size = UDim2.fromOffset(92, 30)
-		r.equipBtn, r.equipRecolor = Style.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 40), Size = UDim2.fromOffset(92, 30), Text = "EQUIP", TextSize = 9, Color = Colors.blue, Parent = r.row }, function()
+		r.btn.Position = UDim2.new(1, -8, 0, 8)
+		r.btn.Size = UDim2.fromOffset(92, 34)
+		r.equipBtn, r.equipRecolor = Style.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 48), Size = UDim2.fromOffset(92, 34), Text = "EQUIP", TextSize = 9, Color = Colors.blue, Parent = r.row }, function()
 			self.app:equipSkill(sk.id)
 		end)
 		self.skillRows[sk.id] = r
@@ -918,14 +959,17 @@ function UI:refreshSkills()
 		r.row:FindFirstChildOfClass("UIStroke").Color = equipped and sk.color or Colors.panelLight
 		if locked then
 			r.val.Text = "UNLOCKS IN ZONE " .. sk.unlock
+			r.fx.Text = ""
 			r.btn.Text = "LOCKED"
 			r.recolor(Colors.grey)
 		elseif lvl >= sk.maxLevel then
-			r.val.Text = "LV " .. lvl .. "  " .. Stats.describeSkill(sk.id, lvl)
+			r.val.Text = "LV " .. lvl .. " (MAX)"
+			r.fx.Text = Stats.describeSkill(sk.id, lvl)
 			r.btn.Text = "MAX"
 			r.recolor(Colors.grey)
 		else
-			r.val.Text = "LV " .. lvl .. "  " .. Stats.describeSkill(sk.id, lvl) .. " > " .. Stats.describeSkill(sk.id, lvl + 1)
+			r.val.Text = "LV " .. lvl .. " / " .. sk.maxLevel
+			r.fx.Text = Stats.describeSkill(sk.id, lvl) .. " > " .. Stats.describeSkill(sk.id, lvl + 1)
 			local c = Stats.skillUpgradeCost(sk.id, lvl)
 			r.btn.Text = Format.num(c) .. " GEMS"
 			r.recolor(st.gems >= c and Colors.gem or Colors.grey)
@@ -981,9 +1025,7 @@ function UI:buildAscend()
 	for i, c in Config.Constellations do
 		local r = buyRow(p, 1 + i, c.icon, C(255, 240, 150), c.name, function()
 			self.app:buyConstellation(c.id)
-		end, 54)
-		r.val.Visible = false
-		r.desc.Position = UDim2.fromOffset(50, 28)
+		end)
 		self.starRows[c.id] = r
 	end
 end
@@ -1007,10 +1049,12 @@ function UI:refreshAscend()
 			r.recolor(Colors.grey)
 		else
 			local cost = Stats.constellationCost(c.id, lvl)
-			r.btn.Text = Format.num(cost) .. " DUST"
+			r.btn.Text = Format.num(cost) .. "\nDUST"
 			r.recolor((st.stardust or 0) >= cost and Colors.gold or Colors.grey)
 		end
-		r.desc.Text = c.desc .. (lvl > 0 and ("  (LV " .. lvl .. ")") or "")
+		r.desc.Text = c.desc
+		r.val.Text = "LV " .. lvl .. " / " .. c.max
+		r.val.TextColor3 = lvl >= c.max and Colors.gold or Colors.xp
 	end
 end
 
@@ -1156,11 +1200,11 @@ function UI:buildStore()
 	local function add(item, isPass)
 		order += 1
 		local random = RANDOM_PRODUCTS[item.key] == true and not isPass
-		local row = rowFrame(p, random and 84 or 54, order)
+		local row = rowFrame(p, random and 100 or 54, order)
 		Style.image({ Position = UDim2.fromOffset(8, 10), Size = UDim2.fromOffset(34, 34), Parent = row }, item.icon or "icon_store", Colors.gold)
 		fit(label({ Position = UDim2.fromOffset(50, 7), Size = UDim2.new(1, -150, 0, 18), Text = item.name, TextSize = 10, TextColor3 = isPass and Colors.gold or Colors.gem, TextXAlignment = Enum.TextXAlignment.Left, Parent = row }), 14)
 		local desc = fit(label({ Position = UDim2.fromOffset(50, 27), Size = UDim2.new(1, -150, 0, 14), Text = item.desc, TextSize = 8, TextColor3 = Colors.textDim, TextXAlignment = Enum.TextXAlignment.Left, Parent = row }), 11)
-		local btn, recolor = Style.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(90, 38), Text = item.id == 0 and "SOON" or ("R$ " .. tostring(item.price or "")), TextSize = 10, Color = item.id == 0 and Colors.grey or Colors.green, Parent = row }, function()
+		local btn, recolor = Style.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 10), Size = UDim2.fromOffset(90, 38), Text = item.id == 0 and "SOON" or ("R$ " .. tostring(item.price or "")), TextSize = 10, Color = item.id == 0 and Colors.grey or Colors.green, Parent = row }, function()
 			if item.id == 0 then
 				return
 			end
@@ -1180,7 +1224,7 @@ function UI:buildStore()
 			Style.corner(tag, 5)
 			label({ Size = UDim2.fromScale(1, 1), Text = tagText, TextSize = 7, ZIndex = 4, Parent = tag })
 		end
-		local odds = random and fit(label({ Position = UDim2.fromOffset(8, 50), Size = UDim2.new(1, -16, 0, 30), Text = "", TextSize = 7, TextColor3 = Colors.textDim, TextWrapped = true, RichText = true, TextXAlignment = Enum.TextXAlignment.Left, Parent = row }), 9) or nil
+		local odds = random and fit(label({ Position = UDim2.fromOffset(8, 52), Size = UDim2.new(1, -16, 0, 44), Text = "", TextSize = 7, TextColor3 = Colors.textDim, TextWrapped = true, RichText = true, TextXAlignment = Enum.TextXAlignment.Left, Parent = row }), 11) or nil
 		table.insert(self.storeRows, { item = item, isPass = isPass, btn = btn, recolor = recolor, row = row, desc = desc, odds = odds })
 	end
 	label({ Size = UDim2.new(1, -4, 0, 20), Text = "GAME PASSES", TextSize = 10, LayoutOrder = 0, Parent = p })
@@ -1316,20 +1360,52 @@ function UI:buildPopup(root)
 	self.popupTitle = label({ Position = UDim2.fromOffset(0, 18), Size = UDim2.new(1, 0, 0, 28), Text = "", TextSize = 18, TextColor3 = Colors.gold, ZIndex = 32, Parent = box })
 	Glyph.attach(self.popupTitle, 2)
 	self.popupBody = fit(label({ Position = UDim2.fromOffset(20, 56), Size = UDim2.new(1, -40, 0, 100), Text = "", TextSize = 11, TextWrapped = true, ZIndex = 32, Parent = box }), 16)
-	local btn = Style.button({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -18), Size = UDim2.fromOffset(220, 48), Text = "OK", TextSize = 12, ZIndex = 32, Parent = box }, function()
+	local function closed(action)
 		shade.Visible = false
-		if self.popupAction then
-			local f = self.popupAction
-			self.popupAction = nil
-			f()
+		self.popupAction = nil
+		if action then
+			action()
+		end
+		-- the next message, if one was waiting
+		local nxt = table.remove(self.popupQueue, 1)
+		if nxt and not shade.Visible then
+			self:showPopup(table.unpack(nxt, 1, 5))
+		end
+	end
+	self.popupQueue = {}
+	local btn = Style.button({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -18), Size = UDim2.fromOffset(220, 48), Text = "OK", TextSize = 12, ZIndex = 32, Parent = box }, function()
+		if shade.Visible then
+			closed(self.popupAction)
 		end
 	end)
+	-- "not now": every question (REBIRTH? ASCEND?) can be answered with no
+	self.popupNo = Style.button({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.27, 0, 1, -18), Size = UDim2.fromOffset(190, 48), Text = "NOT NOW", TextSize = 12, Color = Colors.grey, Visible = false, ZIndex = 32, Parent = box }, function()
+		if shade.Visible then
+			closed(nil)
+		end
+	end)
+	self.popupCancel = function()
+		if shade.Visible and self.popupNo.Visible then
+			closed(nil)
+			return true
+		end
+		return false
+	end
 	self.popupBtn = btn
 	self.popup = shade
 	self.popupScale = sc
 end
 
-function UI:showPopup(title, body, button, action)
+-- one message at a time: the others wait in line. question = true adds a NOT NOW button.
+function UI:showPopup(title, body, button, action, question)
+	if self.popup.Visible then
+		if self.popupTitle.Text ~= title then
+			table.insert(self.popupQueue, { title, body, button, action, question })
+		end
+		return
+	end
+	self.popupNo.Visible = question == true
+	self.popupBtn.Position = UDim2.new(question and 0.71 or 0.5, 0, 1, -18)
 	self.popupTitle.Text = title
 	self.popupBody.Text = body
 	self.popupBtn.Text = button or "OK"
@@ -1370,7 +1446,7 @@ function UI:refresh()
 	local st = app.state
 	self.bestCoins = math.max(self.bestCoins, st.coins)
 	self.coinsLabel.Text = Format.num(st.coins)
-	self.rateLabel.Text = (st.cpm or 0) > 0 and ("+" .. Format.num(st.cpm) .. "/MIN") or ""
+	self.rateLabel.Text = (st.cpm or 0) > 0 and ("+" .. Format.num(st.cpm) .. "\nPER MIN") or ""
 	self.gemsLabel.Text = Format.num(st.gems)
 	local showGems = (st.gems or 0) > 0 or (st.rebirths or 0) > 0
 	self.gemIcon.Visible = showGems
