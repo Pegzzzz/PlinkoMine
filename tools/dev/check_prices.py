@@ -2,7 +2,7 @@
 """Compare every game pass / developer product price on Roblox with src/shared/Config.luau.
 Also checks names on Roblox for casino words. Cloud sessions: the proxy injects the key.
 usage: python3 tools/dev/check_prices.py   (exit code 1 on any mismatch)"""
-import json, os, re, subprocess, sys
+import json, os, re, subprocess, sys, time
 U = "10784550958"
 KEY = os.environ.get("ROBLOX_API_KEY", "proxy-injected")
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
@@ -11,9 +11,18 @@ split = cfg.index("Config.Products = {")
 items = [(m.start() < split, m.group(1), int(m.group(2)), int(m.group(3)), "retired = true" in m.group(4))
          for m in re.finditer(r'\{ key = "(\w+)", id = (\d+), price = (\d+)([^\n]*)', cfg)]
 def get(url):
-    out = subprocess.run(["curl", "-s", url, "-H", "x-api-key: " + KEY], capture_output=True, text=True).stdout
-    return json.loads(out)
+    for t in range(5):  # Roblox answers without data when asked too fast
+        out = subprocess.run(["curl", "-s", url, "-H", "x-api-key: " + KEY], capture_output=True, text=True).stdout
+        try:
+            d = json.loads(out)
+        except ValueError:
+            d = {}
+        if d.get("name") or d.get("displayName"):
+            break
+        time.sleep(1.5 + 2 * t)
+    return d
 bad = 0
+icons = {}
 BANNED = re.compile(r"jackpot|casino|slot machine|gambl|\bbet\b|wager|plinko|vault", re.I)
 for is_pass, key, pid, price, retired in items:
     if pid == 0:
@@ -34,6 +43,10 @@ for is_pass, key, pid, price, retired in items:
         flag.append(f"PRICE roblox={live} config={price}")
     if (is_pass and not d.get("isForSale")) or (not is_pass and d.get("isForSale") is False):
         flag.append("NOT FOR SALE")
+    icon = d.get("iconImageAssetId")
+    if not icon or icon in icons:
+        flag.append("NO ICON" if not icon else "SAME ICON AS " + icons[icon])
+    icons[icon] = key
     if BANNED.search(name + " " + (d.get("description") or "")):
         flag.append("CASINO WORD in name/description")
     bad += bool(flag)
