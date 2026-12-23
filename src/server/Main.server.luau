@@ -81,6 +81,7 @@ local HatchEgg = func("HatchEgg")
 local PetAction = func("PetAction")
 local ClaimGroupFn = func("ClaimGroup") -- UPDATE 1
 local PetGiftEvent = event("PetGift") -- v0.16: pets from crates / pass rewards
+local PartyEvent = event("Party") -- v0.21: SERVER PARTY started
 local ClaimCalendarFn = func("ClaimCalendar") -- UPDATE 2: holiday gift calendar
 Remotes.Parent = ReplicatedStorage
 
@@ -154,6 +155,19 @@ local function specialMultFor(d, pegIndex)
 	return 1
 end
 
+-- v0.21 SERVER PARTY: one player starts it, everybody on the server gets x2 coins
+local partyUntil, partyBy = 0, ""
+
+-- v0.21 GOLD CART: pays x3 while it glows (2 s of grace: the nugget was already on its way)
+local function goldMultFor(s, cart)
+	local t = os.time()
+	local z = s.data.bestZone
+	if Mine.goldCart(t, z) == cart or Mine.goldCart(t - 2, z) == cart then
+		return Config.GoldCart.mult
+	end
+	return 1
+end
+
 local function tempCoinMult(s, now)
 	local m = 1
 	local w = worldOf(s)
@@ -169,6 +183,9 @@ local function tempCoinMult(s, now)
 		m *= 2
 	end
 	if s.megaUntil > now then
+		m *= 2
+	end
+	if partyUntil > now then
 		m *= 2
 	end
 	if s.feverUntil > now then
@@ -269,6 +286,8 @@ local function buildState(s)
 		powerups = pu,
 		rush = math.max(0, s.rushUntil - now),
 		mega = math.max(0, s.megaUntil - now),
+		party = math.max(0, partyUntil - now),
+		partyBy = partyBy,
 		flakes = d.flakes or 0,
 		giftCal = d.giftCal or 0,
 		day = today(),
@@ -618,7 +637,7 @@ CollectEvent.OnServerEvent:Connect(function(player, list)
 			end
 		end
 		local cm = cartMultFor(s, st, cart)
-		local coins = math.max(1, math.floor(p.value * cm * st.coinMult * tempCoinMult(s, now) * comboMult))
+		local coins = math.max(1, math.floor(p.value * cm * goldMultFor(s, cart) * st.coinMult * tempCoinMult(s, now) * comboMult))
 		addCoins(s, coins)
 		d.totalMined += 1
 		xp += Config.xpForNugget(d.zone)
@@ -658,7 +677,7 @@ LandEvent.OnServerEvent:Connect(function(player, cart, ids)
 		return
 	end
 	local cm = cartMultFor(s, st, cart)
-	local coins = math.max(1, math.floor(total * cm * st.haulMult * st.coinMult * tempCoinMult(s, now)))
+	local coins = math.max(1, math.floor(total * cm * goldMultFor(s, cart) * st.haulMult * st.coinMult * tempCoinMult(s, now)))
 	addCoins(s, coins)
 	d.stats.hauls += 1
 	RewardsEvent:FireClient(player, { { "haul", coins, n, cart } })
@@ -1418,6 +1437,8 @@ local function save(s, release)
 		return false
 	end
 	s.data.lastOnline = os.time()
+	-- what is left of a x2 coins boost (or of the party this player paid for) waits for the next visit
+	s.data.boostLeft = math.max(0, math.floor(math.max(s.megaUntil or 0, s.partyOwn or 0) - os.clock()))
 	local ok, why = DataService.save(s.player, s.data, release)
 	if why == "stolen" then
 		-- this player's data was opened by another server: stop saving here, never overwrite it
@@ -1555,6 +1576,11 @@ local function onPlayerAdded(player)
 		end
 	end
 	ensureQuests(data, player.UserId)
+	-- v0.21: AUTO BUY is free now, so the ROBO BUYER perk is gone. Give the gems back.
+	if (data.perks.autobuy or 0) > 0 then
+		data.gems += 12
+	end
+	data.perks.autobuy = nil
 
 	local s = {
 		player = player,
@@ -1566,7 +1592,7 @@ local function onPlayerAdded(player)
 		powerups = {},
 		cooldowns = {},
 		rushUntil = 0,
-		megaUntil = 0,
+		megaUntil = os.clock() + math.clamp(tonumber(data.boostLeft) or 0, 0, 86400),
 		passes = {},
 		dirty = true,
 		combo = 0,
@@ -1894,6 +1920,7 @@ local function winNextFight(s)
 	skipGolem(s)
 end
 
+-- NOTE: some of these are off sale (retired in Config). Keep the handlers: a late receipt must still pay out.
 local productHandlers = {
 	cosmiccrate = function(s)
 		openCrateFor(s, "cosmic", 1, true)
@@ -1940,7 +1967,7 @@ local productHandlers = {
 	starter = function(s)
 		local d = s.data
 		d.starterBought = true
-		gemPack(s, 250)
+		gemPack(s, Config.GemPacks.starter)
 		s.megaUntil = math.max(os.clock(), s.megaUntil) + 1800
 		openCrateFor(s, "cosmic", 3, true)
 	end,
@@ -1951,10 +1978,10 @@ local productHandlers = {
 		addCoins(s, incomeCoins(s, 60))
 	end,
 	gems = function(s)
-		gemPack(s, 25)
+		gemPack(s, Config.GemPacks.gems)
 	end,
 	gemsbig = function(s)
-		gemPack(s, 250)
+		gemPack(s, Config.GemPacks.gemsbig)
 	end,
 	-- beat the boss in front of you (free dig if you weren't digging; the final boss at the bottom)
 	skipgolem = function(s)
@@ -1993,7 +2020,14 @@ local productHandlers = {
 		end
 	end,
 	megarush = function(s)
-		s.megaUntil = math.max(os.clock(), s.megaUntil) + 900
+		local now = os.clock()
+		partyUntil = math.max(now, partyUntil) + Config.PartySeconds
+		partyBy = s.player.DisplayName
+		s.partyOwn = math.max(now, s.partyOwn or 0) + Config.PartySeconds
+		for _, other in sessions do
+			other.dirty = true
+			PartyEvent:FireClient(other.player, partyBy, math.floor(Config.PartySeconds / 60))
+		end
 	end,
 }
 -- v0.12 permanent upgrades: one level per purchase, capped
@@ -2117,7 +2151,7 @@ openCrateFor = function(s, crateId, count)
 	-- v0.16: this crate's exclusive pet (one roll per crate opened)
 	local cp = Config.CratePet[crateId]
 	if cp then
-		local chance = cp.chance * (s.passes.lucky and 1.5 or 1) * (Stats.passPremium(d) and 1.25 or 1)
+		local chance = Stats.cratePetChance(cp, d, s.passes)
 		for _ = 1, count do
 			if rng:NextNumber() < chance then
 				local hadFree = #d.petEquip < Stats.petSlots(d)
@@ -2158,8 +2192,8 @@ OpenCrate.OnServerInvoke = function(player, crateId, count)
 		return false, why
 	end
 	local want = table.find(Config.CrateCounts, count) and count or 1
-	-- BONUS CRATE pass: +1 free item when opening 3 or more
-	local bonus = (s.passes.tripleopen and want >= 3) and 1 or 0
+	-- AUTO OPEN pass (and the old BONUS CRATE pass): +1 free item when opening 3 or more
+	local bonus = ((s.passes.autoopen or s.passes.tripleopen) and want >= 3) and 1 or 0
 	if crate.id == "gem" and (d.keys or 0) > 0 then
 		local n = math.min(want, d.keys)
 		d.keys -= n
@@ -2451,7 +2485,8 @@ ClaimQuest.OnServerInvoke = function(player, i)
 	if all and not q.bonus then
 		q.bonus = true
 		d.keys += Config.QuestReward.bonusKeys
-		msg ..= "  ALL DONE: +" .. Config.QuestReward.bonusKeys .. " CRATES!"
+		d.spins = (d.spins or 0) + Config.QuestReward.bonusSpins
+		msg ..= "  ALL DONE: +" .. Config.QuestReward.bonusKeys .. " CRATES +" .. Config.QuestReward.bonusSpins .. " WHEEL SPINS!"
 	end
 	s.dirty = true
 	bpAdd(s, "quest")

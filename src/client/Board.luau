@@ -338,7 +338,7 @@ function Board:refreshCarts()
 	for k, cart in self.carts do
 		local src = epoch and Mine.chaosCart(k, epoch) or k
 		local lvl = (st.carts or {})[src] or 0
-		local m = Stats.cartMult(src, lvl, perk, self.app.stats.cartStar)
+		local m = Stats.cartMult(src, lvl, perk, self.app.stats.cartStar) * (k == self.goldK and Config.GoldCart.mult or 1)
 		cart.mult = m
 		cart.label.Text = "x" .. (m >= 100 and Format.num(m) or string.format("%.3g", m))
 		local mc = Board.multColor(m)
@@ -640,6 +640,7 @@ function Board:buildAim()
 	self.aimScale = make("UIScale", { Parent = self.aim })
 	-- the pickaxe it is about to drop, peeking out under it
 	self.nextPick = Style.image({ AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(PICK, PICK), ZIndex = 7, Parent = self.world }, "pick_wooden", C(200, 160, 100))
+	self.boostLabel = Style.label({ Position = UDim2.fromOffset(46, 14), Size = UDim2.fromOffset(180, 34), Text = "", TextSize = 11, TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextStrokeTransparency = 0, Visible = false, ZIndex = 6, Parent = self.world })
 	self.aimLine = make("Frame", { Size = UDim2.fromOffset(2, B.Top - B.DropY - 14), BackgroundColor3 = C(255, 255, 255), BackgroundTransparency = 0.7, ZIndex = 1, Parent = self.world })
 	make("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 1) }), Parent = self.aimLine })
 end
@@ -672,6 +673,7 @@ function Board:bindInput()
 			end
 			self.holding = true
 			self.aimX = self:screenToX(input.Position.X)
+			self:tapAt(input.Position.X, input.Position.Y)
 			if self.dropTimer <= 0 then
 				self:tryDrop(self.aimX)
 			end
@@ -720,8 +722,11 @@ function Board:tryDrop(x)
 		kind = "star"
 	end
 	self.useNext = self.nextImg ~= nil
-	self:spawnPick(x, kind)
+	local b = self:spawnPick(x, kind)
 	self.useNext = false
+	if kind == "normal" and self.rng:NextNumber() < 1 / Config.Quirks.every then
+		self:makeQuirky(b)
+	end
 	self.lookT = 0
 	self.rigPop = 1
 	Style.play(self.aim, "spit")
@@ -1069,18 +1074,19 @@ function Board:pickVsPeg(b, peg)
 		end
 		return
 	end
-	local nx, ny = circleVsCircle(b, peg.x, peg.y, PR)
+	local nx, ny = circleVsCircle(b, peg.x, peg.y, b.r or PR)
 	if not nx then
 		return
 	end
-	-- each pickaxe mines an ore only once (like a plinko ball touching each row)
-	local fresh = not b.mined[peg]
-	b.mined[peg] = true
+	-- each pickaxe mines an ore only once (a BOUNCY one can hit it again a moment later)
+	local fresh = not b.mined[peg] or (b.quirk == "bouncy" and b.life - b.mined[peg] > 0.3)
+	b.mined[peg] = fresh and b.life or b.mined[peg]
 	-- bounce off the round ore
 	local vn = b.vx * nx + b.vy * ny
 	if vn < 0 then
-		b.vx -= 1.35 * vn * nx
-		b.vy -= 1.35 * vn * ny
+		local e = b.quirk == "bouncy" and 1.9 or 1.35
+		b.vx -= e * vn * nx
+		b.vy -= e * vn * ny
 	end
 	-- dead centre on top: nudge so it never balances
 	if math.abs(nx) < 0.15 and ny < 0 then
@@ -1168,6 +1174,9 @@ function Board:hitPeg(b, peg)
 		return
 	end
 	self:mineBlock(peg, b)
+	if b and b.quirk then
+		self:quirkHit(b, peg)
+	end
 	local sp = self.specials and self.specials[peg.i]
 	if sp then
 		self:specialHit(sp, peg, b)
@@ -1403,6 +1412,237 @@ function Board:landPick(b)
 	end
 	if #b.ids > 0 then
 		self.app:queueLand(cart, b.ids)
+	end
+	if b.quirk == "boomerang" and not b.returned then
+		-- paid out once, now it flies back up for another go
+		b.returned, b.dead = true, false
+		b.x, b.y, b.vx, b.vy, b.life = CX + (self.rng:NextNumber() - 0.5) * 80, B.DropY, 0, 0, 0
+		b.energy, b.ids, b.mined = b.maxEnergy, {}, {}
+		self:floatText(b.x, b.y + 40, "IT CAME BACK!", C(120, 220, 255), 16)
+		self:ring(b.x, b.y, C(120, 220, 255), 90)
+		self.app:sound("whoosh", 0.1)
+	end
+end
+
+---------------------------------------------------------------- v0.21 HANDS ON
+-- QUIRKY PICKAXES (Config.Quirks): one drop in 22 is a weird one
+function Board:makeQuirky(b)
+	local list = Config.Quirks.list
+	local q = list[self.rng:NextInteger(1, #list)]
+	b.quirk = q.id
+	if q.id == "bouncy" then
+		b.energy *= 3
+		b.maxEnergy = b.energy
+	elseif q.id == "chonky" then
+		b.r = 15
+		b.energy *= 2
+		b.maxEnergy = b.energy
+		b.frame.Size = UDim2.fromOffset(PICK * 1.75, PICK * 1.75)
+	end
+	b.frame.Glow.BackgroundColor3 = q.color
+	b.frame.Glow.BackgroundTransparency = 0.55
+	self:floatText(CX, B.DropY + 84, q.text, q.color, 17)
+	self.app:sound("boing", 0.12)
+end
+
+function Board:quirkHit(b, peg)
+	if b.quirk == "chonky" then
+		self:mineBlock(peg, b)
+		self.shake = math.max(self.shake, 2)
+	elseif b.quirk == "swarm" and not b.hatched then
+		b.hatched = true
+		for k = -1, 1 do
+			local c = self:spawnPick(b.x + k * 10, "split", b.y - 6)
+			c.vx, c.vy = k * 170 + (self.rng:NextNumber() - 0.5) * 60, -220
+			c.energy, c.maxEnergy, c.didSplit = 4, 4, true
+			c.mined[peg] = 0
+			c.frame.Size = UDim2.fromOffset(PICK * 0.62, PICK * 0.62)
+		end
+		self:burst(b.x, b.y, C(255, 140, 220), 14)
+	end
+end
+
+-- a tap or click on the board: three taps on a rock crack a nugget loose, three on the boss bonk it
+function Board:tapAt(px, py)
+	local tap = Config.Tap
+	local abs, size = self.container.AbsolutePosition, self.container.AbsoluteSize
+	if size.X <= 0 or size.Y <= 0 or self.time - (self.lastTap or -9) < tap.gap then
+		return
+	end
+	local x, y = (px - abs.X) / size.X * W, (py - abs.Y) / size.Y * H
+	local power = 1 + (self.app.stats.pickTier or 0) // tap.perTier
+	local gp = Mine.golemPos
+	if self.golem.alive and math.abs(x - gp.x) < 74 and math.abs(y - (gp.y - 8)) < 80 then
+		self.lastTap = self.time
+		self.bossTaps = (self.bossTaps or 0) + 1
+		self.golemV.scale.Scale = 0.95
+		self:burst(x, y, C(255, 200, 120), 3)
+		if self.bossTaps >= tap.taps then
+			self.bossTaps = 0
+			self:bonkBoss(power, x, y)
+		else
+			self.app:sound("tap", 0, 0.8 + 0.12 * self.bossTaps)
+		end
+		return
+	end
+	local best, bd = nil, tap.reach * tap.reach
+	for _, peg in self.pegs do
+		if self:pegActive(peg) then
+			local d = (peg.x - x) ^ 2 + (peg.y - y) ^ 2
+			if d < bd then
+				best, bd = peg, d
+			end
+		end
+	end
+	if not best then
+		return
+	end
+	self.lastTap = self.time
+	if self.tapPeg ~= best then
+		self.tapPeg, self.tapCount = best, 0
+	end
+	self.tapCount += 1
+	best.wob = 0.45
+	if self.tapCount < tap.taps then
+		best.scale.Scale = 1.1 + 0.07 * self.tapCount
+		for _ = 1, 3 do
+			self:particle(x, y, (self.rng:NextNumber() - 0.5) * 140, -60 - self.rng:NextNumber() * 80, C(210, 205, 215), 3, 0.35)
+		end
+		self.app:sound("tap", 0, 0.95 + 0.16 * self.tapCount)
+		return
+	end
+	-- crack!
+	self.tapCount = 0
+	self.tapped = true
+	for _ = 1, power do
+		self:mineBlock(best, nil)
+	end
+	if self.chest and self.chest.peg == best then
+		self:openChest(nil)
+	end
+	local sp = self.specials and self.specials[best.i]
+	if sp and sp ~= "lava" then
+		self:specialHit(sp, best, nil)
+	end
+	self:ring(best.x, best.y, C(255, 245, 210), 70)
+	self.shake = math.max(self.shake, 1.6)
+	self.app:sound("crack2", 0.06)
+end
+
+function Board:bonkBoss(hits, x, y, crit)
+	local g = self.golem
+	if not g.alive then
+		return
+	end
+	for _ = 1, hits do
+		self.app:queueGolemHit(false)
+	end
+	local dmg = self.app.stats.golemDamage * hits * (self.app:active("power") and 2 or 1)
+	g.hp -= dmg
+	self:paintGolem()
+	self.golemV.scale.Scale = crit and 0.7 or 0.86
+	Style.play(self.golemV.im, "hurt")
+	self:tally("boss", Mine.golemPos.x + 58, Mine.golemPos.y - 18, dmg, "-", C(255, 150, 120), 13)
+	self:ring(x, y, crit and C(255, 230, 90) or C(255, 170, 110), crit and 190 or 70)
+	self.shake = math.max(self.shake, crit and 9 or 2.5)
+	if crit then
+		self:burst(x, y, C(255, 230, 90), 30)
+		self:floatText(x, y - 40, ({ "CRITICAL!", "RIGHT IN THE SNOOT!", "OUCHIE!", "BULLSEYE!" })[self.rng:NextInteger(1, 4)], C(255, 230, 90), 22)
+		self.app:sound("crit", 0.05)
+	else
+		self.app:sound("bonk", 0.15)
+	end
+end
+
+-- WEAK SPOT on bosses, GOLD CART, boost timers and the "tap the rocks" hint
+function Board:updateHandsOn(dt)
+	local ws, W_ = Config.WeakSpot, self.weak
+	if not self.golem.alive then
+		if W_ then
+			W_.btn:Destroy()
+			self.weak, self.overClickable = nil, false
+		end
+		self.weakNext = self.time + 2.5
+	elseif W_ then
+		W_.left -= dt
+		if W_.left <= 0 then
+			W_.btn:Destroy()
+			self.weak, self.overClickable = nil, false
+			self.weakNext = self.time + self.rng:NextNumber(ws.every[1], ws.every[2])
+		else
+			local h = self.golemV.holder.Position
+			W_.btn.Position = UDim2.fromOffset(h.X.Offset + W_.dx, h.Y.Offset + W_.dy)
+			W_.btn.Rotation = self.time * 90 % 360
+			W_.sc.Scale = (0.9 + 0.14 * math.sin(self.time * 11)) * math.min(1, (ws.life - W_.left) * 6, W_.left * 4)
+		end
+	elseif self.time >= (self.weakNext or 0) then
+		local w = { left = ws.life, dx = self.rng:NextInteger(-44, 44), dy = self.rng:NextInteger(-52, 30) }
+		w.btn, w.sc = self:clickable("icon_goals", 46, C(255, 230, 90), function()
+			if self.weak ~= w then
+				return
+			end
+			self.weak, self.overClickable = nil, false
+			self.weakNext = self.time + self.rng:NextNumber(ws.every[1], ws.every[2])
+			local p = w.btn.Position
+			w.btn:Destroy()
+			self:bonkBoss(ws.hits, p.X.Offset, p.Y.Offset, true)
+		end)
+		w.sc.Scale = 0
+		self.weak = w
+	end
+
+	local best = self.app.state.bestZone or 1
+	local k, left = Mine.goldCart(workspace:GetServerTimeNow(), best)
+	if k ~= self.goldK then
+		local old = self.goldK and self.carts[self.goldK]
+		self.goldK = k
+		if old then
+			old.visual.ImageColor3 = C(255, 255, 255)
+			old.glow.Size = UDim2.fromOffset(LANE * 1.6, 70)
+		end
+		self:refreshCarts()
+		if k then
+			self.app:sound("goldcart", 0)
+			self:floatText(Mine.cartX(k), B.DividerTop - 26, "GOLD CART x" .. Config.GoldCart.mult .. "!", GOLD, 17)
+			self:ring(Mine.cartX(k), H - 30, GOLD, 170)
+		end
+	end
+	if k then
+		local cart = self.carts[k]
+		local a = 0.5 + 0.5 * math.sin(self.time * (left < 2.5 and 20 or 8))
+		cart.visual.ImageColor3 = C(255, 205, 70):Lerp(C(255, 245, 190), a)
+		cart.glow.ImageColor3 = GOLD
+		cart.glow.ImageTransparency = 0.05 + 0.3 * a
+		cart.glow.Size = UDim2.fromOffset(LANE * 2.4, 120)
+		if self.rng:NextNumber() < dt * 14 then
+			self:particle(Mine.cartX(k) + (self.rng:NextNumber() - 0.5) * LANE, H - 40, 0, -70 - self.rng:NextNumber() * 70, GOLD, 4, 0.8, 0)
+		end
+	end
+
+	-- one quiet line in the free corner: what is boosting you, and for how long
+	self.boostT = (self.boostT or 0) - dt
+	if self.boostT <= 0 then
+		self.boostT = 0.5
+		local text = ""
+		for _, d in { { "party", "PARTY! x2 COINS" }, { "mega", "x2 COINS" } } do
+			local r = self.app:remaining(d[1])
+			if r > 0 then
+				text ..= (text ~= "" and "\n" or "") .. string.format("%s %d:%02d", d[2], r // 60, r % 60)
+			end
+		end
+		self.boostLabel.Text = text
+		self.boostLabel.Visible = text ~= ""
+	end
+
+	-- nobody told you that you can hit the rocks yourself? now somebody did
+	if not self.tapped and best <= 3 and self.time > (self.tapHint or 9) then
+		self.tapHint = self.time + 22
+		local peg = self.pegs[self.rng:NextInteger(4, 12)]
+		if peg and self:pegActive(peg) then
+			peg.wob = 0.45
+			self:ring(peg.x, peg.y, C(255, 255, 255), 90)
+			self:floatText(peg.x, peg.y - 26, "TAP THE ROCKS!", C(255, 255, 255), 16)
+		end
 	end
 end
 
@@ -1710,7 +1950,11 @@ function Board:showRewards(list)
 			local c = self.carts[cart or 5]
 			local edge = c and c.edge or 0
 			self:tally("cart" .. (cart or 5), x, B.CartTop - 34, coins, "+", edge >= 2 and Board.multColor(c.mult or 1) or GOLD, (double and 13 or 11) + math.min(5, edge))
-			self.app:sound("nugget", 0.12)
+			-- the coins play a little scale that climbs with your combo
+			self.note = (self.time - (self.noteAt or -9) < 1.2) and (self.note or 0) + 1 or 0
+			self.noteAt = self.time
+			local scale = { 0, 2, 4, 7, 9, 12, 14, 16, 19, 16, 14, 12, 9, 7, 4, 2 }
+			self.app:sound("nugget", 0, 0.9 * 2 ^ (scale[self.note % #scale + 1] / 12))
 			if special == "gold" then
 				self.app:sound("jackpot", 0.1)
 				self:floatText(x, y - 32, "GOLDEN x5!", GOLD, 15)
@@ -2325,6 +2569,10 @@ function Board:emitFx(fx, x, y, size)
 end
 
 function Board:emitTrail(b)
+	-- VIP: a golden sparkle behind every pickaxe
+	if (self.app.state.passes or {}).vip and self.rng:NextNumber() < 0.6 then
+		self:particle(b.x + (self.rng:NextNumber() - 0.5) * 12, b.y, 0, 14, self.rng:NextNumber() < 0.5 and GOLD or C(255, 248, 200), 4, 0.45, 0)
+	end
 	local x, y = b.x, b.y
 	if b.fx and self.rng:NextNumber() < b.fx.rate then
 		self:emitFx(b.fx, x, y)
@@ -2520,6 +2768,7 @@ function Board:update(dt)
 	self:stepMeteors(dt)
 	self:updateEvents(dt)
 	self:updatePets(dt)
+	self:updateHandsOn(dt)
 	for _, bl in self.blobs do
 		local a = self.time * bl.sp + bl.ph
 		bl.f.Position = UDim2.fromOffset(CX + math.cos(a) * W * 0.35, H * 0.5 + math.sin(a * 1.3) * H * 0.35)

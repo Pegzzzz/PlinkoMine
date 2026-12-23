@@ -691,7 +691,19 @@ function Stats.crateLuck(crate, data, passes)
 	if crate.currency == "coins" and not crate.world then
 		l *= 1 + Config.CrateZoneLuck * ((data.zone or 1) - 1)
 	end
-	return l * (passes.lucky and 1.5 or 1) * Stats.permValue(data, "luck") * (1 + Stats.petTotals(data).luck)
+	return l * (passes.lucky and 2 or 1) * Stats.permValue(data, "luck") * (1 + Stats.petTotals(data).luck)
+end
+
+-- chance of a crate's exclusive pet, per crate (the shop shows this exact number)
+function Stats.cratePetChance(cp, data, passes)
+	return cp.chance * ((passes or {}).lucky and 1.5 or 1) * (Stats.passPremium(data) and 1.25 or 1)
+end
+
+-- the full odds text for a crate, exactly what the server will roll right now
+function Stats.crateOddsText(crate, data, passes, luckBoost)
+	local cp = Config.CratePet[crate.id]
+	return Stats.oddsLine(Stats.crateLuck(crate, data, passes) * (luckBoost and 2 or 1), true, crate.minRarity)
+		.. (cp and string.format("  + %s PET %.2g%%", cp.name, Stats.cratePetChance(cp, data, passes) * 100) or "")
 end
 
 ---------------------------------------------------------------- v0.15 pets
@@ -810,7 +822,7 @@ function Stats.eggLuck(egg, data, passes)
 	if egg.currency == "coins" then
 		l *= 1 + Config.CrateZoneLuck * ((data.zone or 1) - 1)
 	end
-	return l * ((passes or {}).lucky and 1.5 or 1) * Stats.permValue(data, "luck") * (1 + Stats.petTotals(data).luck)
+	return l * ((passes or {}).lucky and 2 or 1) * Stats.permValue(data, "luck") * (1 + Stats.petTotals(data).luck)
 end
 
 -- v0.11 ascension milestones
@@ -860,7 +872,7 @@ function Stats.derive(data, passes)
 	local pet = Stats.petTotals(data)
 	s.pets = pet
 	local goal = Stats.goalTotals(data)
-	s.golemDamage = Stats.pickaxe(s.pickTier).power * (1 + 0.25 * (pk.power or 0)) * 1.6 ^ (cs.hercules or 0) * Stats.upgradeValue("grinder", up.grinder) * (1 + rel.golem) * Stats.permValue(data, "power") * (1 + pet.golem) * (1 + goal.golem)
+	s.golemDamage = Stats.pickaxe(s.pickTier).power * (1 + 0.25 * (pk.power or 0)) * 1.6 ^ (cs.hercules or 0) * Stats.upgradeValue("grinder", up.grinder) * (1 + rel.golem) * Stats.permValue(data, "power") * (passes.vip and 1.5 or 1) * (1 + pet.golem) * (1 + goal.golem)
 	s.durability = Stats.upgradeValue("durability", up.durability) + (Stats.hasTrait(s.pickTier, "sturdy") and 2 * Stats.traitPower(s.pickTier) or 0)
 	s.veins = Mine.veinCount(up.veins, pk.veinstart)
 	s.prospect = up.prospect or 0
@@ -885,6 +897,7 @@ function Stats.derive(data, passes)
 		* (passes.x2coins and 2 or 1)
 		* Stats.permValue(data, "coins")
 		* (passes.vip and 1.5 or 1)
+		* (1 + ((passes.autobuy and 1 or 0) + (passes.autoskills and 1 or 0)) * Config.SupporterBonus)
 		* 1.5 ^ (cs.dipper or 0)
 		* (Stats.hasTrait(s.pickTier, "infinity") and 2 or 1)
 		* (1 + rel.coins)
@@ -897,8 +910,11 @@ function Stats.derive(data, passes)
 	s.durationMult = 1 + 0.15 * (pk.duration or 0)
 	s.xpMult = (1 + 0.25 * (pk.wisdom or 0)) * (1 + rel.xp) * (1 + goal.xp)
 	s.autoDrop = (passes.autodrop == true) or ((data.bestZone or 1) >= 2) or ((data.rebirths or 0) >= 1)
-	s.autoBuy = (pk.autobuy or 0) >= 1 or passes.autobuy == true
-	s.autoSkills = passes.autoskills == true or (data.ascensions or 0) >= 1
+	-- v0.21: everything that plays for you is earned free by playing; the passes only give it sooner
+	local again = (data.rebirths or 0) >= 1 or (data.ascensions or 0) >= 1
+	s.autoBuy = again or (data.bestZone or 1) >= 5 or passes.autobuy == true
+	s.autoSkills = again or (data.bestZone or 1) >= 8 or passes.autoskills == true
+	s.autoOpen = (data.ascensions or 0) >= 1 or passes.autoopen == true
 	return s
 end
 

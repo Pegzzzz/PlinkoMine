@@ -9,6 +9,10 @@ If a library sound fails to load, the game plays our own older version (`old` / 
 To swap one: open create.roblox.com/store/audio, pick a sound, and copy its number into
 `Config.Sounds` or `Config.Music` in `src/shared/Config.luau`.
 
+## Our own effects (v0.21)
+
+tap, crack2, crit, goldcart, boing, party: made by `tools/make_sfx_hands.py`, files in `art/sfx_hands/`. Ours, usable anywhere.
+
 ## Sound effects
 
 | Used for | Sound | Made by | ID |

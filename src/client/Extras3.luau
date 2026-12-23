@@ -244,46 +244,6 @@ return function(UI)
 		end
 	end
 
-	---------------------------------------------------------------- PERMANENT UPGRADES (Robux)
-	function UI:buildPerm()
-		local p = self:page("perm")
-		self.permRows = {}
-		for i, pu in Config.PermUpgrades do
-			local row = rowFrame(p, 58, i)
-			Style.image({ Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(46, 46), Parent = row }, pu.icon, Colors.gold)
-			fit(left({ Position = UDim2.fromOffset(58, 4), Size = UDim2.new(1, -170, 0, 18), Text = pu.name, TextSize = 11, TextColor3 = Colors.gold, Parent = row }), 13)
-			local lv = fit(left({ Position = UDim2.fromOffset(58, 24), Size = UDim2.new(1, -170, 0, 28), Text = "", TextSize = 8, TextWrapped = true, Parent = row }), 10)
-			local btn, rc = Style.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -6, 0.5, 0), Size = UDim2.fromOffset(100, 44), Text = "", TextSize = 9, Color = Colors.gem, Parent = row }, function()
-				local st = self.app.state
-				if ((st.perm or {})[pu.id] or 0) >= pu.max then
-					self:toast("OWNED", Colors.grey)
-					return
-				end
-				self.app:buyProduct(pu.product)
-			end)
-			self.permRows[pu.id] = { lv = lv, btn = btn, rc = rc }
-		end
-	end
-
-	function UI:refreshPerm()
-		local st = self.app.state
-		for _, pu in Config.PermUpgrades do
-			local r = self.permRows[pu.id]
-			local n = (st.perm or {})[pu.id] or 0
-			n = math.min(n, pu.max)
-			local v = pu.kind == "add" and ("+" .. pu.per) or ("x" .. pu.per)
-			r.lv.Text = v .. " " .. pu.stat
-			local price
-			for _, p in Config.Products do
-				if p.key == pu.product then
-					price = p.price
-				end
-			end
-			r.btn.Text = n >= pu.max and "OWNED" or ("R$ " .. (price or "?"))
-			r.rc(n >= pu.max and Colors.grey or Colors.gem)
-		end
-	end
-
 	---------------------------------------------------------------- REBIRTH vs ASCEND explainer + milestones
 	function UI:buildMilestones()
 		local ap = self:page("ascend")

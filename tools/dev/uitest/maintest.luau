@@ -37,7 +37,7 @@ FIRED.SaveSettings = nil
 app:setToggle("autoCarts", true); check("toggle kept", app.autoCarts and app.settings.autoCarts)
 -- losing the perk switches auto buy off, getting it back restores the choice
 app.settings.autoBuy = true
-local st2 = table.clone(STATE); st2.perks = {}; st2.passes = {}; st2.perks = table.clone(STATE.perks or {}); for k in st2.perks do st2.perks[k] = 0 end
+local st2 = table.clone(STATE); st2.perks = {}; st2.passes = {}; st2.bestZone, st2.zone, st2.rebirths, st2.ascensions = 1, 1, 0, 0; st2.perks = table.clone(STATE.perks or {}); for k in st2.perks do st2.perks[k] = 0 end
 HANDLERS.State(st2); check("locked perk = off", app.autoBuy == false and app.settings.autoBuy == true)
 for name, f in HANDLERS do if name == "Notify" then f("HELLO") elseif name == "LevelUp" then f(3, 5) end end
 for i = 1, 120 do STEP(1 / 30); runCoroutines(1) end

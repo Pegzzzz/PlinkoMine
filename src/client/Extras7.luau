@@ -68,17 +68,17 @@ return function(UI)
 		end, flip = function(a)
 			a:toggleAuto()
 		end },
-		{ id = "skills", name = "SKILLS", note = "USES THEM WHEN READY", icon = "icon_skills", store = true, on = function(a)
+		{ id = "skills", name = "SKILLS", note = "USES THEM WHEN READY", icon = "icon_skills", on = function(a)
 			return a.autoSkills
 		end, locked = function(a)
-			return not a.stats.autoSkills and "PASS, OR ASCEND ONCE" or nil
+			return not a.stats.autoSkills and "FREE IN ZONE 8" or nil
 		end, flip = function(a)
 			a:toggleAutoSkills()
 		end },
-		{ id = "buy", name = "UPGRADES", note = "UPGRADES + PICKAXE", icon = "icon_coin", store = true, on = function(a)
+		{ id = "buy", name = "UPGRADES", note = "UPGRADES + PICKAXE", icon = "icon_coin", on = function(a)
 			return a.autoBuy
 		end, locked = function(a)
-			return not a.stats.autoBuy and "PASS, OR ROBO BUYER PERK" or nil
+			return not a.stats.autoBuy and "FREE IN ZONE 5" or nil
 		end, flip = function(a)
 			a:toggleAutoBuy()
 		end },
@@ -100,12 +100,12 @@ return function(UI)
 		{ id = "eggs", name = "HATCH EGGS", icon = "icon_pets", store = true, pick = "egg", on = function(a)
 			return a.autoHatch ~= nil
 		end, locked = function(a)
-			return not (a.state.passes or {}).autoopen and "NEEDS THE AUTO OPEN PASS" or nil
+			return not a.stats.autoOpen and "PASS, OR ASCEND ONCE" or nil
 		end },
 		{ id = "crates", name = "OPEN CRATES", icon = "crate_gem", store = true, pick = "crate", on = function(a)
 			return a.autoOpen ~= nil
 		end, locked = function(a)
-			return not (a.state.passes or {}).autoopen and "NEEDS THE AUTO OPEN PASS" or nil
+			return not a.stats.autoOpen and "PASS, OR ASCEND ONCE" or nil
 		end },
 	}
 
@@ -294,8 +294,7 @@ return function(UI)
 			r.row.Visible = visible
 			r.row.LayoutOrder = (cr.event and -200 or 0) + (cr.world and (st.world == cr.world and -100 or 100) or 0) + i -- this zone's crate first
 			if visible then
-				local cp = Config.CratePet[cr.id]
-				r.odds.Text = Stats.oddsLine(Stats.crateLuck(cr, st, st.passes), true, cr.minRarity) .. (cp and string.format("  + %s PET %.2g%%", cp.name, cp.chance * 100) or "")
+				r.odds.Text = Stats.crateOddsText(cr, st, st.passes, (st.luckLeft or 0) > 0)
 				local can, why = Stats.crateOpen(cr, st)
 				if cr.currency == "robux" then
 					local pr = product(cr.product)

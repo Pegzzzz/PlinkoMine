@@ -8,7 +8,7 @@ local C = Color3.fromRGB
 
 local Config = {}
 
-Config.Version = "0.20.0"
+Config.Version = "0.21.0"
 Config.DataStoreName = "PlinkoMine_v3"
 
 -- Board geometry (design pixels; the UI scales it to the screen).
@@ -357,8 +357,8 @@ Config.Pickaxes = {
 -- old = index in the 15-zone layout (art, music and save migration).
 Config.Zones = {
 	{ old = 1, boss = "boss_2", golem = "BOULDER BOB", bossDesc = "STOMPS AND SHAKES THE BOARD", bg = "bg_zone_1", music = 1, name = "PEBBLE PIT", maxOre = 5, mult = 1, digCost = 0, golemHp = 0, tint = C(170, 140, 255), sky = C(36, 16, 70), ambient = "dust", amb = C(200, 180, 150) },
-	{ old = 2, boss = "boss_gloomy", bg = "bg_zone_2", music = 2, name = "GLOOMY GLOOMS", golem = "GLOOMY GUS", bossDesc = "MAKES IT RAIN ON THE BOARD", maxOre = 6, mult = 1.6, digCost = 1100, golemHp = 70, tint = C(90, 170, 255), sky = C(14, 30, 80), ambient = "dust", amb = C(180, 190, 220) },
-	{ name = "BLOCKLANDS", theme = "blocklands", golem = "KING CUBEBEARD", bossDesc = "STACKS BLOCKS AND THROWS TNT", boss = "boss_blocklands", bg = "bg_world_blocklands", music = "world_blocklands", maxOre = 7, mult = 2.6, digCost = 13000, golemHp = 270, tint = C(120, 220, 90), sky = C(110, 180, 255), ambient = "dust", amb = C(200, 255, 170) },
+	{ old = 2, boss = "boss_gloomy", bg = "bg_zone_2", music = 2, name = "GLOOMY GLOOMS", golem = "GLOOMY GUS", bossDesc = "MAKES IT RAIN ON THE BOARD", maxOre = 6, mult = 1.6, digCost = 1400, golemHp = 70, tint = C(90, 170, 255), sky = C(14, 30, 80), ambient = "dust", amb = C(180, 190, 220) },
+	{ name = "BLOCKLANDS", theme = "blocklands", golem = "KING CUBEBEARD", bossDesc = "STACKS BLOCKS AND THROWS TNT", boss = "boss_blocklands", bg = "bg_world_blocklands", music = "world_blocklands", maxOre = 7, mult = 2.6, digCost = 16000, golemHp = 270, tint = C(120, 220, 90), sky = C(110, 180, 255), ambient = "dust", amb = C(200, 255, 170) },
 	{ old = 3, boss = "boss_3", bg = "bg_zone_3", music = 3, name = "BRRR-ZONE", golem = "CHILLY GARY", bossDesc = "BLOWS A FREEZING WIND", maxOre = 8, mult = 4.3, digCost = 170000, golemHp = 1100, tint = C(140, 230, 255), sky = C(10, 60, 110), ambient = "snow", amb = C(230, 245, 255) },
 	{ old = 4, boss = "boss_4", bg = "bg_zone_4", music = 4, name = "SPARKLE GROTTO", golem = "SHINY STEVE", bossDesc = "BLINDS YOU WITH SPARKLES", maxOre = 8, mult = 7, digCost = 2.4e+6, golemHp = 4100, tint = C(230, 120, 255), sky = C(60, 10, 110), ambient = "sparkle", amb = C(170, 240, 255) },
 	{ name = "THE BACKROOMS", theme = "backrooms", golem = "FLICKER FRANK", bossDesc = "TURNS THE LIGHTS OFF", boss = "boss_backrooms", bg = "bg_world_backrooms", music = "world_backrooms", maxOre = 9, mult = 11, digCost = 3.2e+7, golemHp = 15000, tint = C(255, 230, 120), sky = C(70, 60, 20), ambient = "dust", amb = C(255, 240, 160) },
@@ -542,7 +542,6 @@ Config.Perks = {
 	{ id = "wisdom", name = "BIG BRAIN", desc = "+25% XP", icon = "icon_goals", baseCost = 3, growth = 1.6, max = 20 },
 	{ id = "offline", name = "NAP MINER", desc = "+1H OFFLINE", icon = "icon_dig", baseCost = 5, growth = 1.8, max = 10 },
 	{ id = "headstart", name = "POCKET MONEY", desc = "STARTING COINS", icon = "icon_store", baseCost = 3, growth = 1.9, max = 10 },
-	{ id = "autobuy", name = "ROBO BUYER", desc = "AUTO UPGRADES", icon = "icon_auto", baseCost = 12, growth = 1, max = 1 },
 }
 
 -- ASCENSION (endgame): reach zone 14 to ascend. Resets rebirths, gems and perks
@@ -626,47 +625,57 @@ end
 -- Combo: nuggets landing within `window` seconds of each other build a combo.
 Config.Combo = { window = 1.0, perCatch = 0.01 }
 
--- Monetization. Put your real IDs here after creating them on the Creator Dashboard.
--- An id of 0 shows the item as "SOON" and it can't be bought.
+-- Monetization. An id of 0 shows the item as "SOON" and it can't be bought.
+-- v0.21 SHOP RULES: every item needs a good reason to exist.
+--   1. Whatever plays the game for you can be earned free (AUTO: see Stats.derive). A pass only gives it sooner.
+--   2. One item per effect: never sell the same thing twice at two prices.
+--   3. No paid wheel spins, no paid skips of a cooldown.
+--   4. Random items show their odds, equal the server's odds, and have a guaranteed minimum.
+-- `retired = true`: off sale on Roblox and hidden in the shop. Owners keep the effect for ever, and the
+-- handlers stay so a late receipt is still granted. Never delete a retired entry.
 Config.GamePasses = {
-	{ key = "x2coins", id = 2116922847, price = 99, icon = "icon_coinboost", name = "2X COINS", desc = "x2 coins" },
-	{ key = "vip", id = 2118296748, price = 149, icon = "icon_vip", name = "VIP", desc = "x1.5 coins + trail + tag" },
-	{ key = "lucky", id = 2118308474, price = 99, icon = "icon_luckboost", name = "LUCKY", desc = "x2 rare nuggets + luck" },
-	{ key = "extraballs", id = 2116772629, price = 79, icon = "skill_multiball", name = "+2 PICKAXES", desc = "+2 pickaxes" },
-	{ key = "x2gems", id = 2116646639, price = 79, icon = "icon_gemboost", name = "2X GEMS", desc = "x2 gems" },
-	{ key = "autobuy", id = 2118266664, price = 49, icon = "icon_auto", name = "AUTO BUY", desc = "auto upgrades" },
-	{ key = "autoskills", id = 2117450587, price = 49, icon = "icon_skills", name = "AUTO SKILLS", desc = "auto skills" },
-	{ key = "tripleopen", id = 2118200700, price = 69, icon = "crate_gem", name = "BONUS CRATE", desc = "+1 item per 3+ crates" },
-	{ key = "relicslots", id = 2118032543, price = 99, icon = "relic_galaxy", name = "+2 GEAR SLOTS", desc = "+2 gear slots" },
-	{ key = "autoopen", id = 2118356544, price = 59, icon = "crate_miner", name = "AUTO OPEN", desc = "auto crates + auto eggs" },
+	{ key = "vip", id = 2118296748, price = 99, icon = "icon_vip", name = "VIP", desc = "x1.5 coins + boss damage" },
+	{ key = "x2coins", id = 2116922847, price = 49, icon = "icon_coinboost", name = "2X COINS", desc = "x2 coins forever" },
+	{ key = "lucky", id = 2118308474, price = 69, icon = "icon_luckboost", name = "LUCKY", desc = "x2 luck on everything" },
+	{ key = "extraballs", id = 2116772629, price = 49, icon = "skill_multiball", name = "+2 PICKAXES", desc = "+2 pickaxes at once, forever" },
+	{ key = "x2gems", id = 2116646639, price = 39, icon = "icon_gemboost", name = "2X GEMS", desc = "x2 gems forever" },
+	{ key = "autoopen", id = 2118356544, price = 49, icon = "crate_miner", name = "AUTO OPEN", desc = "opens crates + eggs" },
+	{ key = "relicslots", id = 2118032543, price = 59, icon = "relic_galaxy", name = "+2 GEAR SLOTS", desc = "wear 2 more gear, forever" },
+	{ key = "autobuy", id = 2118266664, price = 49, icon = "icon_auto", name = "AUTO BUY", desc = "thank you: +25% coins", retired = true },
+	{ key = "autoskills", id = 2117450587, price = 49, icon = "icon_skills", name = "AUTO SKILLS", desc = "thank you: +25% coins", retired = true },
+	{ key = "tripleopen", id = 2118200700, price = 69, icon = "crate_gem", name = "BONUS CRATE", desc = "+1 item per 3+ crates", retired = true },
 }
+-- AUTO BUY and AUTO SKILLS became free in v0.21: whoever paid for one gets this instead (each)
+Config.SupporterBonus = 0.25
 Config.Products = {
-	{ key = "starter", id = 3743356931, price = 29, icon = "icon_gift", name = "STARTER PACK", desc = "3 cosmic crates + gems + x2 coins" },
+	{ key = "starter", id = 3743356931, price = 29, icon = "icon_gift", name = "STARTER PACK", desc = "3 crates + gems + x2" },
+	{ key = "megarush", id = 3743342399, price = 19, icon = "icon_fever", name = "SERVER PARTY", desc = "x2 coins for ALL, 15 min" },
 	{ key = "coins", id = 3743342110, price = 9, icon = "icon_coin", name = "COIN BAG", desc = "10 min of coins" },
-	{ key = "coinsbig", id = 3743342376, price = 39, icon = "icon_x2", name = "COIN STASH", desc = "1 hour of coins" },
-	{ key = "megarush", id = 3743342399, price = 19, icon = "icon_fever", name = "2X COINS 15 MIN", desc = "x2 coins 15 min" },
-	{ key = "skipgolem", id = 3743342425, price = 15, icon = "golem", name = "SKIP GOLEM", desc = "beat the boss now" },
-	{ key = "skipzone", id = 3743342454, price = 35, icon = "icon_skip", name = "SKIP ZONE", desc = "next zone now" },
-	{ key = "gems", id = 3743342480, price = 19, icon = "icon_gem", name = "GEM POUCH", desc = "gems" },
-	{ key = "gemsbig", id = 3743342505, price = 99, icon = "icon_gift", name = "GEM CHEST", desc = "10x gems" },
-	{ key = "fever", id = 3743342529, price = 9, icon = "icon_fever", name = "FEVER NOW", desc = "fever now" },
-	{ key = "star", id = 3743342561, price = 5, icon = "lucky_star", name = "LUCKY STAR", desc = "lucky star now" },
-	{ key = "cooldowns", id = 3743342592, price = 5, icon = "icon_skills", name = "RECHARGE", desc = "reset skills" },
-	{ key = "cosmiccrate", id = 3743342625, price = 19, icon = "crate_cosmic", name = "COSMIC CRATE", desc = "best odds" },
-	{ key = "cosmiccrate5", id = 3743342650, price = 79, icon = "crate_cosmic", name = "5 COSMIC CRATES", desc = "5 cosmic crates" },
-	{ key = "vault", id = 3743356911, price = 59, icon = "crate_vault", name = "MYTHIC CHEST", desc = "top odds" },
+	{ key = "coinsbig", id = 3743342376, price = 29, icon = "icon_x2", name = "COIN STASH", desc = "1 hour of coins" },
+	{ key = "gems", id = 3743342480, price = 15, icon = "icon_gem", name = "GEM POUCH", desc = "gems" },
+	{ key = "gemsbig", id = 3743342505, price = 49, icon = "icon_gift", name = "GEM CHEST", desc = "5x gems" },
 	{ key = "keys5", id = 3743342675, price = 15, icon = "crate_gem", name = "5 GEM CRATES", desc = "5 gem crates" },
-	{ key = "spins3", id = 3743379621, price = 10, icon = "icon_spin", name = "3 WHEEL SPINS", desc = "3 spins" },
-	{ key = "spins10", id = 3743379647, price = 29, icon = "icon_spin", name = "10 WHEEL SPINS", desc = "10 spins" },
-	{ key = "perm_coins", id = 3743379670, price = 49, icon = "icon_coin", name = "PERMA COINS", desc = "x3 coins" },
-	{ key = "perm_power", id = 3743603735, price = 39, icon = "skill_punch", name = "PERMA POWER", desc = "x3 boss damage" },
-	{ key = "perm_picks", id = 3743603714, price = 49, icon = "skill_multiball", name = "PERMA PICKAXES", desc = "+2 pickaxes" },
-	{ key = "perm_luck", id = 3743379703, price = 39, icon = "icon_clover", name = "PERMA LUCK", desc = "x2 crate luck" },
-	{ key = "perm_gems", id = 3743379736, price = 39, icon = "icon_gem", name = "PERMA GEMS", desc = "x2 gems" },
-	{ key = "minerpass", id = 3743379763, price = 199, icon = "icon_pass", name = "MINER PASS PREMIUM", desc = "premium rewards" },
-	{ key = "bpskip", id = 3743379789, price = 15, icon = "icon_pass", name = "+1 PASS TIER", desc = "+1 tier" },
+	{ key = "cosmiccrate", id = 3743342625, price = 15, icon = "crate_cosmic", name = "COSMIC CRATE", desc = "always epic or better" },
+	{ key = "cosmiccrate5", id = 3743342650, price = 59, icon = "crate_cosmic", name = "5 COSMIC CRATES", desc = "always epic or better" },
+	{ key = "vault", id = 3743356911, price = 49, icon = "crate_vault", name = "MYTHIC CHEST", desc = "always legendary or better" },
+	{ key = "skipgolem", id = 3743342425, price = 9, icon = "golem", name = "SKIP BOSS", desc = "beat the boss now" },
+	{ key = "minerpass", id = 3743379763, price = 149, icon = "icon_pass", name = "MINER PASS PREMIUM", desc = "premium rewards" },
+	{ key = "bpskip", id = 3743379789, price = 9, icon = "icon_pass", name = "+1 PASS TIER", desc = "+1 tier" },
+	{ key = "skipzone", id = 3743342454, price = 35, icon = "icon_skip", name = "SKIP ZONE", desc = "next zone now", retired = true },
+	{ key = "fever", id = 3743342529, price = 9, icon = "icon_fever", name = "FEVER NOW", desc = "fever now", retired = true },
+	{ key = "star", id = 3743342561, price = 5, icon = "lucky_star", name = "LUCKY STAR", desc = "lucky star now", retired = true },
+	{ key = "cooldowns", id = 3743342592, price = 5, icon = "icon_skills", name = "RECHARGE", desc = "reset skills", retired = true },
+	{ key = "spins3", id = 3743379621, price = 10, icon = "icon_spin", name = "3 WHEEL SPINS", desc = "3 spins", retired = true },
+	{ key = "spins10", id = 3743379647, price = 29, icon = "icon_spin", name = "10 WHEEL SPINS", desc = "10 spins", retired = true },
+	{ key = "perm_coins", id = 3743379670, price = 49, icon = "icon_coin", name = "PERMA COINS", desc = "x3 coins", retired = true },
+	{ key = "perm_power", id = 3743603735, price = 39, icon = "skill_punch", name = "PERMA POWER", desc = "x3 boss damage", retired = true },
+	{ key = "perm_picks", id = 3743603714, price = 49, icon = "skill_multiball", name = "PERMA PICKAXES", desc = "+2 pickaxes", retired = true },
+	{ key = "perm_luck", id = 3743379703, price = 39, icon = "icon_clover", name = "PERMA LUCK", desc = "x2 crate luck", retired = true },
+	{ key = "perm_gems", id = 3743379736, price = 39, icon = "icon_gem", name = "PERMA GEMS", desc = "x2 gems", retired = true },
 }
--- v0.11 PERMANENT upgrades bought with Robux (never reset, not even by ascending)
+Config.GemPacks = { gems = 150, gemsbig = 750, starter = 400 } -- before the progress scale (gemPack on the server)
+Config.PartySeconds = 900 -- SERVER PARTY
+-- PERMANENT upgrades (never reset). Off sale since v0.21 (they doubled the passes); owners keep them.
 -- v0.12: one-time Robux buys, each a big boost that never resets.
 Config.PermUpgrades = {
 	{ id = "coins", product = "perm_coins", name = "PERMA COINS", kind = "mult", per = 3, max = 1, icon = "icon_coin", stat = "COINS" },
@@ -680,7 +689,7 @@ for _, pu in Config.PermUpgrades do
 	Config.PermById[pu.id] = pu
 end
 -- store labels (honest: no fake "was" prices)
-Config.StoreTags = { x2coins = "MOST POPULAR", vip = "BEST VALUE", starter = "ONE TIME!", spins10 = "BEST VALUE", gemsbig = "BEST VALUE", minerpass = "SEASON" }
+Config.StoreTags = { x2coins = "MOST POPULAR", vip = "BEST VALUE", starter = "ONE TIME!", megarush = "FOR EVERYONE", minerpass = "SEASON" }
 
 ---------------------------------------------------------------- v0.11 MINER PASS (battle pass)
 -- 30 tiers per 30-day season. Earn pass points by playing; the free track is for everyone,
@@ -745,7 +754,7 @@ Config.PassPremiumPerks = { coins = 0.25, gems = 0.25, points = 0.5 }
 ---------------------------------------------------------------- v0.11 ASCENSION MILESTONES
 -- Ascending is the BIG reset: it changes how every future rebirth starts.
 Config.AscendMilestones = {
-	{ asc = 1, text = "Rebirths start at ZONE 2. Auto skills unlocked. Stardust crate unlocked." },
+	{ asc = 1, text = "Rebirths start at ZONE 2. AUTO OPEN for crates and eggs. Stardust crate unlocked." },
 	{ asc = 2, text = "Rebirths start at ZONE 4 and every minecart starts at level 5." },
 	{ asc = 3, text = "+1 gear slot." },
 	{ asc = 4, text = "Rebirths KEEP your pickaxe." },
@@ -907,9 +916,27 @@ Config.Crates = {
 	{ id = "orbit", name = "ORBIT CRATE", currency = "coins", costMult = 0.5, icon = "crate_orbit", luck = 3, world = "orbit" },
 	{ id = "obby", name = "OBBY CRATE", currency = "coins", costMult = 0.5, icon = "crate_obby", luck = 3, world = "obby" },
 	{ id = "frost", name = "FROST CRATE", currency = "flakes", cost = 25, icon = "crate_frost", luck = 8, event = "frostfall", minRarity = 3 },
-	{ id = "cosmic", name = "COSMIC CRATE", currency = "robux", product = "cosmiccrate", icon = "crate_cosmic", luck = 15 },
-	{ id = "vault", name = "MYTHIC CHEST", currency = "robux", product = "vault", icon = "crate_vault", luck = 60 },
+	{ id = "cosmic", name = "COSMIC CRATE", currency = "robux", product = "cosmiccrate", icon = "crate_cosmic", luck = 15, minRarity = 3 },
+	{ id = "vault", name = "MYTHIC CHEST", currency = "robux", product = "vault", icon = "crate_vault", luck = 60, minRarity = 4 },
 }
+---------------------------------------------------------------- v0.21 HANDS ON
+-- tap an ore: every `taps` taps crack a nugget loose (more with better pickaxes). Tap the boss to hurt it.
+Config.Tap = { taps = 3, gap = 0.11, perTier = 4, reach = 44 }
+-- a glowing WEAK SPOT shows up on bosses: tap it in time for a critical hit worth `hits` hits
+Config.WeakSpot = { every = { 3.5, 6 }, life = 2.4, hits = 12 }
+-- GOLD CART: every `period` seconds one of the middle carts turns gold for `life` seconds and pays x`mult`. Aim for it!
+Config.GoldCart = { period = 26, life = 9, mult = 3, zone = 2 }
+-- QUIRKY PICKAXES: one drop in `every` is a weird one
+Config.Quirks = {
+	every = 22,
+	list = {
+		{ id = "bouncy", text = "BOING! BOUNCY PICK!", color = C(120, 255, 140) }, -- super bouncy, lasts 3x longer
+		{ id = "boomerang", text = "BOOMERANG PICK!", color = C(120, 220, 255) }, -- flies back up and falls again
+		{ id = "chonky", text = "CHONKY PICK!", color = C(255, 180, 90) }, -- fat: hits everything twice
+		{ id = "swarm", text = "IT HAD BABIES!", color = C(255, 140, 220) }, -- splits into tiny ones
+	},
+}
+
 Config.CrateZoneLuck = 0.085 -- +8.5% miner-crate luck per zone (21 zones)
 
 ---------------------------------------------------------------- v0.9 DAILY QUESTS
@@ -923,7 +950,7 @@ Config.Quests = {
 	{ stat = "skills", n = 25, text = "Use skills %d times" },
 	{ stat = "rebirths", n = 2, text = "Rebirth %d times" },
 }
-Config.QuestReward = { gems = 15, keys = 1, bonusKeys = 2 } -- per quest; bonus when all 3 are done
+Config.QuestReward = { gems = 15, keys = 1, bonusKeys = 2, bonusSpins = 3 } -- per quest; bonus when all 3 are done
 
 ---------------------------------------------------------------- v0.9 LEADERBOARDS
 Config.Leaderboards = {
@@ -994,6 +1021,13 @@ Config.Sounds = {
 	click = { ids = { 15675032796 }, vol = 0.3, old = 114732380059484 },
 	whoosh = { ids = { 15675037413 }, vol = 0.25, old = 93429532664915 },
 	bonk = { ids = { 9118617342 }, vol = 0.35, len = 0.9, old = 73238111274115 },
+	-- v0.21, our own (tools/make_sfx_hands.py)
+	tap = { ids = { 75178391326522 }, vol = 0.34 },
+	crack2 = { ids = { 123486757591532 }, vol = 0.4 },
+	crit = { ids = { 88956325206871 }, vol = 0.45 },
+	goldcart = { ids = { 103387141151819 }, vol = 0.2 },
+	boing = { ids = { 92948093883766 }, vol = 0.2 },
+	party = { ids = { 99161773487086 }, vol = 0.45 },
 }
 
 -- Background music: one free APM Music library track per zone / special world (see docs/AUDIO.md)
@@ -1076,8 +1110,8 @@ Config.ChaosPeriod = 20
 ---------------------------------------------------------------- v0.11 LUCKY WHEEL
 -- one free spin every `every` seconds (real time, even offline), up to maxFree saved
 Config.Spin = {
-	every = 1200,
-	maxFree = 3,
+	every = 900,
+	maxFree = 5,
 	prizes = {
 		{ kind = "gems", amount = 20, weight = 26, text = "GEMS", color = C(90, 220, 255) },
 		{ kind = "coins", minutes = 5, weight = 24, text = "COINS", color = C(255, 210, 60) },
@@ -1164,8 +1198,8 @@ function Config.calendarUnlocked(day)
 end
 
 -- what's new popup (shown once per version)
-Config.UpdateName = "UPDATE 4: CLEANER MENUS"
-Config.UpdateNotes = "- MORE ROOM TO SEE THE GAME: one menu at a time, tap it again to close it\n- ONE AUTO MENU: every automatic switch is behind the AUTO button\n- AUTO UPGRADES leaves your MINECARTS alone unless you switch them on\n- AUTO HATCH: a STOP button, and it no longer covers the screen\n- GOALS never end and give a boost you keep FOREVER (goals you already finished count!)\n- RELICS are now called GEAR, with their own menu next to CRATES"
+Config.UpdateName = "UPDATE 5: HANDS ON!"
+Config.UpdateNotes = "- TAP THE ROCKS: 3 taps crack a nugget loose. Tap the BOSS too!\n- WEAK SPOTS glow on bosses: hit them for a CRITICAL\n- GOLD CART: aim for the glowing cart, it pays x3\n- WEIRD PICKAXES: bouncy, chonky, boomerang... and one has babies\n- AUTO UPGRADES (zone 5) and AUTO POWERS (zone 8) are now FREE FOR EVERYONE\n- FAIRER SHOP: lower prices, fewer items, no more paid wheel spins\n- MORE FREE SPINS: one every 15 minutes, 3 more for doing all quests"
 
 ---------------------------------------------------------------- v0.10 PLAYTIME GIFTS (per session)
 Config.PlaytimeGifts = {

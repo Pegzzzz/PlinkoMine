@@ -24,7 +24,7 @@ New in v0.8:
 - **Lucky stars**: a star flies across the board every minute or two. Click it for a random event: GOLDEN HOUR (coins x3), PICKAXE FRENZY, METEOR SHOWER, GIANT PICKAXE, GEM GOBLIN (catch him!), PINATA (whack it 10 times) or CASH RAIN.
 - **4 new upgrades**: GOLEM GRINDER, CRITICAL BONK (x10 nuggets), STAR CATCHER, LUCKY CHARM.
 - **3 new ores** (Bubblegumite, Robotium Beep, Infinitite) and **3 new pickaxes** (VOID BREAKER: black hole, CHRONO CHOPPER: echo hits, INFINITY PICK: all powers x3 and coins x2).
-- **Store**: 7 game passes and 10 developer products with icons and prices (see below to switch them on).
+- **Store**: 7 game passes and 13 developer products (rules in docs/UPDATE_GUIDE.md).
 
 New in v0.7:
 - **Real ores**: fractured rock with metal lodes, crystals and gems set into it. They glint and rattle when hit. The board is 8 rows with wide lanes so every pickaxe can be followed.
@@ -65,7 +65,7 @@ Install [Rojo](https://rojo.space) (the VS Code extension plus the Studio plugin
 
 ## Monetization
 
-All 10 game passes and 13 developer products are created on Roblox and wired into `Config.GamePasses` / `Config.Products` (their ids are in `src/shared/Config.luau`). Prices and icons can be changed on the Creator Dashboard; if you add a new item, create it there and put its id in Config.
+7 game passes and 13 developer products are on sale; the retired ones stay in Config for their owners. Shop rules and how to change an item: docs/UPDATE_GUIDE.md.
 
 ## Testing helpers
 In `Config.Studio`: `GrantAllPasses = true` gives you every pass in Studio, and `StartCoins = 1e6` gives you coins in Studio.
@@ -75,7 +75,7 @@ In `Config.Studio`: `GrantAllPasses = true` gives you every pass in Studio, and 
 - 14 unique zone bosses with signature moves; INDEX tab (zones, bosses, ores, pickaxes, level rewards)
 - EXOTIC rarity, 23 weapon relics (katanas, karambits, blasters, ban hammer...), 10 new nugget skins, SHINY variants, relic trail effects
 - Crate animation for every open (incl. auto) with rarity effects + HIDE button; bulk open x1/x2/x3/x5/x10
-- Lucky wheel, MINER PASS (30-tier seasons), permanent Robux upgrades, store tags
+- Lucky wheel, MINER PASS (30-tier seasons), store tags
 - Upgrade caps grow with zone (no more maxing everything in minutes); fast server-side auto buy
 - Ascension milestones (later rebirths start deeper); level milestone rewards
 - Soft marimba/bell sound effects; calm music for the 4 new worlds

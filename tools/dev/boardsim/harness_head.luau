@@ -68,3 +68,8 @@ function require(m)
 	return cache[n]
 end
 Font = { new = function(...) return { ... } end, fromEnum = function(e) return { e } end }
+workspace = Instance.new("Workspace")
+rawset(workspace, "GetServerTimeNow", function() return os.time() end)
+local cam = Instance.new("Camera"); rawset(cam, "ViewportSize", { X = 1280, Y = 720 }); rawset(workspace, "CurrentCamera", cam)
+local function ud(a, b, c, d) return { X = { Scale = a or 0, Offset = b or 0 }, Y = { Scale = c or 0, Offset = d or 0 } } end
+UDim2 = { new = ud, fromOffset = function(x, y) return ud(0, x, 0, y) end, fromScale = function(x, y) return ud(x, 0, y, 0) end }

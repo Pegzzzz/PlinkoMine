@@ -68,7 +68,8 @@ Store art (icon + thumbnails) is staged from the same models: `tools/art3d/promo
 `pip install shapely fonttools`). `$ART_PY promo.py rain 40 12` = quick preview, `100 64` = final (4-6 min each); `ONLY=text` redoes one layer.
 Then `python3 promo_post.py rain $ART_OUT/promo/rain out.png`. Finished files: `art/store/blender/`.
 
-Still the owner's Gemini art: the Roblox purchase-prompt icons.
+Store icons (the Roblox purchase prompt): `tools/video/hero.py` renders + `tools/art3d/store_icons.py` -> `art/store_icons/shop/<key>.png`
+(one per item on sale, overview in `art/store_icons/sheet.png`). `python3 tools/dev/push_shop.py` sends names, prices, icons and on/off sale to Roblox.
 
 ## Rules (never break)
 
@@ -78,8 +79,13 @@ Still the owner's Gemini art: the Roblox purchase-prompt icons.
 - Nothing costs a currency and pays back the same currency (crates refund a different currency).
 - No reward for liking, favoriting or following (Roblox rules). Friend/group rewards are fine.
 - Every purchase gives something scaled to the player's progress; nothing can give zero.
-- Prices: cheap and fair (passes 49-199 R$, products 5-99 R$, pass premium 199 R$). Change a price on
-  Roblox (Open Cloud PATCH) AND in Config, then run check_prices.py. The store shows Roblox's live price.
+- SHOP RULES (v0.21): (1) whatever plays the game for you can be earned free (auto upgrades: zone 5, auto
+  skills: zone 8, auto open: first ascension); Robux only gives it sooner. (2) One item per effect.
+  (3) No paid wheel spins, no paid cooldown skips. (4) Random items show exact odds and have a guaranteed minimum
+  (cosmic: epic, mythic chest: legendary). (5) Passes 39-99 R$, products 9-59 R$, pass premium 149 R$.
+- Taking an item off sale: `retired = true` in Config (never delete it, never delete its handler: owners keep
+  the effect and late receipts must still pay out). Change an item in Config, add its text in
+  `tools/dev/push_shop.py`, run that, then check_prices.py.
 - Saving: never bypass DataService's session lock; ProcessReceipt must only return PurchaseGranted after
   a successful save (see drive_receipt.luau).
 - Don't break saves: new data fields get defaults in DataService/onPlayerAdded normalisation.
@@ -102,7 +108,8 @@ Monthly: a new world (theme, zone art, world mechanic, crate, exclusives, boss) 
 - [x] 2026-12-17 Update 2 (v0.18.0, shipped 18 Dec, Roblox version 62): HOLIDAY GIFT CALENDAR (15 dated presents
       18 Dec - 1 Jan on the EVENT page, catch-up allowed until 7 Jan, 1 Jan = CONFETTI PENGUIN) + SNOW EGG
       (20 flakes, fixed odds: SNOWY SEAL 60 / MITTEN MOUSE 28 / COCOA OTTER 10 / AURORA MOOSE 2). Art: Sheet 15 pending.
-- [ ] 2026-12-24 Update 3: NEW YEAR countdown: fireworks on the board on 31 Dec, 2X LUCK weekend,
+- [x] 2026-12-23 v0.21 "UPDATE 5: HANDS ON!": tap mining, weak spots, gold cart, quirky picks, own sounds, fairer shop (33 items -> 20)
+- [ ] NEW YEAR (idea) countdown: fireworks on the board on 31 Dec, 2X LUCK weekend,
       new nugget skins (confetti, fireworks), quests that give flakes
 - [ ] 2026-12-31 Update 4: BIG (monthly) - new world: an original theme (e.g. a candy factory or a
       deep-sea trench), world mechanic, crate, 2 exclusives, boss
@@ -120,3 +127,12 @@ Monthly: a new world (theme, zone art, world mechanic, crate, exclusives, boss) 
 - Every automatic switch lives in the AUTO menu (`AUTO` table in `src/client/Extras7.luau`). Add new ones there, not on other pages.
 - "Relics" are called GEAR for players; code and save data still say `relics`.
 - Goals: `Config.Goals` + `Config.GoalBoost`. Steps are saved in `data.claimed` as `<stat>_<step>`: never reorder steps.
+
+## Hands-on play since v0.21 (all in Board.luau "HANDS ON", numbers in Config)
+
+- `Config.Tap`: 3 taps on a rock crack a nugget loose; 3 taps on a boss hurt it. The server needs no message for it:
+  the normal Hit / Golem events and their budgets apply.
+- `Config.WeakSpot`: glowing target on a boss, 12 hits. `Config.Quirks`: 1 drop in 22 is weird (client only).
+- `Config.GoldCart`: `Mine.goldCart(serverTime, bestZone)` gives the same cart on both sides, x3 for 9 s every 26 s.
+- SERVER PARTY (product `megarush`): x2 coins for the whole server. Time left on a boost is saved (`data.boostLeft`).
+- Pacing with an active player: `TAPS=4 MIN=13 bash tools/dev/boardsim/simlong.sh` (should stay under ~20% faster).

@@ -52,6 +52,14 @@ assert(n1 == 0 and not s1.autoBuy and not s1.autoSkills, "free player got a paid
 OWNS = true
 local n2, s2 = report("ALL PASSES ", join(1002))
 assert(n2 == #Cfg.GamePasses and s2.autoBuy and s2.autoSkills, "buyer missing a pass")
+assert(s2.autoOpen and not s1.autoOpen, "auto open pass")
+-- v0.21: automation is earned free
+assert(select(2, report("FREE ZONE 4 ", (function() OWNS = false return join(1010, { zoneVer = 2, zone = 4, bestZone = 4 }) end)())).autoBuy == false)
+assert(select(2, report("FREE ZONE 5 ", join(1011, { zoneVer = 2, zone = 5, bestZone = 5 }))).autoBuy, "auto buy is free in zone 5")
+assert(select(2, report("FREE ZONE 8 ", join(1012, { zoneVer = 2, zone = 8, bestZone = 8 }))).autoSkills, "auto skills are free in zone 8")
+assert(select(2, report("FREE REBIRTH", join(1013, { zoneVer = 2, zone = 1, bestZone = 4, rebirths = 1 }))).autoBuy, "auto buy stays after a rebirth")
+assert(select(2, report("FREE ASCEND ", join(1014, { zoneVer = 2, zone = 1, bestZone = 4, ascensions = 1 }))).autoOpen, "auto open is free after ascending")
+OWNS = true
 assert(s2.maxBalls == s1.maxBalls + 2, "+2 pickaxes pass")
 -- the owner owns every pass (Roblox does this for creators); test mode hides them
 local OWNER = Cfg.OwnerIds[1]

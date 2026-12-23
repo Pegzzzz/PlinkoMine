@@ -8,14 +8,14 @@ KEY = os.environ.get("ROBLOX_API_KEY", "proxy-injected")
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 cfg = open(os.path.join(root, "src/shared/Config.luau")).read()
 split = cfg.index("Config.Products = {")
-items = [(m.start() < split, m.group(1), int(m.group(2)), int(m.group(3)))
-         for m in re.finditer(r'\{ key = "(\w+)", id = (\d+), price = (\d+)', cfg)]
+items = [(m.start() < split, m.group(1), int(m.group(2)), int(m.group(3)), "retired = true" in m.group(4))
+         for m in re.finditer(r'\{ key = "(\w+)", id = (\d+), price = (\d+)([^\n]*)', cfg)]
 def get(url):
     out = subprocess.run(["curl", "-s", url, "-H", "x-api-key: " + KEY], capture_output=True, text=True).stdout
     return json.loads(out)
 bad = 0
 BANNED = re.compile(r"jackpot|casino|slot machine|gambl|\bbet\b|wager|plinko|vault", re.I)
-for is_pass, key, pid, price in items:
+for is_pass, key, pid, price, retired in items:
     if pid == 0:
         continue
     if is_pass:
@@ -25,6 +25,11 @@ for is_pass, key, pid, price in items:
     live = (d.get("priceInformation") or {}).get("defaultPriceInRobux")
     name = d.get("name") or d.get("displayName") or "?"
     flag = []
+    if retired:  # v0.21: off sale on Roblox, owners keep it
+        ok = not d.get("isForSale")
+        bad += not ok
+        print(("off " if ok else "BAD ") + f"{'pass' if is_pass else 'prod'} {key:14} retired  {name}  {'' if ok else 'STILL FOR SALE'}")
+        continue
     if live != price:
         flag.append(f"PRICE roblox={live} config={price}")
     if (is_pass and not d.get("isForSale")) or (not is_pass and d.get("isForSale") is False):

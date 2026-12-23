@@ -165,6 +165,21 @@ function Mine.chaosCart(k, epoch)
 	return permCache.perm[k] or k
 end
 
+-- v0.21 GOLD CART: the cart that pays extra at server time t (nil = none right now), and the seconds left
+function Mine.goldCart(t, zone)
+	local g = Config.GoldCart
+	if (zone or 1) < g.zone then
+		return nil, 0
+	end
+	local e = math.floor(t / g.period)
+	local into = t - e * g.period
+	if into >= g.life then
+		return nil, 0
+	end
+	local mid = (B.Carts + 1) // 2
+	return mid - 2 + math.min(4, math.floor(Mine.hash(e, 5, 41) * 5)), g.life - into
+end
+
 -- v0.11 world special blocks: { [pegIndex] = kind } for a world + epoch.
 -- kinds: tnt | qblock | checkpoint | lava (obby worlds mix checkpoints and lava)
 local specialCache = {}

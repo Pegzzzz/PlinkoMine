@@ -51,7 +51,6 @@ local SECTIONS = {
 	{ id = "goals", name = "GOALS", tab = "grow", icon = "icon_goals", side = "right", color = C(255, 222, 40) },
 	{ id = "friends", name = "FRIENDS", tab = "free", icon = "icon_invite", side = "right", color = C(120, 255, 160) },
 	{ id = "minerpass", name = "MINER PASS", tab = "pass", icon = "icon_pass", side = "right", color = C(255, 200, 60) },
-	{ id = "perm", name = "PERMANENT", tab = "shop", icon = "icon_x2", side = "right", color = C(90, 220, 255) },
 	{ id = "store", name = "STORE", tab = "shop", icon = "icon_store", side = "right", color = C(255, 140, 30) },
 	{ id = "leaders", name = "LEADERBOARDS", tab = "top", icon = "icon_trophy", side = "right", color = C(255, 210, 60) },
 	{ id = "index", name = "INDEX", tab = "top", icon = "icon_dex", side = "right", color = C(120, 200, 255) },
@@ -473,7 +472,6 @@ function UI:buildColumns(root)
 	self:buildSpin()
 	self:buildIndex()
 	self:buildPass()
-	self:buildPerm()
 	self:buildMilestones()
 	self:buildEvent()
 	self:buildFriends()
@@ -1284,13 +1282,20 @@ function UI:refreshDaily()
 end
 
 ---------------------------------------------------------------- store
-local RANDOM_PRODUCTS = { cosmiccrate = true, cosmiccrate5 = true, vault = true, keys5 = true, starter = true, spins3 = true, spins10 = true }
+-- products with random items inside (odds shown before buying), and money that could buy random items:
+-- both are hidden where Roblox does not allow paid random items
+local RANDOM_PRODUCTS = { cosmiccrate = "cosmic", cosmiccrate5 = "cosmic", vault = "vault", keys5 = "gem", starter = "cosmic" }
+local BUYS_RANDOM = { coins = true, coinsbig = true, gems = true, gemsbig = true }
+local PERM_OF = {}
+for _, pu in Config.PermUpgrades do
+	PERM_OF[pu.product] = pu.id
+end
 function UI:buildStore()
 	local p = self:page("store")
 	local order = 0
 	local function add(item, isPass)
 		order += 1
-		local random = RANDOM_PRODUCTS[item.key] == true and not isPass
+		local random = RANDOM_PRODUCTS[item.key] ~= nil and not isPass
 		local row = rowFrame(p, random and 100 or 54, order)
 		Style.image({ Position = UDim2.fromOffset(8, 10), Size = UDim2.fromOffset(34, 34), Parent = row }, item.icon or "icon_store", Colors.gold)
 		fit(label({ Position = UDim2.fromOffset(50, 7), Size = UDim2.new(1, -150, 0, 18), Text = item.name, TextSize = 10, TextColor3 = isPass and Colors.gold or Colors.gem, TextXAlignment = Enum.TextXAlignment.Left, Parent = row }), 14)
@@ -1300,7 +1305,7 @@ function UI:buildStore()
 				return
 			end
 			if isPass then
-				if (self.app.state.passes or {})[item.key] then
+				if (self.app.state.passes or {})[item.key] or item.retired then
 					self:toast("YOU ALREADY OWN THIS", Colors.blue)
 					return
 				end
@@ -1316,7 +1321,7 @@ function UI:buildStore()
 			label({ Size = UDim2.fromScale(1, 1), Text = tagText, TextSize = 7, ZIndex = 4, Parent = tag })
 		end
 		local odds = random and fit(label({ Position = UDim2.fromOffset(8, 52), Size = UDim2.new(1, -16, 0, 44), Text = "", TextSize = 7, TextColor3 = Colors.textDim, TextWrapped = true, RichText = true, TextXAlignment = Enum.TextXAlignment.Left, Parent = row }), 11) or nil
-		table.insert(self.storeRows, { item = item, isPass = isPass, btn = btn, recolor = recolor, row = row, desc = desc, odds = odds })
+		table.insert(self.storeRows, { item = item, isPass = isPass, btn = btn, recolor = recolor, row = row, desc = desc, odds = odds, perm = PERM_OF[item.key] })
 	end
 	label({ Size = UDim2.new(1, -4, 0, 20), Text = "GAME PASSES", TextSize = 10, LayoutOrder = 0, Parent = p })
 	for _, gp in Config.GamePasses do
@@ -1324,7 +1329,7 @@ function UI:buildStore()
 	end
 	order += 1
 	label({ Size = UDim2.new(1, -4, 0, 20), Text = "BOOSTS", TextSize = 10, LayoutOrder = order, Parent = p })
-	local OWN_SECTION = { perm_coins = true, perm_luck = true, perm_gems = true, perm_power = true, perm_picks = true, minerpass = true, bpskip = true }
+	local OWN_SECTION = { minerpass = true, bpskip = true } -- sold on the MINER PASS page
 	for _, pr in Config.Products do
 		if not OWN_SECTION[pr.key] then
 			add(pr, false)
@@ -1342,9 +1347,12 @@ function UI:refreshStore()
 	local gemScale = (1 + (Config.zoneDepth(st.bestZone or 1) - 1) / 2) * 3 ^ math.min(30, st.ascensions or 0)
 	for _, r in self.storeRows do
 		local key = r.item.key
-		if r.isPass and passes[key] then
-			r.btn.Text = "OWNED"
-			r.recolor(Colors.grey)
+		if r.isPass then
+			if passes[key] then
+				r.btn.Text = "OWNED"
+				r.recolor(Colors.grey)
+			end
+			r.row.Visible = not r.item.retired or passes[key] == true
 		end
 		if not r.isPass and r.item.id ~= 0 then
 			local blocked = Stats.productBlocked(key, st)
@@ -1352,17 +1360,13 @@ function UI:refreshStore()
 			r.recolor(blocked and Colors.grey or Colors.green)
 		end
 		if not r.isPass then
-			r.row.Visible = not (RANDOM_PRODUCTS[key] and st.paidRandom == false) and not (key == "starter" and st.starterBought)
+			r.row.Visible = not ((RANDOM_PRODUCTS[key] or BUYS_RANDOM[key]) and st.paidRandom == false) and not (key == "starter" and st.starterBought)
+			if r.item.retired then
+				r.row.Visible = r.perm ~= nil and Stats.permLevel(st, r.perm) >= 1 -- old PERMA upgrades: only their owners see them
+			end
 			-- odds for anything random (shown before buying)
 			if r.odds then
-				local crateId = (key == "vault" and "vault") or (key == "keys5" and "gem") or ((key == "spins3" or key == "spins10") and nil) or "cosmic"
-				if crateId then
-					local cr = Stats.crateById(crateId)
-					local cp = Config.CratePet[crateId]
-					r.odds.Text = "ODDS PER ITEM: " .. Stats.oddsLine(Stats.crateLuck(cr, st, st.passes), true) .. (cp and string.format("  + %s PET %.2g%%", cp.name, cp.chance * 100) or "")
-				else
-					r.odds.Text = "WHEEL ODDS: " .. Stats.wheelOddsLine()
-				end
+				r.odds.Text = "ODDS PER ITEM: " .. Stats.crateOddsText(Stats.crateById(RANDOM_PRODUCTS[key]), st, st.passes, (st.luckLeft or 0) > 0)
 			end
 			-- show exactly what you get right now
 			if key == "coins" then
@@ -1370,15 +1374,15 @@ function UI:refreshStore()
 			elseif key == "coinsbig" then
 				r.desc.Text = "+" .. Format.num(Stats.incomeCoins(st, 60)) .. " COINS"
 			elseif key == "gems" then
-				r.desc.Text = "+" .. Format.num(math.floor(25 * gemScale)) .. " GEMS"
+				r.desc.Text = "+" .. Format.num(math.floor(Config.GemPacks.gems * gemScale)) .. " GEMS"
 			elseif key == "gemsbig" then
-				r.desc.Text = "+" .. Format.num(math.floor(250 * gemScale)) .. " GEMS"
-			elseif key == "skipzone" or key == "skipgolem" then
+				r.desc.Text = "+" .. Format.num(math.floor(Config.GemPacks.gemsbig * gemScale)) .. " GEMS"
+			elseif key == "skipgolem" then
 				local here = Config.Zones[st.zone or 1]
 				local nz = Config.gate(st.zone or 1, st.finalKills)
-				r.desc.Text = nz.final and ("BEAT " .. (here.golem or "THE FINAL BOSS")) or (key == "skipzone" and ("GO TO " .. nz.name) or ("BEAT " .. (here.golem or "THE BOSS")))
+				r.desc.Text = nz.final and ("BEAT " .. (here.golem or "THE FINAL BOSS")) or ("BEAT " .. (here.golem or "THE BOSS"))
 			elseif key == "starter" then
-				r.desc.Text = "3 COSMIC CRATES + " .. Format.num(math.floor(250 * gemScale)) .. " GEMS + X2 COINS"
+				r.desc.Text = "3 COSMIC CRATES + " .. Format.num(math.floor(Config.GemPacks.starter * gemScale)) .. " GEMS + X2 COINS"
 			end
 		end
 	end
@@ -1529,7 +1533,6 @@ local REFRESH = {
 	spin = "refreshSpin",
 	index = "refreshIndex",
 	minerpass = "refreshPass",
-	perm = "refreshPerm",
 	event = "refreshEvent",
 	friends = "refreshFriends",
 }

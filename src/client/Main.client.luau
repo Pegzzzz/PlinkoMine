@@ -169,6 +169,8 @@ function App:call(name, ...)
 	return table.unpack(r, 2, r.n)
 end
 
+local DUCKS = { jackpot = 1.8, zone = 2.2, levelup = 1.2, crit = 0.7, party = 2.4, rainbow = 1.8, fever = 1.6, chest = 1.2, fuse = 1.4 }
+local duckUntil, duck = 0, 1
 function App:sound(name, pitchVar, speed)
 	local s = sounds[name]
 	if not s or self.muted then
@@ -187,6 +189,9 @@ function App:sound(name, pitchVar, speed)
 		return
 	end
 	lastSound[name] = now
+	if DUCKS[name] then
+		duckUntil = math.max(duckUntil, now + DUCKS[name]) -- the music makes room for the big moments
+	end
 	-- next take (a random step keeps the order from repeating)
 	local n = #s.takes
 	s.i = (s.i + (n > 2 and math.random(1, n - 1) or 1) - 1) % n + 1
@@ -457,6 +462,7 @@ function App:applyState(st)
 	end
 	self.expiry.rush = now + (st.rush or 0)
 	self.expiry.mega = now + (st.mega or 0)
+	self.expiry.party = now + (st.party or 0)
 	for _, s in Config.Skills do
 		local rem = st.cooldowns[s.id]
 		self.cooldownEnd[s.id] = rem and (now + rem) or 0
@@ -474,7 +480,7 @@ function App:applyState(st)
 	-- off while locked, back to the player's own choice once unlocked
 	self.autoBuy = self.stats.autoBuy and self.settings.autoBuy or false
 	self.autoSkills = self.stats.autoSkills and self.settings.autoSkills or false
-	if not (st.passes or {}).autoopen then
+	if not self.stats.autoOpen then
 		self.autoOpen = nil
 		self.autoHatch = nil
 	end
@@ -999,6 +1005,18 @@ Remotes.Notify.OnClientEvent:Connect(function(text)
 	App.ui:showBanner(text, Colors.gold)
 end)
 
+-- SERVER PARTY: somebody treated the whole server to x2 coins
+Remotes.Party.OnClientEvent:Connect(function(name, minutes)
+	App:sound("party", 0)
+	App.expiry.party = math.max(os.clock(), App.expiry.party or 0) + minutes * 60
+	for i = 0, 3 do
+		task.delay(i * 0.45, function()
+			App.board:celebrate(Color3.fromHSV(i / 4, 0.7, 1), 40)
+		end)
+	end
+	App.ui:showBanner(string.upper(name) .. " STARTED A PARTY! x2 COINS FOR ALL!", Color3.fromRGB(255, 120, 230))
+end)
+
 Remotes.LevelUp.OnClientEvent:Connect(function(level, gems)
 	App:sound("levelup", 0)
 	App.board:celebrate(Colors.xp)
@@ -1047,7 +1065,7 @@ task.spawn(function()
 			App.digBusy = false
 		end
 		-- auto open crates (game pass)
-		if App.autoOpen and (st.passes or {}).autoopen and not App.ui.crateBusy and not App.hatching and os.clock() >= (App.nextAutoOpen or 0) then
+		if App.autoOpen and App.stats.autoOpen and not App.ui.crateBusy and not App.hatching and os.clock() >= (App.nextAutoOpen or 0) then
 			App.nextAutoOpen = os.clock() + 1
 			task.spawn(function()
 				if not App:openCrate(App.autoOpen, true) then
@@ -1057,7 +1075,7 @@ task.spawn(function()
 			end)
 		end
 		-- auto hatch (needs the AUTO OPEN pass)
-		if App.autoHatch and (st.passes or {}).autoopen and not App.hatching and os.clock() >= (App.nextAutoHatch or 0) then
+		if App.autoHatch and App.stats.autoOpen and not App.hatching and os.clock() >= (App.nextAutoHatch or 0) then
 			App.nextAutoHatch = os.clock() + 0.8
 			local egg = Config.EggById[App.autoHatch]
 			local cost, cur = Stats.eggCost(egg, st)
@@ -1157,6 +1175,11 @@ RunService.RenderStepped:Connect(function(dt)
 	local st = App.state
 	local want = ((App.expiry.fever or 0) > os.clock() and 1.08) or (st and st.digging and 1.04) or 1
 	music.PlaybackSpeed += (want - music.PlaybackSpeed) * math.min(1, dt * 2)
+	local quiet = os.clock() < duckUntil and 0.4 or 1
+	if math.abs(quiet - duck) > 0.01 then
+		duck += (quiet - duck) * math.min(1, dt * (quiet < duck and 12 or 1.8))
+		music.Volume = App:musicVolume() * duck
+	end
 	App.board:update(dt)
 	App.ui:tick(clock)
 	local low = App.settings and App.settings.lowFx

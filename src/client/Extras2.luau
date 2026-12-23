@@ -74,23 +74,6 @@ return function(UI)
 			table.insert(self.spinBtns, { n = n, btn = b, rc = rc })
 		end
 		self.spinInfo = fit(label({ Size = UDim2.new(1, -4, 0, 28), Text = "", TextSize = 8, TextColor3 = Colors.textDim, TextWrapped = true, LayoutOrder = 2, Parent = p }), 10)
-		self.spinBuy = {}
-		for i, key in { "spins3", "spins10" } do
-			local prod
-			for _, pr in Config.Products do
-				if pr.key == key then
-					prod = pr
-				end
-			end
-			if prod then
-				local b = Style.button({ Size = UDim2.new(1, -4, 0, 32), Text = prod.name .. "  R$ " .. prod.price, TextSize = 9, Color = Colors.gem, LayoutOrder = 2 + i, Parent = p }, function()
-					self.app:buyProduct(key)
-				end)
-				table.insert(self.spinBuy, b)
-				self.spinBuyProd = self.spinBuyProd or {}
-				self.spinBuyProd[b] = prod
-			end
-		end
 	end
 
 	function UI:doSpin(count)
@@ -181,13 +164,6 @@ return function(UI)
 			sb.rc(total >= sb.n and Colors.green or Colors.grey)
 		end
 		self.spinInfo.Text = ((st.luckLeft or 0) > 0) and ("2X LUCK  " .. Format.time(st.luckLeft)) or ""
-		for _, b in self.spinBuy do
-			b.Visible = st.paidRandom ~= false
-			local prod = self.spinBuyProd and self.spinBuyProd[b]
-			if prod then
-				b.Text = prod.name .. "  R$ " .. prod.price
-			end
-		end
 	end
 
 	---------------------------------------------------------------- WORLD TEASER + UNLOCK BANNER

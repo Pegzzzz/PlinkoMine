@@ -42,6 +42,10 @@ function app:active(id)
 	return false
 end
 function app:onFever() end
+-- v0.21: TAPS = taps per second by hand (0 = idle player). An active player also hits the weak spots.
+function app:remaining() return 0 end
+rawset(workspace, "GetServerTimeNow", function() return t end)
+local function gold(cart) return Mine.goldCart(t, data.bestZone) == cart and Config.GoldCart.mult or 1 end
 local function tempMult() return (t < rushUntil and 2 or 1) * (t < feverUntil and Config.Fever.mult or 1) end
 function app:sound() end
 app.settings = { lowFx = false, popups = true, shake = true, relicLook = true }
@@ -93,7 +97,7 @@ function app:queueCollect(id, cart)
 	if t - lastC <= Config.Combo.window then combo += 1 else combo = 1 end
 	lastC = t
 	local cm = 1 + math.min(st.comboMax, (combo - 1) * Config.Combo.perCatch)
-	local c = math.max(1, math.floor(v * Stats.cartMult(cart, data.carts[cart], st.cartPerk, st.cartStar) * st.coinMult * cm * tempMult()))
+	local c = math.max(1, math.floor(v * gold(cart) * Stats.cartMult(cart, data.carts[cart], st.cartPerk, st.cartStar) * st.coinMult * cm * tempMult()))
 	local od = Config.Ores[pendingOre[id] or 1]
 	data.oreDex[od.id] = (data.oreDex[od.id] or 0) + 1
 	addCoins(c)
@@ -106,7 +110,7 @@ function app:queueLand(cart, ids)
 	local total = 0
 	for _, k in ids do total += pending[k] or 0 end
 	local st = app.stats
-	local c = math.floor(total * Stats.cartMult(cart, data.carts[cart], st.cartPerk, st.cartStar) * st.haulMult * st.coinMult * tempMult())
+	local c = math.floor(total * gold(cart) * Stats.cartMult(cart, data.carts[cart], st.cartPerk, st.cartStar) * st.haulMult * st.coinMult * tempMult())
 	addCoins(c)
 	counters.hauls += 1
 	counters.haulCoins += c
@@ -130,6 +134,7 @@ end
 
 local container = Instance.new("Frame")
 board = Board.new(container, app)
+rawset(board.container, "AbsolutePosition", { X = 0, Y = 0 }); rawset(board.container, "AbsoluteSize", { X = Config.Board.W, Y = Config.Board.H })
 board:setZone(1)
 board:refreshOres(false)
 board:refreshCarts()
@@ -206,6 +211,21 @@ while t < totalMinutes * 60 do
 	board.aimX = Mine.CX + (math.random() - 0.5) * 2 * Config.Board.DropSpread
 	board:update(dt)
 	t += dt
+	if TAPS > 0 then
+		local A = Config.Board
+		if data.digging then
+			if board.weak and board.weak.left < Config.WeakSpot.life - 0.8 and not board.weak.done and math.random() < 0.05 then
+				board.weak.left = 0
+				board:bonkBoss(Config.WeakSpot.hits, 0, 0, true)
+			end
+		end
+		if t >= (nextTap or 0) then
+			nextTap = t + 1 / TAPS
+			local peg = data.digging and { x = Mine.golemPos.x, y = Mine.golemPos.y } or board.pegs[(tapN or 0) // 3 % #board.pegs + 1]
+			tapN = (tapN or 0) + 1
+			board:tapAt(peg.x, peg.y)
+		end
+	end
 	if t >= nextChest then
 		chestN += 1
 		nextChest = t + Config.Chest.every / app.stats.chestRate
